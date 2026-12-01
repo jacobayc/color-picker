@@ -63,8 +63,10 @@ flowchart TD
 
 - **2-Pane Split View:** 좌우 드래그 리사이저(20%~80%) 및 에디터 접기/펼치기 토글 (단축키 `Ctrl + B` 지원)
 - **공식 Mermaid v11 파이프라인:** markdownlivepreview.com 공식 스펙과 100% 일치하는 `<pre class="mermaid">` 및 비동기 렌더링, 클릭 시 전체화면 인스펙터 팝업 모달(5%~3,000% 마우스 휠 줌, 드래그 팬, 화면 맞춤 단축키 지원)
-- **로컬 이력 관리:** 최대 100건 FIFO 큐, 첫 줄 제목 기반 모달 목록 로드 및 최신순 동기화
-- **고해상도 캡처:** 2x Retina PNG 다운로드 및 클립보드 복사
+- **로컬 이력 & 간격 반복 복습 큐:** IndexedDB 기반 최대 1,000건 보관, 제목·본문·`#태그` 실시간 검색, `D+1 / D+3 / D+7 / D+30 / 졸업` 복습 스케줄링 및 GNB `복습 N` 배지 알림
+- **학습 집중 모드 & 퀴즈 UI:** `뼈대만`(제목·인용구·Mermaid 중심 섹션 접기), `빈칸`(강조/인라인 코드 블러 테스트), `카드 뷰`(`##`/`---` 단위 쇼츠형 슬라이드 및 방향키 네비게이션), `<details>` 퀴즈 아코디언 스타일 및 TTS 접힌 정답 스포일러 방지
+- **브라우저 AI(Gemini in Chrome) 프롬프트 프리셋 4종:** `개념 학습` · `PR/코드 분석` · `설계/아키텍처` · `트러블슈팅` 원클릭 복사 (열린 웹페이지 기준 즉시 실행 및 바깥 코드펜스 금지 지시 포함)
+- **고해상도 캡처:** 2x Retina PNG 다운로드 및 클립보드 복사 (복습 액션 바는 캡처 영역 외부 분리)
 - **코드 리가처 차단:** `!==`, `===` 등 프로그래밍 연산자 원본 1:1 보존
 
 ### ② Color Picker (`picker/index.html`)
@@ -99,6 +101,30 @@ flowchart TD
 ---
 
 ## 4. Changelog
+
+### [2026-12-01] Markdown Preview 학습·복습 고도화 4종 통합 및 Gemini in Chrome 프롬프트 최적화
+
+- **요약:** `/preview`를 단순 뷰어에서 능동 학습·장기 기억 도구로 확장 — 뼈대만/빈칸 테스트 모드, `<details>` 퀴즈 아코디언, 카드 슬라이드(쇼츠) 모달, 간격 반복 복습 큐(`D+1·3·7·30·졸업`) + 이력 검색/`#태그` 필터, 그리고 Gemini in Chrome 바로 붙여넣기 호환 4종 프롬프트 프리셋을 통합.
+- **주요 변경:**
+  - `preview/index.html`: `PROMPT_PRESETS` 4종(`study`/`pr`/`arch`/`debug`) 드롭다운화 및 브라우저 AI 열린 탭 자동 인식·외부 코드블록 래핑 방지 지시 추가.
+  - `preview/index.html`: 프리뷰 서브헤더 `뼈대만`/`빈칸`/`카드 뷰` 토글, `#modal-card-slide`(방향키 `←`/`→`/`ESC` 및 Mermaid 인스펙터 연동), `<details>` 다크 아코디언 CSS, TTS `details:not([open])` 스포일러 방지 적용.
+  - `preview/index.html`: `IndexedDB` 이력에 `tags`/`reviewStage`/`nextReviewAt` 메타데이터 추가, 캡처 영역 외부 `#review-action-bar`, GNB `#badge-review-due`, 이력 모달 실시간 검색 및 필터 탭(`전체`/`복습`/`졸업`)·태그 바 구현.
+
+```diff
++ preview/index.html: PROMPT_PRESETS(4종, Gemini in Chrome 최적화), #btn-study-outline, #btn-study-cloze, #modal-card-slide
++ preview/index.html: #review-action-bar(D+1/3/7/30/졸업), #badge-review-due, #history-search-input, #history-tag-bar
+~ preview/index.html: selectHistoryItem() 복습 일정 보존, extractTtsItems() 접힌 <details> 제외
+```
+
+### [2026-12-01] Markdown Preview 4단계 학습용 AI 프롬프트 원클릭 복사 버튼 추가
+
+- **요약:** `/preview` 상단 GNB에 현재 에디터 내용을 덮어쓰지 않고 4단계 마크다운 학습 프롬프트(ELI5, Mermaid, 기술 명세, `<details>` 셀프 퀴즈)를 클립보드로 즉시 복사하는 버튼 추가.
+- **주요 변경:**
+  - `preview/index.html`: 상단 GNB `#btn-copy-prompt` (`학습 프롬프트`) 버튼 추가 및 `STUDY_PROMPT_TEMPLATE` 배열 병합 문자열, Clipboard API(`execCommand` 폴백 포함) + 1.8초 체크 피드백 핸들러 구현.
+
+```diff
++ preview/index.html: #btn-copy-prompt 버튼 추가 및 STUDY_PROMPT_TEMPLATE 원클릭 클립보드 복사 핸들러 구현
+```
 
 ### [2026-11-23] 3D Rig Showcase 서버 이력 URL 분기(`?id=`) 및 공유 진입 프리뷰 최적화
 

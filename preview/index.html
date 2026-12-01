@@ -426,6 +426,128 @@
         border-radius: 4px;
         transition: background-color 0.2s ease, border-left 0.2s ease, padding-left 0.2s ease;
       }
+
+      /* 셀프 퀴즈 아코디언 (<details> / <summary>) 다크 테마 스타일 */
+      #preview-render details,
+      #card-slide-body details {
+        background-color: #16181f;
+        border: 1px solid #2d313f;
+        border-radius: 8px;
+        padding: 0.55rem 0.9rem;
+        margin: 0.75rem 0 1.1rem;
+        transition: border-color 0.15s ease;
+      }
+      #preview-render details[open],
+      #card-slide-body details[open] {
+        border-color: rgba(139, 92, 246, 0.45);
+      }
+      #preview-render summary,
+      #card-slide-body summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: #c4b5fd;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        user-select: none;
+      }
+      #preview-render summary::-webkit-details-marker,
+      #card-slide-body summary::-webkit-details-marker {
+        display: none;
+      }
+      #preview-render summary::before,
+      #card-slide-body summary::before {
+        content: "▸";
+        font-size: 0.85em;
+        color: #8b5cf6;
+        transition: transform 0.15s ease;
+      }
+      #preview-render details[open] > summary::before,
+      #card-slide-body details[open] > summary::before {
+        transform: rotate(90deg);
+      }
+      #preview-render details[open] > summary,
+      #card-slide-body details[open] > summary {
+        margin-bottom: 0.6rem;
+        padding-bottom: 0.45rem;
+        border-bottom: 1px solid #2d313f;
+      }
+
+      /* 학습 모드 ①: 뼈대만 보기 (Outline Mode) */
+      #preview-render.study-outline-mode > .outline-collapsible {
+        display: none;
+      }
+      #preview-render.study-outline-mode > .outline-collapsible.outline-expanded {
+        display: revert;
+      }
+      #preview-render.study-outline-mode > h2 {
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.35rem 0.55rem;
+        border-radius: 6px;
+        background: rgba(30, 33, 43, 0.65);
+        border: 1px solid #2d313f;
+        transition: border-color 0.15s, background-color 0.15s;
+      }
+      #preview-render.study-outline-mode > h2:hover {
+        border-color: rgba(139, 92, 246, 0.5);
+        background: rgba(139, 92, 246, 0.08);
+      }
+      #preview-render.study-outline-mode > h2::before {
+        content: "▸";
+        font-size: 0.8em;
+        color: #a78bfa;
+        transition: transform 0.15s ease;
+      }
+      #preview-render.study-outline-mode > h2.outline-open::before {
+        transform: rotate(90deg);
+      }
+
+      /* 학습 모드 ②: 빈칸 가리기 테스트 (Cloze Mode) */
+      .study-cloze-mode strong,
+      .study-cloze-mode :not(pre) > code {
+        filter: blur(5px);
+        background-color: rgba(139, 92, 246, 0.22) !important;
+        border-radius: 4px;
+        padding: 0 0.22em;
+        cursor: pointer;
+        user-select: none;
+        transition: filter 0.18s ease, background-color 0.18s ease;
+      }
+      .study-cloze-mode strong:hover,
+      .study-cloze-mode :not(pre) > code:hover,
+      .study-cloze-mode strong.cloze-revealed,
+      .study-cloze-mode :not(pre) > code.cloze-revealed {
+        filter: none;
+        user-select: text;
+      }
+
+      /* 카드 슬라이드(쇼츠) 모달 본문 타이포그래피 */
+      #card-slide-body {
+        font-size: 14.5px;
+        line-height: 1.75;
+        color: #cfd3dc;
+        word-break: keep-all;
+        overflow-wrap: break-word;
+      }
+      #card-slide-body h1 { font-size: 1.5rem; font-weight: 700; color: #f3f4f6; margin-bottom: 0.9rem; padding-bottom: 0.45rem; border-bottom: 1px solid #2d313f; }
+      #card-slide-body h2 { font-size: 1.25rem; font-weight: 700; color: #f3f4f6; margin-bottom: 0.75rem; padding-bottom: 0.35rem; border-bottom: 1px solid rgba(45, 49, 63, 0.7); }
+      #card-slide-body h3 { font-size: 1.05rem; font-weight: 700; color: #f3f4f6; margin: 1rem 0 0.45rem; }
+      #card-slide-body p { margin: 0.5rem 0 0.9rem; }
+      #card-slide-body strong { color: #ffffff; font-weight: 600; }
+      #card-slide-body ul { list-style-type: disc; padding-left: 1.4rem; margin-bottom: 1rem; }
+      #card-slide-body ol { list-style-type: decimal; padding-left: 1.4rem; margin-bottom: 1rem; }
+      #card-slide-body li { margin-bottom: 0.45rem; }
+      #card-slide-body blockquote { border-left: 4px solid #3b82f6; padding: 0.6rem 0 0.6rem 1rem; margin: 1rem 0; color: #94a3b8; background: rgba(30, 33, 43, 0.55); border-radius: 0 6px 6px 0; }
+      #card-slide-body blockquote p { margin: 0; }
+      #card-slide-body :not(pre) > code { background: #232734; color: #e5b967; padding: 0.16em 0.42em; border-radius: 4px; font-family: "JetBrains Mono", monospace; font-size: 0.84em; }
+      #card-slide-body pre:not(.mermaid) { background: #12141a; border: 1px solid #282c37; border-radius: 9px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+      #card-slide-body table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+      #card-slide-body th, #card-slide-body td { border: 1px solid #2d313f; padding: 0.6rem 0.9rem; text-align: left; }
+      #card-slide-body th { background: #181a22; color: #f3f4f6; font-weight: 600; }
     </style>
   </head>
   <body
@@ -548,10 +670,70 @@
           <span class="hidden md:inline whitespace-nowrap">새 문서</span>
         </button>
 
+        <!-- 4단계 마크다운 학습용 프롬프트 프리셋 복사 (Gemini in Chrome 호환) -->
+        <div class="relative inline-flex items-center">
+          <button
+            id="btn-copy-prompt"
+            title="선택한 학습용 AI 프롬프트 복사 (제미나이 인 크롬 바로 붙여넣기 호환)"
+            class="px-2 sm:px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-app-main hover:bg-[#252936] border border-app-border rounded-l-md transition-colors flex items-center gap-1.5"
+          >
+            <svg
+              id="icon-copy-prompt"
+              class="w-3.5 h-3.5 text-violet-400 flex-shrink-0"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"
+              ></path>
+            </svg>
+            <span id="label-copy-prompt" class="hidden lg:inline whitespace-nowrap"
+              >학습 프롬프트</span
+            >
+          </button>
+          <button
+            id="btn-prompt-menu"
+            title="프롬프트 프리셋 선택 (개념 / PR·코드 / 설계 / 트러블슈팅)"
+            class="px-1.5 py-1.5 text-xs text-slate-400 hover:text-white bg-app-main hover:bg-[#252936] border border-l-0 border-app-border rounded-r-md transition-colors flex items-center"
+          >
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+            </svg>
+          </button>
+          <div
+            id="menu-prompt-presets"
+            class="hidden absolute right-0 top-full mt-1.5 w-64 bg-app-panel border border-app-border rounded-lg shadow-2xl py-1.5 z-50 text-xs"
+          >
+            <div class="px-3 py-1 text-[10px] font-mono text-slate-500 border-b border-app-border/70 mb-1">
+              브라우저 AI(Gemini in Chrome) 바로 붙여넣기용
+            </div>
+            <button data-preset="study" class="btn-prompt-preset w-full text-left px-3 py-2 hover:bg-[#252936] flex flex-col gap-0.5 transition-colors">
+              <span class="font-medium text-violet-300">개념 학습 (4단계 표준)</span>
+              <span class="text-[11px] text-slate-500">비유 · Mermaid · 기술 명세 · 퀴즈 3</span>
+            </button>
+            <button data-preset="pr" class="btn-prompt-preset w-full text-left px-3 py-2 hover:bg-[#252936] flex flex-col gap-0.5 transition-colors">
+              <span class="font-medium text-slate-200">PR / 코드 분석</span>
+              <span class="text-[11px] text-slate-500">변경 의도 · 호출 흐름 · 사이드이펙트 · 퀴즈</span>
+            </button>
+            <button data-preset="arch" class="btn-prompt-preset w-full text-left px-3 py-2 hover:bg-[#252936] flex flex-col gap-0.5 transition-colors">
+              <span class="font-medium text-slate-200">설계 / 아키텍처 요약</span>
+              <span class="text-[11px] text-slate-500">구조도 · 대안/트레이드오프 표 · 제약 · 퀴즈</span>
+            </button>
+            <button data-preset="debug" class="btn-prompt-preset w-full text-left px-3 py-2 hover:bg-[#252936] flex flex-col gap-0.5 transition-colors">
+              <span class="font-medium text-slate-200">트러블슈팅 오답노트</span>
+              <span class="text-[11px] text-slate-500">원인 흐름 · 해결책 · 재발 방지 · 퀴즈</span>
+            </button>
+          </div>
+        </div>
+
         <!-- 마크다운 이력 불러오기 -->
         <button
           id="btn-open-history"
-          title="저장된 마크다운 이력 목록 (최대 1,000건)"
+          title="저장된 마크다운 이력 목록 및 복습 큐 (최대 1,000건)"
           class="px-2 sm:px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-app-main hover:bg-[#252936] border border-app-border rounded-md transition-colors flex items-center gap-1.5"
         >
           <svg
@@ -572,6 +754,12 @@
             id="badge-history-count"
             class="px-1.5 py-0.2 text-[10px] font-mono rounded-full bg-slate-800 text-amber-300 border border-slate-700"
             >0</span
+          >
+          <span
+            id="badge-review-due"
+            title="오늘 복습할 문서 수"
+            class="hidden px-1.5 py-0.2 text-[10px] font-mono rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 whitespace-nowrap"
+            >복습 0</span
           >
         </button>
 
@@ -829,9 +1017,29 @@
               title=""
             ></span>
           </div>
-          <span class="font-mono text-[11px] text-slate-500 flex-shrink-0"
-            >Rendered with Marked + HLJS</span
-          >
+          <div class="flex items-center gap-1 flex-shrink-0">
+            <button
+              id="btn-study-outline"
+              title="핵심 뼈대만 보기 (제목·인용구·Mermaid만 표시, 섹션 클릭 시 펼침)"
+              class="px-2 py-0.5 text-[11px] font-medium text-slate-400 hover:text-white bg-app-main hover:bg-[#252936] border border-app-border rounded transition-colors whitespace-nowrap"
+            >
+              뼈대만
+            </button>
+            <button
+              id="btn-study-cloze"
+              title="핵심 키워드(강조/인라인 코드) 가리기 테스트 (클릭·호버 시 공개)"
+              class="px-2 py-0.5 text-[11px] font-medium text-slate-400 hover:text-white bg-app-main hover:bg-[#252936] border border-app-border rounded transition-colors whitespace-nowrap"
+            >
+              빈칸
+            </button>
+            <button
+              id="btn-open-cards"
+              title="섹션별 카드 슬라이드(쇼츠) 집중 학습 모드"
+              class="px-2 py-0.5 text-[11px] font-medium text-violet-300 hover:text-white bg-violet-950/30 hover:bg-violet-900/50 border border-violet-500/30 rounded transition-colors whitespace-nowrap"
+            >
+              카드 뷰
+            </button>
+          </div>
         </div>
         <!-- 스크롤 컨테이너 -->
         <div
@@ -845,6 +1053,44 @@
             class="w-full max-w-full min-w-0 p-2.5 sm:p-4 rounded-lg bg-[#1e212b] border border-app-border shadow-2xl transition-all"
           >
             <div id="preview-render" class="min-w-0 max-w-full"></div>
+          </div>
+
+          <!-- 간격 반복 복습 액션 바 (PNG 캡처 영역 외부 배치) -->
+          <div
+            id="review-action-bar"
+            class="mt-3 px-3.5 py-2.5 rounded-lg bg-app-panelAlt border border-app-border flex flex-wrap items-center justify-between gap-2 text-xs select-none"
+          >
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-slate-400 font-medium">복습 상태:</span>
+              <span
+                id="label-review-status"
+                class="px-2 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-slate-300 border border-slate-700"
+                >미등록</span
+              >
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button
+                id="btn-review-again"
+                title="내일(D+1) 복습 큐에 등록"
+                class="px-2.5 py-1 rounded-md bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-500/30 transition-colors font-medium"
+              >
+                헷갈림 (내일)
+              </button>
+              <button
+                id="btn-review-good"
+                title="이해 완료 — 다음 간격(D+3 → D+7 → D+30 → 졸업)으로 예약"
+                class="px-2.5 py-1 rounded-md bg-emerald-950/40 hover:bg-emerald-900/60 text-emerald-300 border border-emerald-500/30 transition-colors font-medium"
+              >
+                이해 완료 (다음 복습)
+              </button>
+              <button
+                id="btn-review-graduate"
+                title="장기 기억 완료(졸업) 처리"
+                class="px-2.5 py-1 rounded-md bg-app-main hover:bg-[#252936] text-slate-300 hover:text-white border border-app-border transition-colors"
+              >
+                졸업
+              </button>
+            </div>
           </div>
         </div>
       </section>
@@ -912,6 +1158,28 @@
             </button>
           </div>
         </div>
+        <!-- 검색 및 복습 필터 바 -->
+        <div class="px-4 py-2.5 border-b border-app-border bg-app-panelAlt/70 space-y-2">
+          <div class="flex items-center gap-2">
+            <div class="relative flex-1">
+              <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+              </svg>
+              <input
+                id="history-search-input"
+                type="text"
+                placeholder="제목, 본문, #태그 즉시 검색..."
+                class="w-full pl-8 pr-3 py-1.5 text-xs bg-app-main border border-app-border rounded-md text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500/60 select-text"
+              />
+            </div>
+            <div class="flex items-center gap-1 text-[11px] flex-shrink-0">
+              <button id="tab-history-all" data-filter="all" class="btn-history-tab px-2 py-1 rounded bg-blue-600/20 text-blue-300 border border-blue-500/40 font-medium">전체</button>
+              <button id="tab-history-due" data-filter="due" class="btn-history-tab px-2 py-1 rounded bg-app-main text-slate-400 hover:text-white border border-app-border">복습 <span id="tab-due-count">0</span></button>
+              <button id="tab-history-graduated" data-filter="graduated" class="btn-history-tab px-2 py-1 rounded bg-app-main text-slate-400 hover:text-white border border-app-border">졸업</button>
+            </div>
+          </div>
+          <div id="history-tag-bar" class="hidden flex-wrap items-center gap-1.5"></div>
+        </div>
         <!-- 모달 본문 (스크롤 리스트) -->
         <div
           id="history-list-container"
@@ -923,9 +1191,70 @@
         <div
           class="px-5 py-2.5 border-t border-app-border bg-app-panelAlt/50 text-[11px] text-slate-500 flex items-center justify-between"
         >
-          <span>클릭 시 에디터에 로드되며 최신순으로 자동 재배치됩니다.</span>
+          <span>클릭 시 에디터에 로드됩니다. (복습 일정은 유지됨)</span>
           <span>최대 1,000건 (IndexedDB)</span>
         </div>
+      </div>
+    </div>
+
+    <!-- 카드 슬라이드(쇼츠) 집중 학습 모달 -->
+    <div
+      id="modal-card-slide"
+      class="fixed inset-0 z-50 hidden flex-col bg-[#0f1117]/95 backdrop-blur-md select-none"
+    >
+      <div class="h-12 px-4 flex items-center justify-between border-b border-app-border bg-app-panelAlt/90 text-xs text-slate-300">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30 font-mono text-[11px] flex-shrink-0">카드 학습</span>
+          <span id="card-slide-doc-title" class="font-semibold text-white truncate"></span>
+        </div>
+        <div class="flex items-center gap-2 flex-shrink-0">
+          <span id="card-slide-counter" class="font-mono text-slate-400">1 / 1</span>
+          <button
+            id="btn-card-cloze"
+            title="카드 내 핵심 키워드 가리기 토글"
+            class="px-2.5 py-1 rounded bg-app-main hover:bg-[#252936] border border-app-border text-slate-300 hover:text-white transition-colors"
+          >
+            빈칸 테스트
+          </button>
+          <button
+            id="btn-close-cards"
+            title="닫기 (ESC)"
+            class="p-1.5 rounded bg-app-main hover:bg-slate-800 border border-app-border text-slate-400 hover:text-white transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      <!-- 진행률 바 -->
+      <div class="h-1 bg-slate-800 w-full">
+        <div id="card-slide-progress" class="h-full bg-violet-500 transition-all duration-200" style="width: 100%"></div>
+      </div>
+      <!-- 카드 본문 -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-8 flex justify-center items-start">
+        <div class="w-full max-w-3xl bg-app-panel border border-app-border rounded-xl p-5 sm:p-8 shadow-2xl select-text">
+          <div id="card-slide-body"></div>
+        </div>
+      </div>
+      <!-- 하단 네비게이션 및 마지막 카드 복습 액션 -->
+      <div class="px-4 py-3 border-t border-app-border bg-app-panelAlt/90 flex items-center justify-between gap-2 text-xs">
+        <button
+          id="btn-card-prev"
+          class="px-3.5 py-1.5 rounded-md bg-app-main hover:bg-[#252936] border border-app-border text-slate-200 disabled:opacity-40 transition-colors"
+        >
+          ← 이전
+        </button>
+        <div id="card-slide-review-actions" class="hidden items-center gap-1.5">
+          <button id="btn-card-review-again" class="px-2.5 py-1.5 rounded-md bg-rose-950/50 hover:bg-rose-900/70 text-rose-300 border border-rose-500/30 font-medium">헷갈림 (내일)</button>
+          <button id="btn-card-review-good" class="px-2.5 py-1.5 rounded-md bg-emerald-950/50 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/30 font-medium">이해 완료</button>
+        </div>
+        <button
+          id="btn-card-next"
+          class="px-3.5 py-1.5 rounded-md bg-violet-600 hover:bg-violet-500 text-white disabled:opacity-40 transition-colors font-medium"
+        >
+          다음 →
+        </button>
       </div>
     </div>
 
@@ -1148,6 +1477,19 @@ flowchart TD
       const btnTtsStop = document.getElementById("btn-tts-stop");
       const iconTts = document.getElementById("icon-tts");
       const labelTts = document.getElementById("label-tts");
+      const btnCopyPrompt = document.getElementById("btn-copy-prompt");
+      const iconCopyPrompt = document.getElementById("icon-copy-prompt");
+      const labelCopyPrompt = document.getElementById("label-copy-prompt");
+      const btnPromptMenu = document.getElementById("btn-prompt-menu");
+      const menuPromptPresets = document.getElementById("menu-prompt-presets");
+      const btnStudyOutline = document.getElementById("btn-study-outline");
+      const btnStudyCloze = document.getElementById("btn-study-cloze");
+      const btnOpenCards = document.getElementById("btn-open-cards");
+      const labelReviewStatus = document.getElementById("label-review-status");
+      const btnReviewAgain = document.getElementById("btn-review-again");
+      const btnReviewGood = document.getElementById("btn-review-good");
+      const btnReviewGraduate = document.getElementById("btn-review-graduate");
+      const badgeReviewDue = document.getElementById("badge-review-due");
       const btnCopyText = document.getElementById("btn-copy-text");
       const iconCopyText = document.getElementById("icon-copy-text");
       const labelCopyText = document.getElementById("label-copy-text");
@@ -1162,10 +1504,27 @@ flowchart TD
       const historyListContainer = document.getElementById(
         "history-list-container",
       );
+      const historySearchInput = document.getElementById("history-search-input");
+      const tabDueCount = document.getElementById("tab-due-count");
+      const historyTagBar = document.getElementById("history-tag-bar");
       const btnCloseHistory = document.getElementById("btn-close-history");
       const btnClearAllHistory = document.getElementById(
         "btn-clear-all-history",
       );
+
+      // 카드 슬라이드 모달 관련 참조
+      const modalCardSlide = document.getElementById("modal-card-slide");
+      const cardSlideDocTitle = document.getElementById("card-slide-doc-title");
+      const cardSlideCounter = document.getElementById("card-slide-counter");
+      const cardSlideProgress = document.getElementById("card-slide-progress");
+      const cardSlideBody = document.getElementById("card-slide-body");
+      const btnCardCloze = document.getElementById("btn-card-cloze");
+      const btnCloseCards = document.getElementById("btn-close-cards");
+      const btnCardPrev = document.getElementById("btn-card-prev");
+      const btnCardNext = document.getElementById("btn-card-next");
+      const cardSlideReviewActions = document.getElementById("card-slide-review-actions");
+      const btnCardReviewAgain = document.getElementById("btn-card-review-again");
+      const btnCardReviewGood = document.getElementById("btn-card-review-good");
 
       const paneEditor = document.getElementById("pane-editor");
       const panePreview = document.getElementById("pane-preview");
@@ -1658,15 +2017,66 @@ flowchart TD
         return "(제목 없음)";
       }
 
+      // 마크다운 내 #태그 자동 추출 (코드블록 및 16진수 색상코드 제외)
+      function extractTags(md) {
+        if (!md) return [];
+        const stripped = md.replace(/```[\s\S]*?```/g, "");
+        const matches = stripped.matchAll(/(?:^|[\s,(`])#([가-힣a-zA-Z][가-힣a-zA-Z0-9_-]{1,20})/g);
+        const set = new Set();
+        for (const m of matches) {
+          const tag = m[1];
+          if (/^[0-9a-fA-F]{3,8}$/.test(tag)) continue;
+          set.add(tag);
+          if (set.size >= 6) break;
+        }
+        return Array.from(set);
+      }
+
+      // 간격 반복 복습 유틸 (stage: 0=미등록, 1=D+1, 2=D+3, 3=D+7, 4=D+30, 5=졸업)
+      const REVIEW_STAGE_DAYS = { 1: 1, 2: 3, 3: 7, 4: 30 };
+
+      function isReviewDue(item) {
+        return (
+          item &&
+          item.reviewStage >= 1 &&
+          item.reviewStage <= 4 &&
+          typeof item.nextReviewAt === "number" &&
+          item.nextReviewAt <= Date.now()
+        );
+      }
+
+      function getReviewStatusMeta(item) {
+        if (!item || !item.reviewStage) {
+          return { text: "미등록", cls: "bg-slate-800 text-slate-400 border-slate-700" };
+        }
+        if (item.reviewStage >= 5) {
+          return { text: "졸업 완료", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35" };
+        }
+        if (isReviewDue(item)) {
+          return { text: "오늘 복습", cls: "bg-rose-500/20 text-rose-300 border-rose-500/40" };
+        }
+        const diffDays = Math.max(1, Math.ceil((item.nextReviewAt - Date.now()) / (24 * 60 * 60 * 1000)));
+        return {
+          text: `D-${diffDays} (${REVIEW_STAGE_DAYS[item.reviewStage]}일 주기)`,
+          cls: "bg-amber-500/15 text-amber-300 border-amber-500/35",
+        };
+      }
+
       // 히스토리 로드/저장/배지 업데이트
       function getHistoryList() {
         return cachedHistoryList;
       }
 
       function updateHistoryBadge(count) {
+        const dueCount = cachedHistoryList.filter(isReviewDue).length;
         if (badgeHistoryCount) badgeHistoryCount.textContent = count;
         if (modalHistoryCount)
           modalHistoryCount.textContent = `(${count}/${MAX_HISTORY_ITEMS})`;
+        if (badgeReviewDue) {
+          badgeReviewDue.textContent = `복습 ${dueCount}`;
+          badgeReviewDue.classList.toggle("hidden", dueCount === 0);
+        }
+        if (tabDueCount) tabDueCount.textContent = dueCount;
       }
 
       async function saveHistoryList(list) {
@@ -1701,17 +2111,23 @@ flowchart TD
         historyDebounceTimer = setTimeout(async () => {
           const list = [...getHistoryList()];
           const title = extractMarkdownTitle(content);
+          const tags = extractTags(content);
           const now = Date.now();
+
+          if (list.some((item) => item.content === content)) {
+            syncCurrentDocReviewBar();
+            return;
+          }
 
           if (list.length > 0) {
             const top = list[0];
-            if (top.content === content) return;
-
             if (top.title === title && now - top.updatedAt < 3 * 60 * 1000) {
               top.content = content;
+              top.tags = tags;
               top.length = content.length;
               top.updatedAt = now;
               await saveHistoryList(list);
+              syncCurrentDocReviewBar();
               return;
             }
           }
@@ -1720,8 +2136,11 @@ flowchart TD
             id: "hist_" + now,
             title,
             content,
+            tags,
             length: content.length,
             updatedAt: now,
+            reviewStage: 0,
+            nextReviewAt: null,
           });
 
           if (list.length > MAX_HISTORY_ITEMS) {
@@ -1729,6 +2148,7 @@ flowchart TD
           }
 
           await saveHistoryList(list);
+          syncCurrentDocReviewBar();
         }, 1500);
       }
 
@@ -1846,6 +2266,8 @@ flowchart TD
         }, 300);
 
         recordHistoryAuto(rawMarkdown);
+        applyStudyModesToPreview();
+        syncCurrentDocReviewBar();
       }
 
       // --- 스크롤 동기화 (Scroll Sync) ---
@@ -2291,8 +2713,8 @@ flowchart TD
         const items = [];
 
         candidates.forEach((el) => {
-          // pre 태그 내부(코드블록)이거나 다이어그램 내부인 경우 제외
-          if (el.closest("pre") || el.closest(".mermaid")) return;
+          // pre 태그 내부(코드블록), 다이어그램 내부, 접힌 퀴즈 정답(<details>) 제외
+          if (el.closest("pre") || el.closest(".mermaid") || el.closest("details:not([open])")) return;
 
           // 중복 방지: blockquote 내부의 p 태그이거나, li 내부의 p 태그인 경우 부모에서 이미 커버되므로 제외
           const tag = el.tagName.toLowerCase();
@@ -2529,11 +2951,517 @@ flowchart TD
         });
       }
 
-      // --- 마크다운 이력 모달 제어 로직 ---
+      // --- 4종 학습용 AI 프롬프트 프리셋 (Gemini in Chrome 바로 붙여넣기 호환) ---
+      const CHROME_AI_HEADER =
+        "현재 보고 있는 웹페이지/탭(또는 아래 입력한 주제·자료·코드)을 내가 빠르게 이해하고 장기 기억에 남길 수 있도록, 반드시 아래 마크다운 포맷으로 정리해 줘. 불필요한 인사말은 생략하고 `# 제목`부터 바로 출력해. (추가 입력이 없으면 현재 열린 페이지 내용을 기준으로 바로 작성하고, 전체 답변을 바깥쪽 코드블록(```markdown)으로 감싸지 말고 마크다운 원문 그대로 출력해 줘.)";
+      const CHROME_AI_COMMON_TAIL = [
+        "",
+        "## 4. 셀프 퀴즈 3문제",
+        "- 단순 용어 암기가 아니라 동작 원리와 트레이드오프를 이해했는지 점검하는 문제 3개를 내줘.",
+        "- 각 문제 바로 아래에 클릭해서 열어볼 수 있도록 아래 HTML 형식을 정확히 지켜서 정답과 1~2줄 해설을 달아줘(태그 위아래 빈 줄 필수).",
+        "",
+        "<details>",
+        "<summary>정답 및 해설 보기</summary>",
+        "",
+        "**정답:** (정답 내용)",
+        "- (핵심 이유 1~2줄 해설)",
+        "",
+        "</details>",
+        "",
+        "---",
+        "(별도 주제나 코드를 지정할 때만 아래에 붙여넣기 — 비어 있으면 현재 페이지 기준 정리)",
+      ];
+
+      const PROMPT_PRESETS = {
+        study: {
+          label: "학습 프롬프트",
+          toast: "개념 학습(4단계) 프롬프트가 복사되었습니다. (브라우저 AI 바로 붙여넣기)",
+          text: [
+            CHROME_AI_HEADER,
+            "",
+            "> 태그: `#핵심키워드1` `#핵심키워드2` `#핵심키워드3` (주제에 맞게 2~4개 작성)",
+            "",
+            "## 1. 초등학생도 이해하는 비유 (ELI5)",
+            "- 전문 용어를 배제하고 일상적인 비유를 들어 3~4문장 이내로 직관적으로 설명해 줘.",
+            "- 마지막에 `> 핵심 한 줄:` 인용구로 본질을 요약해 줘.",
+            "",
+            "## 2. 전체 흐름도 (Mermaid)",
+            "- 전체 구조나 데이터/동작 흐름을 한눈에 볼 수 있게 ` ```mermaid ` 코드블록(`flowchart TD` 또는 `sequenceDiagram`)으로 그려 줘.",
+            "- 렌더링 오류가 나지 않도록 괄호·특수문자가 포함된 노드 라벨은 반드시 큰따옴표로 감싸 줘 (예: `A[\"요청 수신 (API)\"]`).",
+            "- HTML 태그(`<br>` 등)는 라벨 안에 쓰지 마.",
+            "",
+            "## 3. 군더더기 없는 기술 명세",
+            "- 추상적인 수식어를 빼고 주어·동사가 명확한 단문 위주로 작성해 줘.",
+            "- 핵심 구성 요소, 동작 순서, 실무 적용 시 주의할 제약사항/엣지 케이스를 표 또는 불릿으로 정리해 줘.",
+            ...CHROME_AI_COMMON_TAIL,
+          ].join("\n"),
+        },
+        pr: {
+          label: "PR·코드 분석",
+          toast: "PR / 코드 분석 프롬프트가 복사되었습니다.",
+          text: [
+            CHROME_AI_HEADER,
+            "",
+            "> 태그: `#코드리뷰` `#핵심모듈` `#언어` (주제에 맞게 2~4개 작성)",
+            "",
+            "## 1. 변경 의도 한눈에 보기 (ELI5)",
+            "- 이 코드/PR이 해결하려는 문제와 변경 전후 차이를 일상 비유를 섞어 3~4문장으로 설명해 줘.",
+            "- 마지막에 `> 핵심 한 줄:` 인용구로 변경의 본질을 요약해 줘.",
+            "",
+            "## 2. 호출 및 데이터 흐름 (Mermaid)",
+            "- 함수 호출 순서나 상태 변경 흐름을 ` ```mermaid ` 코드블록(`sequenceDiagram` 또는 `flowchart TD`)으로 그려 줘.",
+            "- 괄호·특수문자가 포함된 라벨은 반드시 큰따옴표로 감싸고 HTML 태그(`<br>` 등)는 쓰지 마.",
+            "",
+            "## 3. 핵심 변경점 · 사이드 이펙트 · 리스크",
+            "- 수정된 핵심 파일/함수별 역할을 표로 정리해 줘.",
+            "- 잠재 버그, 동시성/null 엣지 케이스, 호환성 영향 범위를 단문 불릿으로 짚어 줘.",
+            ...CHROME_AI_COMMON_TAIL,
+          ].join("\n"),
+        },
+        arch: {
+          label: "설계·아키텍처",
+          toast: "설계 / 아키텍처 요약 프롬프트가 복사되었습니다.",
+          text: [
+            CHROME_AI_HEADER,
+            "",
+            "> 태그: `#아키텍처` `#설계` `#핵심키워드` (주제에 맞게 2~4개 작성)",
+            "",
+            "## 1. 시스템 핵심 비유 (ELI5)",
+            "- 이 아키텍처/스펙이 어떤 문제를 풀기 위해 존재하는지 3~4문장으로 직관적으로 설명해 줘.",
+            "- 마지막에 `> 핵심 한 줄:` 인용구로 설계 철학을 요약해 줘.",
+            "",
+            "## 2. 컴포넌트 구조도 (Mermaid)",
+            "- 주요 컴포넌트 간 의존성과 데이터 파이프라인을 ` ```mermaid ` (`flowchart TD`)로 그려 줘.",
+            "- 괄호·특수문자 라벨은 큰따옴표로 감싸고 HTML 태그는 쓰지 마.",
+            "",
+            "## 3. 대안 비교 및 트레이드오프",
+            "- 선택된 설계 vs 주요 대안의 장단점/비용/확장성을 Markdown 표로 비교해 줘.",
+            "- 운영 시 병목 지점과 장애 격리 포인트를 단문 불릿으로 정리해 줘.",
+            ...CHROME_AI_COMMON_TAIL,
+          ].join("\n"),
+        },
+        debug: {
+          label: "트러블슈팅",
+          toast: "트러블슈팅 오답노트 프롬프트가 복사되었습니다.",
+          text: [
+            CHROME_AI_HEADER,
+            "",
+            "> 태그: `#트러블슈팅` `#장애회고` `#핵심키워드` (주제에 맞게 2~4개 작성)",
+            "",
+            "## 1. 현상과 근본 원인 비유 (ELI5)",
+            "- 무엇이 왜 고장 났는지 비전문가도 이해할 수 있게 3~4문장으로 설명해 줘.",
+            "- 마지막에 `> 핵심 한 줄:` 인용구로 근본 원인(Root Cause)을 요약해 줘.",
+            "",
+            "## 2. 장애 발생 및 해결 흐름 (Mermaid)",
+            "- 트리거 → 증상 발현 → 해결 분기를 ` ```mermaid ` (`flowchart TD`)로 그려 줘.",
+            "- 괄호·특수문자 라벨은 큰따옴표로 감싸고 HTML 태그는 쓰지 마.",
+            "",
+            "## 3. 재현 조건 · 해결책 · 재발 방지 체크리스트",
+            "- 정확한 재현 조건, 적용한 수정 사항, 모니터링/테스트 기반 재발 방지 대책을 단문 표·불릿으로 정리해 줘.",
+            ...CHROME_AI_COMMON_TAIL,
+          ].join("\n"),
+        },
+      };
+
+      let activePromptPresetKey = "study";
+      let promptCopyResetTimer = null;
+
+      async function copyPromptPreset(key) {
+        const preset = PROMPT_PRESETS[key] || PROMPT_PRESETS.study;
+        activePromptPresetKey = key in PROMPT_PRESETS ? key : "study";
+        let copied = false;
+        try {
+          await navigator.clipboard.writeText(preset.text);
+          copied = true;
+        } catch (err) {
+          try {
+            const tempEl = document.createElement("textarea");
+            tempEl.value = preset.text;
+            tempEl.style.position = "fixed";
+            tempEl.style.opacity = "0";
+            document.body.appendChild(tempEl);
+            tempEl.select();
+            copied = document.execCommand("copy");
+            document.body.removeChild(tempEl);
+          } catch (fallbackErr) {
+            copied = false;
+          }
+        }
+
+        if (!copied) {
+          showToast("프롬프트 복사에 실패했습니다.", true);
+          return;
+        }
+
+        if (promptCopyResetTimer) clearTimeout(promptCopyResetTimer);
+        if (btnCopyPrompt) {
+          btnCopyPrompt.classList.add("text-emerald-400", "border-emerald-500/50");
+          btnCopyPrompt.classList.remove("text-slate-300");
+        }
+        if (iconCopyPrompt) {
+          iconCopyPrompt.classList.remove("text-violet-400");
+          iconCopyPrompt.classList.add("text-emerald-400");
+          iconCopyPrompt.innerHTML =
+            '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>';
+        }
+        if (labelCopyPrompt) labelCopyPrompt.textContent = "복사됨!";
+
+        showToast(preset.toast);
+
+        promptCopyResetTimer = setTimeout(() => {
+          if (btnCopyPrompt) {
+            btnCopyPrompt.classList.remove("text-emerald-400", "border-emerald-500/50");
+            btnCopyPrompt.classList.add("text-slate-300");
+          }
+          if (iconCopyPrompt) {
+            iconCopyPrompt.classList.remove("text-emerald-400");
+            iconCopyPrompt.classList.add("text-violet-400");
+            iconCopyPrompt.innerHTML =
+              '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>';
+          }
+          if (labelCopyPrompt) labelCopyPrompt.textContent = preset.label;
+        }, 1800);
+      }
+
+      if (btnCopyPrompt) {
+        btnCopyPrompt.addEventListener("click", () => copyPromptPreset(activePromptPresetKey));
+      }
+      if (btnPromptMenu && menuPromptPresets) {
+        btnPromptMenu.addEventListener("click", (e) => {
+          e.stopPropagation();
+          menuPromptPresets.classList.toggle("hidden");
+        });
+        menuPromptPresets.querySelectorAll(".btn-prompt-preset").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const key = btn.dataset.preset;
+            menuPromptPresets.classList.add("hidden");
+            menuPromptPresets.querySelectorAll(".btn-prompt-preset span:first-child").forEach((sp) => {
+              sp.classList.remove("text-violet-300");
+              sp.classList.add("text-slate-200");
+            });
+            const titleSpan = btn.querySelector("span:first-child");
+            if (titleSpan) {
+              titleSpan.classList.add("text-violet-300");
+              titleSpan.classList.remove("text-slate-200");
+            }
+            copyPromptPreset(key);
+          });
+        });
+        document.addEventListener("click", (e) => {
+          if (!menuPromptPresets.classList.contains("hidden") && !e.target.closest("#menu-prompt-presets") && !e.target.closest("#btn-prompt-menu")) {
+            menuPromptPresets.classList.add("hidden");
+          }
+        });
+      }
+
+      // --- 학습 모드 ①: 뼈대만 보기(Outline) & 빈칸 테스트(Cloze) ---
+      let isOutlineMode = false;
+      let isClozeMode = false;
+
+      function applyStudyModesToPreview() {
+        if (!previewRender) return;
+        previewRender.classList.toggle("study-outline-mode", isOutlineMode);
+        previewRender.classList.toggle("study-cloze-mode", isClozeMode);
+
+        // 섹션별 접힘 대상 마킹 (h1, h2, blockquote, .mermaid는 뼈대로 항상 유지)
+        let currentSec = -1;
+        Array.from(previewRender.children).forEach((el) => {
+          const tag = el.tagName.toLowerCase();
+          if (tag === "h2") {
+            currentSec++;
+            el.dataset.outlineSec = String(currentSec);
+            el.classList.remove("outline-open");
+            return;
+          }
+          if (currentSec >= 0 && tag !== "h1" && tag !== "blockquote" && !el.classList.contains("mermaid") && tag !== "hr") {
+            el.classList.add("outline-collapsible");
+            el.dataset.outlineSec = String(currentSec);
+            el.classList.remove("outline-expanded");
+          }
+        });
+      }
+
+      if (previewRender) {
+        previewRender.addEventListener("click", (e) => {
+          // 1. 뼈대 모드에서 h2 클릭 시 해당 섹션 펼치기/접기
+          if (isOutlineMode) {
+            const h2 = e.target.closest("h2[data-outline-sec]");
+            if (h2 && h2.parentElement === previewRender) {
+              const sec = h2.dataset.outlineSec;
+              const open = h2.classList.toggle("outline-open");
+              previewRender.querySelectorAll(`.outline-collapsible[data-outline-sec="${sec}"]`).forEach((node) => {
+                node.classList.toggle("outline-expanded", open);
+              });
+              return;
+            }
+          }
+          // 2. 빈칸 모드에서 강조/인라인 코드 클릭 시 개별 공개/숨김
+          if (isClozeMode) {
+            const target = e.target.closest("strong, code");
+            if (target && !target.closest("pre")) {
+              target.classList.toggle("cloze-revealed");
+            }
+          }
+        });
+      }
+
+      if (btnStudyOutline) {
+        btnStudyOutline.addEventListener("click", () => {
+          isOutlineMode = !isOutlineMode;
+          btnStudyOutline.classList.toggle("text-violet-300", isOutlineMode);
+          btnStudyOutline.classList.toggle("border-violet-500/50", isOutlineMode);
+          btnStudyOutline.classList.toggle("bg-violet-950/30", isOutlineMode);
+          btnStudyOutline.classList.toggle("text-slate-400", !isOutlineMode);
+          applyStudyModesToPreview();
+          showToast(isOutlineMode ? "뼈대만 보기 활성화 (섹션 제목 클릭 시 펼침)" : "전체 보기 모드로 전환했습니다.");
+        });
+      }
+
+      if (btnStudyCloze) {
+        btnStudyCloze.addEventListener("click", () => {
+          isClozeMode = !isClozeMode;
+          btnStudyCloze.classList.toggle("text-violet-300", isClozeMode);
+          btnStudyCloze.classList.toggle("border-violet-500/50", isClozeMode);
+          btnStudyCloze.classList.toggle("bg-violet-950/30", isClozeMode);
+          btnStudyCloze.classList.toggle("text-slate-400", !isClozeMode);
+          previewRender.classList.toggle("study-cloze-mode", isClozeMode);
+          if (!isClozeMode) {
+            previewRender.querySelectorAll(".cloze-revealed").forEach((el) => el.classList.remove("cloze-revealed"));
+          }
+          showToast(isClozeMode ? "빈칸 테스트 활성화 (강조 키워드 클릭·호버로 확인)" : "빈칸 테스트를 해제했습니다.");
+        });
+      }
+
+      // --- 학습 모드 ③: 카드 슬라이드(쇼츠) 모달 ---
+      let cardSlides = [];
+      let currentCardIndex = 0;
+      let isCardClozeMode = false;
+
+      function buildCardSlides() {
+        const slides = [];
+        let bucket = [];
+        Array.from(previewRender.children).forEach((node) => {
+          const tag = node.tagName.toLowerCase();
+          if (tag === "hr") {
+            if (bucket.length > 0) {
+              slides.push(bucket);
+              bucket = [];
+            }
+            return;
+          }
+          if (tag === "h2" && bucket.length > 0) {
+            slides.push(bucket);
+            bucket = [node];
+            return;
+          }
+          bucket.push(node);
+        });
+        if (bucket.length > 0) slides.push(bucket);
+        return slides;
+      }
+
+      function renderCurrentCardSlide() {
+        if (!cardSlideBody || cardSlides.length === 0) return;
+        const total = cardSlides.length;
+        currentCardIndex = Math.max(0, Math.min(currentCardIndex, total - 1));
+
+        cardSlideBody.innerHTML = "";
+        cardSlides[currentCardIndex].forEach((node) => {
+          const clone = node.cloneNode(true);
+          clone.classList.remove("outline-collapsible", "outline-expanded", "outline-open", "tts-active-node");
+          // Mermaid SVG 클릭 시 기존 전체화면 인스펙터 연동
+          clone.querySelectorAll(".mermaid").forEach((m) => {
+            m.addEventListener("click", () => {
+              const svg = m.querySelector("svg");
+              if (svg) openMermaidViewer(svg);
+            });
+          });
+          if (clone.classList.contains("mermaid")) {
+            clone.addEventListener("click", () => {
+              const svg = clone.querySelector("svg");
+              if (svg) openMermaidViewer(svg);
+            });
+          }
+          cardSlideBody.appendChild(clone);
+        });
+
+        cardSlideBody.classList.toggle("study-cloze-mode", isCardClozeMode);
+        if (cardSlideCounter) cardSlideCounter.textContent = `${currentCardIndex + 1} / ${total}`;
+        if (cardSlideProgress) cardSlideProgress.style.width = `${((currentCardIndex + 1) / total) * 100}%`;
+        if (btnCardPrev) btnCardPrev.disabled = currentCardIndex === 0;
+        if (btnCardNext) {
+          btnCardNext.disabled = currentCardIndex === total - 1;
+          btnCardNext.textContent = currentCardIndex === total - 1 ? "완료" : "다음 →";
+        }
+        if (cardSlideReviewActions) {
+          const isLast = currentCardIndex === total - 1;
+          cardSlideReviewActions.classList.toggle("hidden", !isLast);
+          cardSlideReviewActions.classList.toggle("flex", isLast);
+        }
+      }
+
+      function openCardSlideModal() {
+        cardSlides = buildCardSlides();
+        if (cardSlides.length === 0) {
+          showToast("카드로 볼 마크다운 내용이 없습니다.", true);
+          return;
+        }
+        currentCardIndex = 0;
+        isCardClozeMode = isClozeMode;
+        if (btnCardCloze) {
+          btnCardCloze.classList.toggle("text-violet-300", isCardClozeMode);
+          btnCardCloze.classList.toggle("border-violet-500/50", isCardClozeMode);
+        }
+        if (cardSlideDocTitle) {
+          cardSlideDocTitle.textContent = previewDocTitle ? previewDocTitle.textContent : "카드 학습";
+        }
+        renderCurrentCardSlide();
+        modalCardSlide.classList.remove("hidden");
+        modalCardSlide.classList.add("flex");
+      }
+
+      function closeCardSlideModal() {
+        if (!modalCardSlide) return;
+        modalCardSlide.classList.add("hidden");
+        modalCardSlide.classList.remove("flex");
+      }
+
+      if (cardSlideBody) {
+        cardSlideBody.addEventListener("click", (e) => {
+          if (!isCardClozeMode) return;
+          const target = e.target.closest("strong, code");
+          if (target && !target.closest("pre")) {
+            target.classList.toggle("cloze-revealed");
+          }
+        });
+      }
+      if (btnOpenCards) btnOpenCards.addEventListener("click", openCardSlideModal);
+      if (btnCloseCards) btnCloseCards.addEventListener("click", closeCardSlideModal);
+      if (btnCardPrev) {
+        btnCardPrev.addEventListener("click", () => {
+          if (currentCardIndex > 0) {
+            currentCardIndex--;
+            renderCurrentCardSlide();
+          }
+        });
+      }
+      if (btnCardNext) {
+        btnCardNext.addEventListener("click", () => {
+          if (currentCardIndex < cardSlides.length - 1) {
+            currentCardIndex++;
+            renderCurrentCardSlide();
+          }
+        });
+      }
+      if (btnCardCloze) {
+        btnCardCloze.addEventListener("click", () => {
+          isCardClozeMode = !isCardClozeMode;
+          btnCardCloze.classList.toggle("text-violet-300", isCardClozeMode);
+          btnCardCloze.classList.toggle("border-violet-500/50", isCardClozeMode);
+          cardSlideBody.classList.toggle("study-cloze-mode", isCardClozeMode);
+        });
+      }
+
+      // --- 간격 반복 복습 액션 및 현재 문서 상태 동기화 ---
+      function findCurrentHistoryItem() {
+        const content = editorInput ? editorInput.value : "";
+        if (!content.trim()) return null;
+        return cachedHistoryList.find((item) => item.content === content) || null;
+      }
+
+      function syncCurrentDocReviewBar() {
+        if (!labelReviewStatus) return;
+        const item = findCurrentHistoryItem();
+        const meta = getReviewStatusMeta(item);
+        labelReviewStatus.textContent = meta.text;
+        labelReviewStatus.className = `px-2 py-0.5 rounded-full text-[11px] font-mono border ${meta.cls}`;
+      }
+
+      async function applyReviewAction(action) {
+        const content = editorInput.value;
+        if (!content || !content.trim()) {
+          showToast("복습 등록할 문서 내용이 없습니다.", true);
+          return;
+        }
+        const list = [...getHistoryList()];
+        const now = Date.now();
+        let target = list.find((item) => item.content === content);
+
+        if (!target) {
+          target = {
+            id: "hist_" + now,
+            title: extractMarkdownTitle(content),
+            content,
+            tags: extractTags(content),
+            length: content.length,
+            updatedAt: now,
+            reviewStage: 0,
+            nextReviewAt: null,
+          };
+          list.unshift(target);
+          if (list.length > MAX_HISTORY_ITEMS) list.splice(MAX_HISTORY_ITEMS);
+        } else {
+          target.tags = extractTags(content);
+        }
+
+        const DAY_MS = 24 * 60 * 60 * 1000;
+        let msg = "";
+        if (action === "again") {
+          target.reviewStage = 1;
+          target.nextReviewAt = now + REVIEW_STAGE_DAYS[1] * DAY_MS;
+          msg = "내일(D+1) 복습 큐에 등록했습니다.";
+        } else if (action === "graduate") {
+          target.reviewStage = 5;
+          target.nextReviewAt = null;
+          msg = "장기 기억 완료(졸업) 처리했습니다.";
+        } else {
+          // good: 0/1 -> 2(D+3) -> 3(D+7) -> 4(D+30) -> 5(졸업)
+          const nextStage = target.reviewStage < 2 ? 2 : Math.min(5, target.reviewStage + 1);
+          target.reviewStage = nextStage;
+          if (nextStage >= 5) {
+            target.nextReviewAt = null;
+            msg = "모든 복습 단계를 마쳐 졸업 처리했습니다!";
+          } else {
+            const days = REVIEW_STAGE_DAYS[nextStage];
+            target.nextReviewAt = now + days * DAY_MS;
+            msg = `이해 완료! ${days}일 뒤(D+${days}) 복습으로 예약했습니다.`;
+          }
+        }
+
+        await saveHistoryList(list);
+        syncCurrentDocReviewBar();
+        if (modalHistory && !modalHistory.classList.contains("hidden")) {
+          renderHistoryModalList();
+        }
+        showToast(msg);
+      }
+
+      if (btnReviewAgain) btnReviewAgain.addEventListener("click", () => applyReviewAction("again"));
+      if (btnReviewGood) btnReviewGood.addEventListener("click", () => applyReviewAction("good"));
+      if (btnReviewGraduate) btnReviewGraduate.addEventListener("click", () => applyReviewAction("graduate"));
+      if (btnCardReviewAgain) {
+        btnCardReviewAgain.addEventListener("click", () => {
+          applyReviewAction("again");
+          closeCardSlideModal();
+        });
+      }
+      if (btnCardReviewGood) {
+        btnCardReviewGood.addEventListener("click", () => {
+          applyReviewAction("good");
+          closeCardSlideModal();
+        });
+      }
+
+      // --- 마크다운 이력 모달 제어 로직 (검색 · 태그 · 복습 큐 필터) ---
+      let historyFilterTab = "all";
+      let historySearchQuery = "";
+      let historySelectedTag = "";
+
       function openHistoryModal() {
         renderHistoryModalList();
         modalHistory.classList.remove("hidden");
         modalHistory.classList.add("flex");
+        if (historySearchInput) setTimeout(() => historySearchInput.focus(), 40);
       }
 
       function closeHistoryModal() {
@@ -2541,23 +3469,81 @@ flowchart TD
         modalHistory.classList.remove("flex");
       }
 
+      function renderHistoryTagBar(list) {
+        if (!historyTagBar) return;
+        const counts = new Map();
+        list.forEach((item) => {
+          const tags = Array.isArray(item.tags) && item.tags.length > 0 ? item.tags : extractTags(item.content);
+          tags.forEach((t) => counts.set(t, (counts.get(t) || 0) + 1));
+        });
+        const topTags = Array.from(counts.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 10);
+
+        if (topTags.length === 0) {
+          historyTagBar.classList.add("hidden");
+          historyTagBar.classList.remove("flex");
+          return;
+        }
+        historyTagBar.classList.remove("hidden");
+        historyTagBar.classList.add("flex");
+        historyTagBar.innerHTML = topTags
+          .map(([tag, cnt]) => {
+            const active = historySelectedTag === tag;
+            return `<button data-tag="${escapeHtml(tag)}" class="btn-history-tag px-2 py-0.5 rounded-full text-[10px] font-mono border transition-colors ${
+              active
+                ? "bg-violet-500/25 text-violet-200 border-violet-400/60"
+                : "bg-app-main text-slate-400 hover:text-slate-200 border-app-border"
+            }">#${escapeHtml(tag)} <span class="opacity-60">${cnt}</span></button>`;
+          })
+          .join("");
+
+        historyTagBar.querySelectorAll(".btn-history-tag").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const tag = btn.dataset.tag;
+            historySelectedTag = historySelectedTag === tag ? "" : tag;
+            renderHistoryModalList();
+          });
+        });
+      }
+
       function renderHistoryModalList() {
         const list = getHistoryList();
         updateHistoryBadge(list.length);
+        renderHistoryTagBar(list);
 
-        if (list.length === 0) {
+        const q = historySearchQuery.trim().toLowerCase();
+        const filtered = list.filter((item) => {
+          if (historyFilterTab === "due" && !isReviewDue(item)) return false;
+          if (historyFilterTab === "graduated" && !(item.reviewStage >= 5)) return false;
+          const tags = Array.isArray(item.tags) && item.tags.length > 0 ? item.tags : extractTags(item.content);
+          if (historySelectedTag && !tags.includes(historySelectedTag)) return false;
+          if (q) {
+            const hay = `${item.title || ""}\n${tags.map((t) => "#" + t).join(" ")}\n${item.content || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        if (filtered.length === 0) {
+          const emptyMsg =
+            historyFilterTab === "due"
+              ? "오늘 복습할 문서가 없습니다!"
+              : q || historySelectedTag
+                ? "검색 조건에 일치하는 문서가 없습니다."
+                : "저장된 마크다운 이력이 없습니다.";
           historyListContainer.innerHTML = `
           <div class="py-12 text-center text-slate-500 text-xs">
             <svg class="w-8 h-8 mx-auto mb-2 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
             </svg>
-            저장된 마크다운 이력이 없습니다.
+            ${emptyMsg}
           </div>
         `;
           return;
         }
 
-        historyListContainer.innerHTML = list
+        historyListContainer.innerHTML = filtered
           .map((item) => {
             const dateStr = new Date(item.updatedAt).toLocaleString("ko-KR", {
               month: "2-digit",
@@ -2566,6 +3552,9 @@ flowchart TD
               minute: "2-digit",
             });
             const isCurrent = editorInput.value === item.content;
+            const meta = getReviewStatusMeta(item);
+            const showReviewBadge = item.reviewStage > 0;
+            const tags = (Array.isArray(item.tags) && item.tags.length > 0 ? item.tags : extractTags(item.content)).slice(0, 3);
             return `
           <div data-id="${item.id}" class="btn-select-history group flex items-center justify-between p-2.5 rounded-lg border transition-all cursor-pointer ${
             isCurrent
@@ -2573,14 +3562,16 @@ flowchart TD
               : "bg-app-main hover:bg-[#252936] border-app-border hover:border-slate-600"
           }">
             <div class="flex-1 min-w-0 pr-3">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-medium text-slate-200 group-hover:text-blue-300 truncate">${escapeHtml(item.title)}</span>
                 ${isCurrent ? '<span class="px-1.5 py-0.2 text-[9px] bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded">현재 작업본</span>' : ""}
+                ${showReviewBadge ? `<span class="px-1.5 py-0.2 text-[9px] font-mono rounded border ${meta.cls}">${meta.text}</span>` : ""}
               </div>
-              <div class="flex items-center gap-3 mt-1 text-[11px] text-slate-500 font-mono">
+              <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-500 font-mono flex-wrap">
                 <span>${dateStr}</span>
                 <span>•</span>
                 <span>${item.length.toLocaleString()} chars</span>
+                ${tags.map((t) => `<span class="text-[10px] text-violet-300/80">#${escapeHtml(t)}</span>`).join("")}
               </div>
             </div>
             <button data-delete-id="${item.id}" title="이 항목 삭제" class="btn-delete-history opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 hover:bg-red-950/30 rounded transition-all">
@@ -2612,15 +3603,34 @@ flowchart TD
           });
       }
 
+      if (historySearchInput) {
+        historySearchInput.addEventListener("input", (e) => {
+          historySearchQuery = e.target.value || "";
+          renderHistoryModalList();
+        });
+      }
+
+      document.querySelectorAll(".btn-history-tab").forEach((tabBtn) => {
+        tabBtn.addEventListener("click", () => {
+          historyFilterTab = tabBtn.dataset.filter || "all";
+          document.querySelectorAll(".btn-history-tab").forEach((b) => {
+            const active = b === tabBtn;
+            b.classList.toggle("bg-blue-600/20", active);
+            b.classList.toggle("text-blue-300", active);
+            b.classList.toggle("border-blue-500/40", active);
+            b.classList.toggle("font-medium", active);
+            b.classList.toggle("bg-app-main", !active);
+            b.classList.toggle("text-slate-400", !active);
+            b.classList.toggle("border-app-border", !active);
+          });
+          renderHistoryModalList();
+        });
+      });
+
       function selectHistoryItem(id) {
         const list = getHistoryList();
-        const idx = list.findIndex((h) => h.id === id);
-        if (idx === -1) return;
-
-        const [selected] = list.splice(idx, 1);
-        selected.updatedAt = Date.now();
-        list.unshift(selected);
-        saveHistoryList(list);
+        const selected = list.find((h) => h.id === id);
+        if (!selected) return;
 
         editorInput.value = selected.content;
         renderMarkdown();
@@ -2665,14 +3675,38 @@ flowchart TD
 
       // --- 전역 단축키 이벤트 바인딩 ---
       window.addEventListener("keydown", (e) => {
-        // 1. ESC 키: 열려 있는 모달 닫기
+        // 1. ESC 키: 열려 있는 모달/드롭다운 닫기
         if (e.key === "Escape") {
+          if (menuPromptPresets && !menuPromptPresets.classList.contains("hidden")) {
+            menuPromptPresets.classList.add("hidden");
+            return;
+          }
           if (modalMermaidViewer && !modalMermaidViewer.classList.contains("hidden")) {
             closeMermaidViewer();
             return;
           }
+          if (modalCardSlide && !modalCardSlide.classList.contains("hidden")) {
+            closeCardSlideModal();
+            return;
+          }
           if (modalHistory && !modalHistory.classList.contains("hidden")) {
             closeHistoryModal();
+            return;
+          }
+        }
+
+        // 1-1. 카드 슬라이드 모달 열림 시 좌우 방향키 네비게이션
+        if (modalCardSlide && !modalCardSlide.classList.contains("hidden")) {
+          if (e.key === "ArrowLeft" && currentCardIndex > 0) {
+            e.preventDefault();
+            currentCardIndex--;
+            renderCurrentCardSlide();
+            return;
+          }
+          if (e.key === "ArrowRight" && currentCardIndex < cardSlides.length - 1) {
+            e.preventDefault();
+            currentCardIndex++;
+            renderCurrentCardSlide();
             return;
           }
         }
