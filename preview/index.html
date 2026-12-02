@@ -544,7 +544,7 @@
       #card-slide-body blockquote { border-left: 4px solid #3b82f6; padding: 0.6rem 0 0.6rem 1rem; margin: 1rem 0; color: #94a3b8; background: rgba(30, 33, 43, 0.55); border-radius: 0 6px 6px 0; }
       #card-slide-body blockquote p { margin: 0; }
       #card-slide-body :not(pre) > code { background: #232734; color: #e5b967; padding: 0.16em 0.42em; border-radius: 4px; font-family: "JetBrains Mono", monospace; font-size: 0.84em; }
-      #card-slide-body pre:not(.mermaid) { background: #12141a; border: 1px solid #282c37; border-radius: 9px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
+      #card-slide-body pre:not(.mermaid) { position: relative; background: #12141a; border: 1px solid #282c37; border-radius: 9px; padding: 1rem; margin: 1rem 0; overflow-x: auto; }
       #card-slide-body table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 0.88rem; }
       #card-slide-body th, #card-slide-body td { border: 1px solid #2d313f; padding: 0.6rem 0.9rem; text-align: left; }
       #card-slide-body th { background: #181a22; color: #f3f4f6; font-weight: 600; }
@@ -2110,8 +2110,9 @@ flowchart TD
       }
 
       // --- 코드 블록 복사 버튼 동적 주입 ---
-      function injectCodeCopyButtons() {
-        const codeBlocks = previewRender.querySelectorAll("pre:not(.mermaid)");
+      function injectCodeCopyButtons(container = previewRender) {
+        if (!container) return;
+        const codeBlocks = container.querySelectorAll("pre:not(.mermaid)");
         codeBlocks.forEach((pre) => {
           if (pre.querySelector(".btn-copy-code") || !pre.querySelector("code"))
             return;
@@ -4097,6 +4098,8 @@ flowchart TD
         cardSlides[currentCardIndex].forEach((node) => {
           const clone = node.cloneNode(true);
           clone.classList.remove("outline-collapsible", "outline-expanded", "outline-open", "tts-active-node");
+          // 복제된 비활성 Copy 버튼 제거 후 카드 뷰 전용으로 재주입
+          clone.querySelectorAll(".btn-copy-code").forEach((btn) => btn.remove());
           // Mermaid SVG 클릭 시 기존 전체화면 인스펙터 연동
           clone.querySelectorAll(".mermaid").forEach((m) => {
             m.addEventListener("click", () => {
@@ -4112,6 +4115,7 @@ flowchart TD
           }
           cardSlideBody.appendChild(clone);
         });
+        injectCodeCopyButtons(cardSlideBody);
 
         cardSlideBody.classList.toggle("study-cloze-mode", isCardClozeMode);
         if (cardSlideCounter) cardSlideCounter.textContent = `${currentCardIndex + 1} / ${total}`;
