@@ -1019,6 +1019,14 @@
           </div>
           <div class="flex items-center gap-1 flex-shrink-0">
             <button
+              id="btn-toggle-related"
+              title="현재 문서와 결이 비슷한 과거 이력 및 멀티-MD 합성 패널 열기/닫기"
+              class="px-2 py-0.5 text-[11px] font-medium text-cyan-300 hover:text-white bg-cyan-950/30 hover:bg-cyan-900/50 border border-cyan-500/30 rounded transition-colors whitespace-nowrap flex items-center gap-1"
+            >
+              <span>연관</span>
+              <span id="badge-related-count" class="px-1 rounded bg-cyan-500/20 text-[10px] font-mono">0</span>
+            </button>
+            <button
               id="btn-study-outline"
               title="핵심 뼈대만 보기 (제목·인용구·Mermaid만 표시, 섹션 클릭 시 펼침)"
               class="px-2 py-0.5 text-[11px] font-medium text-slate-400 hover:text-white bg-app-main hover:bg-[#252936] border border-app-border rounded transition-colors whitespace-nowrap"
@@ -1041,12 +1049,88 @@
             </button>
           </div>
         </div>
+        <!-- 접이식 연관 지식 & 멀티-MD 창조 패널 (Zero-API 유사도/타임라인) -->
+        <div
+          id="related-knowledge-panel"
+          class="hidden border-b border-app-border bg-[#151821] px-3 py-2.5 text-xs select-none flex-shrink-0"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="font-semibold text-cyan-300 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path>
+                </svg>
+                연관 지식
+              </span>
+              <div class="flex items-center bg-app-main rounded border border-app-border p-0.5 text-[10px]">
+                <button id="btn-related-sort-sim" data-mode="similarity" class="btn-related-mode px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 font-medium">유사도순</button>
+                <button id="btn-related-sort-time" data-mode="timeline" class="btn-related-mode px-2 py-0.5 rounded text-slate-400 hover:text-white">타임라인(진화)</button>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button
+                id="btn-open-synthesis-from-related"
+                disabled
+                title="현재 문서와 체크한 연관 문서를 압축 패킹해 통합/창조 프롬프트 생성"
+                class="px-2.5 py-1 rounded-md bg-violet-600/80 hover:bg-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-[11px] font-medium transition-colors flex items-center gap-1"
+              >
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                </svg>
+                <span id="label-related-synth-btn">선택 합성 (1)</span>
+              </button>
+              <button
+                id="btn-close-related"
+                title="연관 지식 패널 닫기"
+                class="p-1 text-slate-500 hover:text-white rounded transition-colors"
+              >
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div id="related-knowledge-list" class="max-h-52 overflow-y-auto space-y-1.5 pr-0.5">
+            <!-- 동적 렌더링 -->
+          </div>
+        </div>
         <!-- 스크롤 컨테이너 -->
         <div
           id="preview-scroll-container"
           class="flex-1 min-w-0 min-h-0 max-w-full overflow-y-auto p-1.5 sm:p-3 select-text"
           style="-webkit-overflow-scrolling: touch;"
         >
+          <!-- 내 언어 1줄 앵커(Memory Anchor) & Evergreen 배지 바 (PNG 캡처 영역 외부) -->
+          <div
+            id="memory-anchor-bar"
+            class="mb-2.5 px-3 py-2 rounded-lg bg-app-panelAlt border border-app-border flex flex-wrap items-center gap-2 text-xs select-none transition-colors"
+          >
+            <button
+              id="btn-toggle-doc-type"
+              title="문서 레이어 전환: Raw 이력 ↔ Evergreen 통합 지식"
+              class="px-2 py-0.5 rounded-full text-[10px] font-mono border bg-slate-800/80 text-slate-300 border-slate-700 hover:border-emerald-500/50 transition-colors flex-shrink-0"
+            >
+              RAW
+            </button>
+            <div class="flex items-center gap-1.5 flex-1 min-w-[180px]">
+              <svg class="w-3.5 h-3.5 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"></path>
+              </svg>
+              <input
+                id="input-memory-anchor"
+                type="text"
+                maxlength="180"
+                placeholder="내 말로 1줄 핵심 남기기 (재방문 시 최상단에 고정되어 기억 즉시 복원)..."
+                class="w-full bg-transparent text-xs text-amber-100 placeholder-slate-500 focus:outline-none select-text"
+              />
+            </div>
+            <span id="memory-anchor-saved-hint" class="hidden text-[10px] font-mono text-emerald-400 flex-shrink-0">저장됨</span>
+            <div id="evergreen-sources-bar" class="hidden w-full pt-1.5 mt-1 border-t border-app-border/60 flex items-center gap-1.5 flex-wrap text-[11px]">
+              <span class="text-emerald-400/90 font-mono text-[10px]">원본 이력:</span>
+              <div id="evergreen-sources-list" class="flex items-center gap-1 flex-wrap"></div>
+            </div>
+          </div>
+
           <!-- 캡처 대상 노드 -->
           <div
             id="preview-capture-node"
@@ -1099,10 +1183,10 @@
     <!-- 마크다운 이력 목록 모달 다이얼로그 -->
     <div
       id="modal-history"
-      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4 select-none"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-3 sm:p-4 select-none"
     >
       <div
-        class="w-full max-w-xl bg-app-panel border border-app-border rounded-xl shadow-2xl flex flex-col max-h-[85vh] overflow-hidden"
+        class="w-full max-w-2xl bg-app-panel border border-app-border rounded-xl shadow-2xl flex flex-col max-h-[88vh] overflow-hidden"
       >
         <!-- 모달 헤더 -->
         <div
@@ -1122,11 +1206,11 @@
                 d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"
               ></path>
             </svg>
-            <h3 class="text-sm font-semibold text-white">마크다운 저장 이력</h3>
+            <h3 class="text-sm font-semibold text-white">마크다운 지식 저장소</h3>
             <span
               id="modal-history-count"
               class="text-xs text-slate-400 font-mono"
-              >(0/100)</span
+              >(0/1000)</span
             >
           </div>
           <div class="flex items-center gap-2">
@@ -1158,23 +1242,52 @@
             </button>
           </div>
         </div>
-        <!-- 검색 및 복습 필터 바 -->
+        <!-- 90%+ 유사/중복 이력 자동 감지 알림 배너 -->
+        <div
+          id="history-duplicate-banner"
+          class="hidden px-4 py-2 border-b border-amber-500/30 bg-amber-950/25 flex flex-wrap items-center justify-between gap-2 text-xs"
+        >
+          <div class="flex items-center gap-2 text-amber-200">
+            <svg class="w-4 h-4 text-amber-400 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+            </svg>
+            <span id="history-duplicate-summary">90% 이상 유사한 중복 이력이 감지되었습니다.</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button
+              id="btn-view-duplicates-tab"
+              class="px-2 py-1 rounded bg-app-main hover:bg-[#252936] text-amber-200 border border-amber-500/30 text-[11px] transition-colors"
+            >
+              목록 확인
+            </button>
+            <button
+              id="btn-dedupe-all-now"
+              class="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-100 border border-amber-400/50 text-[11px] font-medium transition-colors"
+            >
+              최신본만 남기고 정리
+            </button>
+          </div>
+        </div>
+        <!-- 검색 및 필터 탭 바 -->
         <div class="px-4 py-2.5 border-b border-app-border bg-app-panelAlt/70 space-y-2">
-          <div class="flex items-center gap-2">
-            <div class="relative flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 min-w-[180px]">
               <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
               </svg>
               <input
                 id="history-search-input"
                 type="text"
-                placeholder="제목, 본문, #태그 즉시 검색..."
+                placeholder="제목, 본문, 내 1줄 메모, #태그 즉시 검색..."
                 class="w-full pl-8 pr-3 py-1.5 text-xs bg-app-main border border-app-border rounded-md text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500/60 select-text"
               />
             </div>
-            <div class="flex items-center gap-1 text-[11px] flex-shrink-0">
+            <div class="flex items-center gap-1 text-[11px] flex-wrap">
               <button id="tab-history-all" data-filter="all" class="btn-history-tab px-2 py-1 rounded bg-blue-600/20 text-blue-300 border border-blue-500/40 font-medium">전체</button>
               <button id="tab-history-due" data-filter="due" class="btn-history-tab px-2 py-1 rounded bg-app-main text-slate-400 hover:text-white border border-app-border">복습 <span id="tab-due-count">0</span></button>
+              <button id="tab-history-evergreen" data-filter="evergreen" class="btn-history-tab px-2 py-1 rounded bg-app-main text-slate-400 hover:text-white border border-app-border">Evergreen <span id="tab-evergreen-count">0</span></button>
+              <button id="tab-history-clusters" data-filter="clusters" class="btn-history-tab px-2 py-1 rounded bg-app-main text-slate-400 hover:text-white border border-app-border">클러스터 <span id="tab-cluster-count">0</span></button>
+              <button id="tab-history-duplicates" data-filter="duplicates" class="btn-history-tab px-2 py-1 rounded bg-app-main text-slate-400 hover:text-white border border-app-border">중복 <span id="tab-duplicate-count">0</span></button>
               <button id="tab-history-graduated" data-filter="graduated" class="btn-history-tab px-2 py-1 rounded bg-app-main text-slate-400 hover:text-white border border-app-border">졸업</button>
             </div>
           </div>
@@ -1183,16 +1296,126 @@
         <!-- 모달 본문 (스크롤 리스트) -->
         <div
           id="history-list-container"
-          class="flex-1 overflow-y-auto p-3 space-y-1.5 custom-scrollbar max-h-[60vh]"
+          class="flex-1 overflow-y-auto p-3 space-y-2 custom-scrollbar max-h-[58vh]"
         >
           <!-- 동적 렌더링 영역 -->
+        </div>
+        <!-- 다중 선택 합성 액션 바 (2건 이상 선택 시 표시) -->
+        <div
+          id="history-multiselect-bar"
+          class="hidden px-4 py-2.5 border-t border-violet-500/35 bg-violet-950/30 flex items-center justify-between gap-2 text-xs"
+        >
+          <span id="history-multiselect-label" class="text-violet-200 font-medium">0건 선택됨</span>
+          <div class="flex items-center gap-1.5">
+            <button
+              id="btn-history-clear-selection"
+              class="px-2.5 py-1 rounded bg-app-main hover:bg-[#252936] text-slate-300 border border-app-border text-[11px]"
+            >
+              선택 해제
+            </button>
+            <button
+              id="btn-history-open-synthesis"
+              class="px-3 py-1 rounded bg-violet-600 hover:bg-violet-500 text-white text-[11px] font-medium transition-colors"
+            >
+              선택 문서 통합/창조 프롬프트
+            </button>
+          </div>
         </div>
         <!-- 모달 풋터 안내 -->
         <div
           class="px-5 py-2.5 border-t border-app-border bg-app-panelAlt/50 text-[11px] text-slate-500 flex items-center justify-between"
         >
-          <span>클릭 시 에디터에 로드됩니다. (복습 일정은 유지됨)</span>
+          <span>체크박스로 2~5개 선택해 멀티-MD 창조 프롬프트를 생성할 수 있습니다.</span>
           <span>최대 1,000건 (IndexedDB)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 멀티-MD 합성/창조 프롬프트 모달 (Zero-API Synthesis Bridge) -->
+    <div
+      id="modal-synthesis-prompt"
+      class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-4 select-none"
+    >
+      <div
+        class="w-full max-w-2xl bg-app-panel border border-violet-500/40 rounded-xl shadow-2xl flex flex-col max-h-[88vh] overflow-hidden"
+      >
+        <div class="px-5 py-3.5 border-b border-app-border bg-app-panelAlt flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-violet-500/20 text-violet-300 border border-violet-500/30 font-mono text-[10px]">ZERO-API SYNTHESIS</span>
+            <h3 class="text-sm font-semibold text-white">멀티-MD 통합 · 창조 프롬프트</h3>
+          </div>
+          <button
+            id="btn-close-synthesis"
+            title="닫기 (ESC)"
+            class="p-1 text-slate-400 hover:text-white hover:bg-slate-800 rounded transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="p-4 space-y-3.5 overflow-y-auto flex-1">
+          <!-- 합성 목적 프리셋 선택 -->
+          <div>
+            <div class="text-[11px] font-mono text-slate-400 mb-1.5">1. 창조 / 분석 목적 선택</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button data-synth-mode="evergreen" class="btn-synth-mode text-left p-2.5 rounded-lg border border-violet-500/60 bg-violet-950/30 transition-all">
+                <div class="text-xs font-semibold text-violet-200">Evergreen 통합 가이드</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">중복 제거 · 공통 원칙 · 체크리스트 · 통합 구조도</div>
+              </button>
+              <button data-synth-mode="evolution" class="btn-synth-mode text-left p-2.5 rounded-lg border border-app-border bg-app-main hover:border-slate-600 transition-all">
+                <div class="text-xs font-semibold text-slate-200">진화 · 충돌 · 빈틈 분석</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">과거↔최신 결정 변화 · 모순 지점 · 누락 Gap</div>
+              </button>
+              <button data-synth-mode="ideate" class="btn-synth-mode text-left p-2.5 rounded-lg border border-app-border bg-app-main hover:border-slate-600 transition-all">
+                <div class="text-xs font-semibold text-slate-200">패턴 · 새 설계 창조</div>
+                <div class="text-[11px] text-slate-400 mt-0.5">반복 병목 포착 · 자동화·개선 아이디어 도출</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- 포함된 문서 목록 & 압축률 표시 -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-mono text-slate-400">2. 자동 압축 패킹 대상 (<span id="synth-doc-count">0</span>건)</span>
+              <span id="synth-compression-stats" class="text-[11px] font-mono text-emerald-400"></span>
+            </div>
+            <div id="synth-selected-docs" class="max-h-36 overflow-y-auto space-y-1 p-2 rounded-lg bg-app-panelAlt border border-app-border"></div>
+          </div>
+
+          <!-- 생성된 프롬프트 미리보기 -->
+          <div>
+            <div class="text-[11px] font-mono text-slate-400 mb-1.5">3. 생성된 프롬프트 미리보기 (외부 AI 채팅에 바로 붙여넣기)</div>
+            <textarea
+              id="synth-prompt-preview"
+              readonly
+              rows="7"
+              class="w-full p-2.5 rounded-lg bg-[#12141a] border border-app-border text-[11px] font-mono text-slate-300 leading-relaxed focus:outline-none select-text"
+            ></textarea>
+          </div>
+        </div>
+        <div class="px-5 py-3 border-t border-app-border bg-app-panelAlt flex flex-wrap items-center justify-between gap-2 text-xs">
+          <button
+            id="btn-new-evergreen-from-synth"
+            title="AI 답변을 받아 붙여넣을 새 Evergreen 문서를 만들고, 현재 선택된 원본 이력들을 자동으로 연결합니다"
+            class="px-3 py-1.5 rounded-md bg-emerald-950/50 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-500/40 font-medium transition-colors"
+          >
+            결과 붙여넣을 새 Evergreen 열기
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-cancel-synthesis"
+              class="px-3 py-1.5 rounded-md bg-app-main hover:bg-[#252936] text-slate-300 border border-app-border"
+            >
+              닫기
+            </button>
+            <button
+              id="btn-copy-synthesis-prompt"
+              class="px-4 py-1.5 rounded-md bg-violet-600 hover:bg-violet-500 text-white font-semibold shadow-sm transition-colors"
+            >
+              합성 프롬프트 복사
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -1482,6 +1705,19 @@ flowchart TD
       const labelCopyPrompt = document.getElementById("label-copy-prompt");
       const btnPromptMenu = document.getElementById("btn-prompt-menu");
       const menuPromptPresets = document.getElementById("menu-prompt-presets");
+      const btnToggleRelated = document.getElementById("btn-toggle-related");
+      const badgeRelatedCount = document.getElementById("badge-related-count");
+      const relatedKnowledgePanel = document.getElementById("related-knowledge-panel");
+      const relatedKnowledgeList = document.getElementById("related-knowledge-list");
+      const btnCloseRelated = document.getElementById("btn-close-related");
+      const btnOpenSynthesisFromRelated = document.getElementById("btn-open-synthesis-from-related");
+      const labelRelatedSynthBtn = document.getElementById("label-related-synth-btn");
+      const memoryAnchorBar = document.getElementById("memory-anchor-bar");
+      const btnToggleDocType = document.getElementById("btn-toggle-doc-type");
+      const inputMemoryAnchor = document.getElementById("input-memory-anchor");
+      const memoryAnchorSavedHint = document.getElementById("memory-anchor-saved-hint");
+      const evergreenSourcesBar = document.getElementById("evergreen-sources-bar");
+      const evergreenSourcesList = document.getElementById("evergreen-sources-list");
       const btnStudyOutline = document.getElementById("btn-study-outline");
       const btnStudyCloze = document.getElementById("btn-study-cloze");
       const btnOpenCards = document.getElementById("btn-open-cards");
@@ -1501,16 +1737,38 @@ flowchart TD
       // 이력 모달 관련 참조
       const modalHistory = document.getElementById("modal-history");
       const modalHistoryCount = document.getElementById("modal-history-count");
+      const historyDuplicateBanner = document.getElementById("history-duplicate-banner");
+      const historyDuplicateSummary = document.getElementById("history-duplicate-summary");
+      const btnViewDuplicatesTab = document.getElementById("btn-view-duplicates-tab");
+      const btnDedupeAllNow = document.getElementById("btn-dedupe-all-now");
       const historyListContainer = document.getElementById(
         "history-list-container",
       );
       const historySearchInput = document.getElementById("history-search-input");
       const tabDueCount = document.getElementById("tab-due-count");
+      const tabEvergreenCount = document.getElementById("tab-evergreen-count");
+      const tabClusterCount = document.getElementById("tab-cluster-count");
+      const tabDuplicateCount = document.getElementById("tab-duplicate-count");
       const historyTagBar = document.getElementById("history-tag-bar");
+      const historyMultiselectBar = document.getElementById("history-multiselect-bar");
+      const historyMultiselectLabel = document.getElementById("history-multiselect-label");
+      const btnHistoryClearSelection = document.getElementById("btn-history-clear-selection");
+      const btnHistoryOpenSynthesis = document.getElementById("btn-history-open-synthesis");
       const btnCloseHistory = document.getElementById("btn-close-history");
       const btnClearAllHistory = document.getElementById(
         "btn-clear-all-history",
       );
+
+      // 멀티-MD 합성/창조 모달 참조
+      const modalSynthesisPrompt = document.getElementById("modal-synthesis-prompt");
+      const btnCloseSynthesis = document.getElementById("btn-close-synthesis");
+      const btnCancelSynthesis = document.getElementById("btn-cancel-synthesis");
+      const synthDocCount = document.getElementById("synth-doc-count");
+      const synthCompressionStats = document.getElementById("synth-compression-stats");
+      const synthSelectedDocs = document.getElementById("synth-selected-docs");
+      const synthPromptPreview = document.getElementById("synth-prompt-preview");
+      const btnCopySynthesisPrompt = document.getElementById("btn-copy-synthesis-prompt");
+      const btnNewEvergreenFromSynth = document.getElementById("btn-new-evergreen-from-synth");
 
       // 카드 슬라이드 모달 관련 참조
       const modalCardSlide = document.getElementById("modal-card-slide");
@@ -1970,9 +2228,11 @@ flowchart TD
               }
             }
 
-            // 최신순 정렬 (내림차순)
+            // 최신순 정렬 (내림차순) + 스키마 정규화(시그니처/메모/Evergreen 백필)
             list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-            cachedHistoryList = list.slice(0, MAX_HISTORY_ITEMS);
+            cachedHistoryList = list
+              .slice(0, MAX_HISTORY_ITEMS)
+              .map((item) => ensureHistoryItemNormalized(item));
           } catch (e) {
             console.error("IndexedDB 초기화 오류:", e);
           }
@@ -1980,12 +2240,16 @@ flowchart TD
           // IndexedDB 미지원 시 폴백 (LocalStorage)
           try {
             const raw = localStorage.getItem(LEGACY_HISTORY_STORAGE_KEY);
-            cachedHistoryList = raw ? JSON.parse(raw) : [];
+            const parsed = raw ? JSON.parse(raw) : [];
+            cachedHistoryList = Array.isArray(parsed)
+              ? parsed.map((item) => ensureHistoryItemNormalized(item))
+              : [];
           } catch (e) {
             cachedHistoryList = [];
           }
         }
         isDbInitialized = true;
+        invalidateKnowledgeCaches();
         updateHistoryBadge(cachedHistoryList.length);
         return cachedHistoryList;
       }
@@ -2032,6 +2296,548 @@ flowchart TD
         return Array.from(set);
       }
 
+      // --- Zero-API 문서 구조 시그니처 · TF-IDF 연관 · 클러스터 · 90%+ 중복 감지 엔진 ---
+      const KO_PARTICLES_REGEX = /(에서|으로|까지|부터|처럼|보다|하고|이며|이나|은|는|이|가|을|를|에|의|로|와|과|도|만)$/;
+      const STOPWORDS = new Set([
+        "the", "and", "for", "with", "this", "that", "from", "are", "was", "were",
+        "have", "has", "not", "but", "can", "will", "into", "use", "using", "used",
+        "true", "false", "null", "undefined", "const", "let", "var", "return",
+        "function", "import", "export", "class", "async", "await", "http", "https",
+        "com", "www", "org", "net", "todo", "note", "example", "test", "code",
+        "그리고", "하지만", "그러나", "따라서", "때문", "경우", "대한", "통해",
+        "위해", "관련", "사용", "적용", "구현", "정리", "내용", "문서", "방식",
+        "기준", "부분", "이상", "이하", "현재", "기존", "변경", "추가", "확인",
+        "필요", "가능", "진행", "작업", "처리", "문제", "해결", "정답", "해설",
+      ]);
+
+      function tokenizeText(text) {
+        if (!text) return [];
+        const tokens = [];
+        const matches = text.match(/[가-힣]{2,}|[a-zA-Z][a-zA-Z0-9_.-]{1,32}/g) || [];
+        for (const raw of matches) {
+          let tok = raw.toLowerCase();
+          if (/^[가-힣]+$/.test(tok)) {
+            if (tok.length > 2) {
+              const stripped = tok.replace(KO_PARTICLES_REGEX, "");
+              if (stripped.length >= 2) tok = stripped;
+            }
+          } else {
+            tok = tok.replace(/^[\._-]+|[\._-]+$/g, "");
+          }
+          if (tok.length < 2 || STOPWORDS.has(tok)) continue;
+          tokens.push(tok);
+        }
+        return tokens;
+      }
+
+      function addWeightedTokens(map, text, weight) {
+        const toks = tokenizeText(text);
+        for (const t of toks) {
+          map[t] = (map[t] || 0) + weight;
+        }
+      }
+
+      // MD 구조 분해 및 가중치 시그니처 추출 (파일경로 ×4, 헤딩/태그 ×3, 코드심볼/볼드 ×2.5, 본문 ×1)
+      function extractDocSignature(md) {
+        const text = String(md || "");
+        const headings = [];
+        const pathSet = new Set();
+        const symbolSet = new Set();
+        const kwMap = Object.create(null);
+
+        const tags = extractTags(text);
+        tags.forEach((tag) => {
+          const key = tag.toLowerCase();
+          kwMap[key] = (kwMap[key] || 0) + 3.5;
+        });
+
+        // 1. 헤딩 (H1~H3)
+        const lines = text.split("\n");
+        let inCodeFence = false;
+        const codeLines = [];
+        const bodyLines = [];
+        for (const line of lines) {
+          if (/^\s*```/.test(line)) {
+            inCodeFence = !inCodeFence;
+            continue;
+          }
+          if (inCodeFence) {
+            codeLines.push(line);
+            continue;
+          }
+          const hMatch = line.match(/^\s*(#{1,3})\s+(.+)/);
+          if (hMatch) {
+            const cleanH = hMatch[2].replace(/[\*\_`\[\]]/g, "").trim();
+            if (cleanH && headings.length < 15) headings.push(cleanH);
+            addWeightedTokens(kwMap, cleanH, 3);
+          } else {
+            bodyLines.push(line);
+          }
+        }
+
+        const bodyText = bodyLines.join("\n");
+
+        // 2. 파일 경로 및 API 라우트 추출 (×4)
+        const pathMatches = text.match(/(?:[a-zA-Z0-9_.-]+\/)+[a-zA-Z0-9_.-]+(?:\.[a-zA-Z0-9]{1,6})?|\b[a-zA-Z0-9_-]+\.(?:ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|sql|json|yaml|yml|toml|html|css|scss|md|sh|env)\b/g) || [];
+        for (const p of pathMatches) {
+          if (p.startsWith("http") || p.length > 64) continue;
+          const normP = p.replace(/^\.\//, "");
+          if (pathSet.size < 15) pathSet.add(normP);
+          const low = normP.toLowerCase();
+          kwMap[low] = (kwMap[low] || 0) + 4;
+          const base = low.split("/").pop();
+          if (base && base !== low) kwMap[base] = (kwMap[base] || 0) + 2.5;
+        }
+
+        // 3. 인라인 코드(`symbol`) 및 코드블록 식별자 (×2.5)
+        const inlineMatches = bodyText.matchAll(/`([^`\n]{2,48})`/g);
+        for (const m of inlineMatches) {
+          const sym = m[1].trim();
+          if (!sym || /\s{2,}/.test(sym)) continue;
+          if (symbolSet.size < 20 && sym.length <= 32) symbolSet.add(sym);
+          addWeightedTokens(kwMap, sym, 2.5);
+        }
+
+        const codeJoined = codeLines.join("\n");
+        const declMatches = codeJoined.matchAll(/\b(?:function|class|interface|type|const|def|struct)\s+([a-zA-Z_][a-zA-Z0-9_]{2,32})/g);
+        for (const m of declMatches) {
+          if (symbolSet.size < 20) symbolSet.add(m[1]);
+          const low = m[1].toLowerCase();
+          if (!STOPWORDS.has(low)) kwMap[low] = (kwMap[low] || 0) + 2.5;
+        }
+
+        // 4. 볼드 강조 텍스트 (×2)
+        const boldMatches = bodyText.matchAll(/\*\*([^\*\n]{2,60})\*\*/g);
+        for (const m of boldMatches) {
+          addWeightedTokens(kwMap, m[1], 2);
+        }
+
+        // 5. 일반 본문 (×1)
+        addWeightedTokens(kwMap, bodyText, 1);
+
+        // 상위 60개 가중치 키워드만 유지 (메모리·인덱싱 최적화)
+        const topEntries = Object.entries(kwMap)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 60);
+        const keywords = {};
+        for (const [k, v] of topEntries) {
+          keywords[k] = Math.round(v * 10) / 10;
+        }
+
+        return {
+          headings,
+          paths: Array.from(pathSet),
+          symbols: Array.from(symbolSet),
+          keywords,
+        };
+      }
+
+      function ensureHistoryItemNormalized(item) {
+        if (!item || typeof item !== "object") return item;
+        const content = typeof item.content === "string" ? item.content : "";
+        const normalized = {
+          ...item,
+          title: item.title || extractMarkdownTitle(content),
+          content,
+          tags: Array.isArray(item.tags) && item.tags.length > 0 ? item.tags : extractTags(content),
+          length: typeof item.length === "number" ? item.length : content.length,
+          updatedAt: typeof item.updatedAt === "number" ? item.updatedAt : Date.now(),
+          reviewStage: typeof item.reviewStage === "number" ? item.reviewStage : 0,
+          nextReviewAt: typeof item.nextReviewAt === "number" ? item.nextReviewAt : null,
+          memo: typeof item.memo === "string" ? item.memo : "",
+          docType: item.docType === "evergreen" ? "evergreen" : "raw",
+          sourceIds: Array.isArray(item.sourceIds) ? item.sourceIds : [],
+        };
+        if (!normalized.sig || typeof normalized.sig !== "object" || !normalized.sig.keywords) {
+          normalized.sig = extractDocSignature(content);
+        }
+        return normalized;
+      }
+
+      function createHistoryItem(content, overrides = {}) {
+        const now = overrides.updatedAt || Date.now();
+        return ensureHistoryItemNormalized({
+          id: overrides.id || "hist_" + now + "_" + Math.random().toString(36).slice(2, 6),
+          title: extractMarkdownTitle(content),
+          content,
+          tags: extractTags(content),
+          length: content.length,
+          updatedAt: now,
+          reviewStage: 0,
+          nextReviewAt: null,
+          memo: "",
+          docType: "raw",
+          sourceIds: [],
+          sig: extractDocSignature(content),
+          ...overrides,
+        });
+      }
+
+      // --- 90%+ 내용 싱크(유사/중복) 감지 엔진 (Character 3-gram Dice Multiset) ---
+      const NEAR_DUPLICATE_THRESHOLD = 0.9;
+
+      function normalizeForSyncCheck(text) {
+        return String(text || "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\s+/g, " ")
+          .trim();
+      }
+
+      function buildTrigramCounts(normText) {
+        const map = new Map();
+        const n = normText.length >= 12 ? 3 : 2;
+        if (normText.length < n) {
+          map.set(normText, 1);
+          return { map, total: 1 };
+        }
+        const total = normText.length - n + 1;
+        for (let i = 0; i < total; i++) {
+          const gram = normText.slice(i, i + n);
+          map.set(gram, (map.get(gram) || 0) + 1);
+        }
+        return { map, total };
+      }
+
+      function computeContentSyncSimilarity(textA, textB, preA = null, preB = null) {
+        const a = preA ? preA.norm : normalizeForSyncCheck(textA);
+        const b = preB ? preB.norm : normalizeForSyncCheck(textB);
+        if (!a && !b) return 1;
+        if (!a || !b) return 0;
+        if (a === b) return 1;
+
+        const minLen = Math.min(a.length, b.length);
+        const maxLen = Math.max(a.length, b.length);
+        // 길이 비율이 82% 미만이면 90% 이상 일치 불가능하므로 O(1) 즉시 스킵
+        if (minLen / maxLen < 0.82) return 0;
+
+        const gramA = preA ? preA.grams : buildTrigramCounts(a);
+        const gramB = preB ? preB.grams : buildTrigramCounts(b);
+        let intersection = 0;
+        const [smaller, larger] = gramA.map.size <= gramB.map.size
+          ? [gramA.map, gramB.map]
+          : [gramB.map, gramA.map];
+
+        for (const [g, cntA] of smaller.entries()) {
+          const cntB = larger.get(g);
+          if (cntB) intersection += cntA < cntB ? cntA : cntB;
+        }
+        return (2 * intersection) / (gramA.total + gramB.total);
+      }
+
+      // 지식 캐시 (cachedHistoryList 변경 시 자동 무효화)
+      let knowledgeCacheVersion = 0;
+      let cachedDuplicateResult = null;
+      let cachedClusterResult = null;
+      let cachedIdfMap = null;
+      let pendingEvergreenDraft = null; // 합성 모달에서 '새 Evergreen 열기' 시 원본 sourceIds 자동 연결용
+
+      function invalidateKnowledgeCaches() {
+        knowledgeCacheVersion++;
+        cachedDuplicateResult = null;
+        cachedClusterResult = null;
+        cachedIdfMap = null;
+      }
+
+      function detectNearDuplicateGroups(list = cachedHistoryList, threshold = NEAR_DUPLICATE_THRESHOLD) {
+        if (list === cachedHistoryList && threshold === NEAR_DUPLICATE_THRESHOLD && cachedDuplicateResult && cachedDuplicateResult.version === knowledgeCacheVersion) {
+          return cachedDuplicateResult;
+        }
+
+        const sorted = [...list].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const precomputed = sorted.map((item) => {
+          const norm = normalizeForSyncCheck(item.content);
+          return { norm, grams: buildTrigramCounts(norm) };
+        });
+
+        const claimed = new Set();
+        const groups = [];
+        const duplicateMapByLatestId = new Map();
+        const redundantIdSet = new Set();
+        let totalRedundantCount = 0;
+
+        for (let i = 0; i < sorted.length; i++) {
+          const leader = sorted[i];
+          if (claimed.has(leader.id)) continue;
+          const dups = [];
+          for (let j = i + 1; j < sorted.length; j++) {
+            const cand = sorted[j];
+            if (claimed.has(cand.id)) continue;
+            const sim = computeContentSyncSimilarity(leader.content, cand.content, precomputed[i], precomputed[j]);
+            if (sim >= threshold) {
+              claimed.add(cand.id);
+              redundantIdSet.add(cand.id);
+              dups.push({ item: cand, similarity: sim });
+            }
+          }
+          if (dups.length > 0) {
+            claimed.add(leader.id);
+            totalRedundantCount += dups.length;
+            duplicateMapByLatestId.set(leader.id, dups.length);
+            const sims = dups.map((d) => d.similarity);
+            groups.push({
+              latest: leader,
+              duplicates: dups,
+              totalCount: dups.length + 1,
+              minSim: Math.min(...sims),
+              maxSim: Math.max(...sims),
+            });
+          }
+        }
+
+        const result = {
+          version: knowledgeCacheVersion,
+          groups,
+          totalRedundantCount,
+          duplicateMapByLatestId,
+          redundantIdSet,
+        };
+        if (list === cachedHistoryList && threshold === NEAR_DUPLICATE_THRESHOLD) {
+          cachedDuplicateResult = result;
+        }
+        return result;
+      }
+
+      // 90%+ 중복 그룹을 최신본 1개만 남기고 정리 (복습 단계·메모·Evergreen 메타데이터 안전 병합)
+      async function deduplicateHistoryGroups(targetLatestId = null) {
+        const dupInfo = detectNearDuplicateGroups(cachedHistoryList);
+        const targetGroups = targetLatestId
+          ? dupInfo.groups.filter((g) => g.latest.id === targetLatestId)
+          : dupInfo.groups;
+
+        if (targetGroups.length === 0) return { removedCount: 0, groupCount: 0 };
+
+        const idsToRemove = new Set();
+        const mergeById = new Map();
+
+        targetGroups.forEach((group) => {
+          const allInGroup = [group.latest, ...group.duplicates.map((d) => d.item)];
+          let bestReviewStage = group.latest.reviewStage || 0;
+          let bestNextReviewAt = group.latest.nextReviewAt || null;
+          let bestMemo = (group.latest.memo || "").trim();
+          let isEvergreen = group.latest.docType === "evergreen";
+          const sourceIdSet = new Set(group.latest.sourceIds || []);
+
+          for (const d of allInGroup) {
+            if ((d.reviewStage || 0) > bestReviewStage) {
+              bestReviewStage = d.reviewStage;
+              bestNextReviewAt = d.nextReviewAt || null;
+            }
+            if (!bestMemo && d.memo && d.memo.trim()) {
+              bestMemo = d.memo.trim();
+            }
+            if (d.docType === "evergreen") isEvergreen = true;
+            if (Array.isArray(d.sourceIds)) d.sourceIds.forEach((sid) => sourceIdSet.add(sid));
+          }
+
+          mergeById.set(group.latest.id, {
+            reviewStage: bestReviewStage,
+            nextReviewAt: bestNextReviewAt,
+            memo: bestMemo,
+            docType: isEvergreen ? "evergreen" : "raw",
+            sourceIds: Array.from(sourceIdSet),
+          });
+          group.duplicates.forEach((d) => idsToRemove.add(d.item.id));
+        });
+
+        const nextList = cachedHistoryList
+          .filter((item) => !idsToRemove.has(item.id))
+          .map((item) => {
+            const patch = mergeById.get(item.id);
+            return patch ? { ...item, ...patch } : item;
+          });
+
+        await saveHistoryList(nextList);
+        return { removedCount: idsToRemove.size, groupCount: targetGroups.length };
+      }
+
+      // --- 가중치 TF-IDF 코사인 유사도 & 자동 클러스터 엔진 ---
+      function getCorpusIdfMap(allDocs = cachedHistoryList) {
+        if (allDocs === cachedHistoryList && cachedIdfMap && cachedIdfMap.version === knowledgeCacheVersion) {
+          return cachedIdfMap.map;
+        }
+        const df = new Map();
+        const N = allDocs.length || 1;
+        for (const doc of allDocs) {
+          const kw = doc?.sig?.keywords || {};
+          for (const term of Object.keys(kw)) {
+            df.set(term, (df.get(term) || 0) + 1);
+          }
+        }
+        const idf = new Map();
+        for (const [term, freq] of df.entries()) {
+          idf.set(term, Math.log((N + 1) / (freq + 1)) + 1);
+        }
+        if (allDocs === cachedHistoryList) {
+          cachedIdfMap = { version: knowledgeCacheVersion, map: idf };
+        }
+        return idf;
+      }
+
+      function computeTfIdfCosine(sigA, sigB, idfMap) {
+        const kwA = sigA?.keywords || {};
+        const kwB = sigB?.keywords || {};
+        const keysA = Object.keys(kwA);
+        const keysB = Object.keys(kwB);
+        if (keysA.length === 0 || keysB.length === 0) return { score: 0, sharedTerms: [] };
+
+        let dot = 0;
+        let normA = 0;
+        let normB = 0;
+        const shared = [];
+
+        for (const k of keysA) {
+          const w = kwA[k] * (idfMap.get(k) || 1);
+          normA += w * w;
+          if (kwB[k] !== undefined) {
+            const wB = kwB[k] * (idfMap.get(k) || 1);
+            const contrib = w * wB;
+            dot += contrib;
+            shared.push({ term: k, contrib });
+          }
+        }
+        if (dot === 0) return { score: 0, sharedTerms: [] };
+
+        for (const k of keysB) {
+          const w = kwB[k] * (idfMap.get(k) || 1);
+          normB += w * w;
+        }
+        const denom = Math.sqrt(normA) * Math.sqrt(normB);
+        if (!denom) return { score: 0, sharedTerms: [] };
+
+        shared.sort((a, b) => b.contrib - a.contrib);
+        return {
+          score: dot / denom,
+          sharedTerms: shared.slice(0, 6).map((s) => s.term),
+        };
+      }
+
+      function extractSharedEvidenceBadges(docA, docB, sharedTerms) {
+        const badges = [];
+        const seen = new Set();
+        const pushBadge = (label, kind) => {
+          const key = label.toLowerCase();
+          if (seen.has(key) || badges.length >= 4) return;
+          seen.add(key);
+          badges.push({ label, kind });
+        };
+
+        const tagsA = new Set((docA.tags || []).map((t) => t.toLowerCase()));
+        for (const t of docB.tags || []) {
+          if (tagsA.has(t.toLowerCase())) pushBadge("#" + t, "tag");
+        }
+        const pathsA = new Set((docA.sig?.paths || []).map((p) => p.toLowerCase()));
+        for (const p of docB.sig?.paths || []) {
+          if (pathsA.has(p.toLowerCase())) pushBadge(p.split("/").pop(), "path");
+        }
+        const symsA = new Set((docA.sig?.symbols || []).map((s) => s.toLowerCase()));
+        for (const s of docB.sig?.symbols || []) {
+          if (symsA.has(s.toLowerCase())) pushBadge(s, "symbol");
+        }
+        for (const term of sharedTerms || []) {
+          pushBadge(term, "keyword");
+        }
+        return badges;
+      }
+
+      function computeRelatedDocs(currentDoc, allDocs = cachedHistoryList, limit = 6) {
+        if (!currentDoc || !currentDoc.content || !currentDoc.content.trim()) return [];
+        const normalizedCurrent = ensureHistoryItemNormalized(currentDoc);
+        const idfMap = getCorpusIdfMap(allDocs);
+        const dupInfo = detectNearDuplicateGroups(allDocs);
+        const currentPre = {
+          norm: normalizeForSyncCheck(normalizedCurrent.content),
+          grams: buildTrigramCounts(normalizeForSyncCheck(normalizedCurrent.content)),
+        };
+
+        const scored = [];
+        for (const cand of allDocs) {
+          if (!cand || cand.id === normalizedCurrent.id || cand.content === normalizedCurrent.content) continue;
+          // 90%+ 중복 구버전은 연관 지식 노이즈를 줄이기 위해 제외
+          if (dupInfo.redundantIdSet.has(cand.id)) continue;
+          const syncSim = computeContentSyncSimilarity(normalizedCurrent.content, cand.content, currentPre, null);
+          if (syncSim >= NEAR_DUPLICATE_THRESHOLD) continue;
+
+          const { score, sharedTerms } = computeTfIdfCosine(normalizedCurrent.sig, cand.sig, idfMap);
+          if (score >= 0.08) {
+            scored.push({
+              item: cand,
+              score,
+              sharedBadges: extractSharedEvidenceBadges(normalizedCurrent, cand, sharedTerms),
+            });
+          }
+        }
+        scored.sort((a, b) => b.score - a.score);
+        return scored.slice(0, limit);
+      }
+
+      // 유사 결의 MD 자동 클러스터 감지 (90%+ 중복 구버전 제외 후 진짜 서로 다른 문서끼리 묶음)
+      function detectTopicClusters(allDocs = cachedHistoryList, threshold = 0.22) {
+        if (allDocs === cachedHistoryList && threshold === 0.22 && cachedClusterResult && cachedClusterResult.version === knowledgeCacheVersion) {
+          return cachedClusterResult.clusters;
+        }
+
+        const dupInfo = detectNearDuplicateGroups(allDocs);
+        const distinctDocs = allDocs.filter((d) => !dupInfo.redundantIdSet.has(d.id));
+        if (distinctDocs.length < 2) {
+          const empty = [];
+          if (allDocs === cachedHistoryList && threshold === 0.22) {
+            cachedClusterResult = { version: knowledgeCacheVersion, clusters: empty };
+          }
+          return empty;
+        }
+
+        const idfMap = getCorpusIdfMap(distinctDocs);
+        const assigned = new Set();
+        const clusters = [];
+
+        for (let i = 0; i < distinctDocs.length; i++) {
+          const seed = distinctDocs[i];
+          if (assigned.has(seed.id)) continue;
+          const members = [{ item: seed, score: 1, sharedTerms: [] }];
+
+          for (let j = i + 1; j < distinctDocs.length; j++) {
+            const cand = distinctDocs[j];
+            if (assigned.has(cand.id)) continue;
+            const { score, sharedTerms } = computeTfIdfCosine(seed.sig, cand.sig, idfMap);
+            if (score >= threshold) {
+              members.push({ item: cand, score, sharedTerms });
+            }
+          }
+
+          if (members.length >= 2) {
+            members.forEach((m) => assigned.add(m.item.id));
+            // 클러스터 공통 핵심 테마 키워드 집계
+            const themeWeights = new Map();
+            members.forEach((m) => {
+              (m.item.tags || []).forEach((t) => themeWeights.set("#" + t, (themeWeights.get("#" + t) || 0) + 4));
+              Object.entries(m.item.sig?.keywords || {}).slice(0, 12).forEach(([k, w]) => {
+                themeWeights.set(k, (themeWeights.get(k) || 0) + w);
+              });
+            });
+            const themes = Array.from(themeWeights.entries())
+              .sort((a, b) => b[1] - a[1])
+              .slice(0, 4)
+              .map(([k]) => k);
+
+            const docs = members.map((m) => m.item).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+            clusters.push({
+              id: "cluster_" + seed.id,
+              themes,
+              docs,
+              latestAt: docs[0].updatedAt,
+              oldestAt: docs[docs.length - 1].updatedAt,
+              hasEvergreen: docs.some((d) => d.docType === "evergreen"),
+            });
+          }
+        }
+
+        clusters.sort((a, b) => b.docs.length - a.docs.length || b.latestAt - a.latestAt);
+        if (allDocs === cachedHistoryList && threshold === 0.22) {
+          cachedClusterResult = { version: knowledgeCacheVersion, clusters };
+        }
+        return clusters;
+      }
+
       // 간격 반복 복습 유틸 (stage: 0=미등록, 1=D+1, 2=D+3, 3=D+7, 4=D+30, 5=졸업)
       const REVIEW_STAGE_DAYS = { 1: 1, 2: 3, 3: 7, 4: 30 };
 
@@ -2069,6 +2875,10 @@ flowchart TD
 
       function updateHistoryBadge(count) {
         const dueCount = cachedHistoryList.filter(isReviewDue).length;
+        const evergreenCount = cachedHistoryList.filter((it) => it.docType === "evergreen").length;
+        const dupInfo = detectNearDuplicateGroups(cachedHistoryList);
+        const clusters = detectTopicClusters(cachedHistoryList);
+
         if (badgeHistoryCount) badgeHistoryCount.textContent = count;
         if (modalHistoryCount)
           modalHistoryCount.textContent = `(${count}/${MAX_HISTORY_ITEMS})`;
@@ -2077,11 +2887,24 @@ flowchart TD
           badgeReviewDue.classList.toggle("hidden", dueCount === 0);
         }
         if (tabDueCount) tabDueCount.textContent = dueCount;
+        if (tabEvergreenCount) tabEvergreenCount.textContent = evergreenCount;
+        if (tabClusterCount) tabClusterCount.textContent = clusters.length;
+        if (tabDuplicateCount) tabDuplicateCount.textContent = dupInfo.totalRedundantCount;
+
+        if (historyDuplicateBanner && historyDuplicateSummary) {
+          if (dupInfo.totalRedundantCount > 0) {
+            historyDuplicateBanner.classList.remove("hidden");
+            historyDuplicateSummary.textContent = `내용 싱크 90% 이상 유사한 중복 이력 ${dupInfo.totalRedundantCount}건 감지 (${dupInfo.groups.length}개 묶음)`;
+          } else {
+            historyDuplicateBanner.classList.add("hidden");
+          }
+        }
       }
 
       async function saveHistoryList(list) {
-        cachedHistoryList = list;
-        updateHistoryBadge(list.length);
+        cachedHistoryList = list.map((item) => ensureHistoryItemNormalized(item));
+        invalidateKnowledgeCaches();
+        updateHistoryBadge(cachedHistoryList.length);
 
         const db = await openDB();
         if (db) {
@@ -2089,7 +2912,7 @@ flowchart TD
             const tx = db.transaction(STORE_NAME, "readwrite");
             const store = tx.objectStore(STORE_NAME);
             store.clear(); // 전체 갱신
-            list.slice(0, MAX_HISTORY_ITEMS).forEach((item) => store.put(item));
+            cachedHistoryList.slice(0, MAX_HISTORY_ITEMS).forEach((item) => store.put(item));
           } catch (e) {
             console.error("IndexedDB 저장 실패:", e);
           }
@@ -2097,7 +2920,7 @@ flowchart TD
           try {
             localStorage.setItem(
               LEGACY_HISTORY_STORAGE_KEY,
-              JSON.stringify(list.slice(0, 100)),
+              JSON.stringify(cachedHistoryList.slice(0, 100)),
             );
           } catch (e) {}
         }
@@ -2116,32 +2939,33 @@ flowchart TD
 
           if (list.some((item) => item.content === content)) {
             syncCurrentDocReviewBar();
+            syncMemoryAnchorBar();
+            refreshRelatedKnowledgePanel();
             return;
           }
 
-          if (list.length > 0) {
+          if (list.length > 0 && !pendingEvergreenDraft) {
             const top = list[0];
             if (top.title === title && now - top.updatedAt < 3 * 60 * 1000) {
               top.content = content;
               top.tags = tags;
               top.length = content.length;
               top.updatedAt = now;
+              top.sig = extractDocSignature(content);
               await saveHistoryList(list);
               syncCurrentDocReviewBar();
+              syncMemoryAnchorBar();
+              refreshRelatedKnowledgePanel();
               return;
             }
           }
 
-          list.unshift({
-            id: "hist_" + now,
-            title,
-            content,
-            tags,
-            length: content.length,
-            updatedAt: now,
-            reviewStage: 0,
-            nextReviewAt: null,
-          });
+          const draftMeta = pendingEvergreenDraft
+            ? { docType: "evergreen", sourceIds: [...pendingEvergreenDraft.sourceIds] }
+            : {};
+          pendingEvergreenDraft = null;
+
+          list.unshift(createHistoryItem(content, { updatedAt: now, ...draftMeta }));
 
           if (list.length > MAX_HISTORY_ITEMS) {
             list.splice(MAX_HISTORY_ITEMS);
@@ -2149,6 +2973,8 @@ flowchart TD
 
           await saveHistoryList(list);
           syncCurrentDocReviewBar();
+          syncMemoryAnchorBar();
+          refreshRelatedKnowledgePanel();
         }, 1500);
       }
 
@@ -2268,6 +3094,8 @@ flowchart TD
         recordHistoryAuto(rawMarkdown);
         applyStudyModesToPreview();
         syncCurrentDocReviewBar();
+        syncMemoryAnchorBar();
+        scheduleRefreshRelatedKnowledge();
       }
 
       // --- 스크롤 동기화 (Scroll Sync) ---
@@ -3362,11 +4190,29 @@ flowchart TD
         });
       }
 
-      // --- 간격 반복 복습 액션 및 현재 문서 상태 동기화 ---
+      // --- 간격 반복 복습 · 내 1줄 앵커(Memory Anchor) · Evergreen 레이어 ---
       function findCurrentHistoryItem() {
         const content = editorInput ? editorInput.value : "";
         if (!content.trim()) return null;
         return cachedHistoryList.find((item) => item.content === content) || null;
+      }
+
+      function ensureCurrentDocInHistory(list) {
+        const content = editorInput ? editorInput.value : "";
+        if (!content || !content.trim()) return null;
+        let target = list.find((item) => item.content === content);
+        if (!target) {
+          const draftMeta = pendingEvergreenDraft
+            ? { docType: "evergreen", sourceIds: [...pendingEvergreenDraft.sourceIds] }
+            : {};
+          pendingEvergreenDraft = null;
+          target = createHistoryItem(content, draftMeta);
+          list.unshift(target);
+          if (list.length > MAX_HISTORY_ITEMS) list.splice(MAX_HISTORY_ITEMS);
+        } else {
+          target.tags = extractTags(content);
+        }
+        return target;
       }
 
       function syncCurrentDocReviewBar() {
@@ -3377,6 +4223,135 @@ flowchart TD
         labelReviewStatus.className = `px-2 py-0.5 rounded-full text-[11px] font-mono border ${meta.cls}`;
       }
 
+      let memoSaveTimer = null;
+      let memoHintTimer = null;
+
+      function syncMemoryAnchorBar() {
+        if (!memoryAnchorBar || !inputMemoryAnchor || !btnToggleDocType) return;
+        const item = findCurrentHistoryItem();
+        const isEvergreen = item ? item.docType === "evergreen" : Boolean(pendingEvergreenDraft);
+        const memoVal = item ? item.memo || "" : "";
+
+        // 사용자가 현재 입력 중일 때는 커서 튐 방지를 위해 값 덮어쓰기 회피
+        if (document.activeElement !== inputMemoryAnchor) {
+          inputMemoryAnchor.value = memoVal;
+        }
+
+        const hasMemo = memoVal.trim().length > 0;
+        memoryAnchorBar.classList.toggle("border-amber-500/45", hasMemo && !isEvergreen);
+        memoryAnchorBar.classList.toggle("bg-amber-950/15", hasMemo && !isEvergreen);
+        memoryAnchorBar.classList.toggle("border-emerald-500/45", isEvergreen);
+        memoryAnchorBar.classList.toggle("bg-emerald-950/15", isEvergreen);
+        memoryAnchorBar.classList.toggle("border-app-border", !hasMemo && !isEvergreen);
+
+        btnToggleDocType.textContent = isEvergreen ? "EVERGREEN" : "RAW";
+        btnToggleDocType.className = isEvergreen
+          ? "px-2 py-0.5 rounded-full text-[10px] font-mono border bg-emerald-500/20 text-emerald-300 border-emerald-500/45 hover:bg-emerald-500/30 transition-colors flex-shrink-0 font-semibold"
+          : "px-2 py-0.5 rounded-full text-[10px] font-mono border bg-slate-800/80 text-slate-300 border-slate-700 hover:border-emerald-500/50 transition-colors flex-shrink-0";
+
+        // Evergreen 원본 이력 칩 렌더링
+        const sourceIds = item?.sourceIds?.length
+          ? item.sourceIds
+          : pendingEvergreenDraft?.sourceIds || [];
+        if (evergreenSourcesBar && evergreenSourcesList) {
+          const validSources = sourceIds
+            .map((sid) => cachedHistoryList.find((h) => h.id === sid))
+            .filter(Boolean);
+          if (isEvergreen && validSources.length > 0) {
+            evergreenSourcesBar.classList.remove("hidden");
+            evergreenSourcesList.innerHTML = validSources
+              .map(
+                (src) =>
+                  `<button data-open-source="${src.id}" class="btn-open-source-chip px-2 py-0.5 rounded bg-emerald-950/50 hover:bg-emerald-900/60 text-emerald-200 border border-emerald-500/30 text-[10px] truncate max-w-[180px] transition-colors">${escapeHtml(src.title)}</button>`,
+              )
+              .join("");
+            evergreenSourcesList.querySelectorAll(".btn-open-source-chip").forEach((btn) => {
+              btn.addEventListener("click", () => selectHistoryItem(btn.dataset.openSource));
+            });
+          } else {
+            evergreenSourcesBar.classList.add("hidden");
+            evergreenSourcesList.innerHTML = "";
+          }
+        }
+      }
+
+      async function saveCurrentDocMemo(memoText) {
+        const content = editorInput ? editorInput.value : "";
+        if (!content || !content.trim()) return;
+        const list = [...getHistoryList()];
+        const target = ensureCurrentDocInHistory(list);
+        if (!target) return;
+        target.memo = String(memoText || "").trim().slice(0, 180);
+        await saveHistoryList(list);
+        syncMemoryAnchorBar();
+        if (memoryAnchorSavedHint) {
+          memoryAnchorSavedHint.classList.remove("hidden");
+          clearTimeout(memoHintTimer);
+          memoHintTimer = setTimeout(() => {
+            memoryAnchorSavedHint.classList.add("hidden");
+          }, 1500);
+        }
+      }
+
+      async function toggleCurrentDocType() {
+        const content = editorInput ? editorInput.value : "";
+        if (!content || !content.trim()) {
+          if (pendingEvergreenDraft) {
+            pendingEvergreenDraft = null;
+            syncMemoryAnchorBar();
+            showToast("새 문서 레이어를 RAW로 전환했습니다.");
+          } else {
+            pendingEvergreenDraft = { sourceIds: [] };
+            syncMemoryAnchorBar();
+            showToast("새 문서를 Evergreen 통합 지식으로 예약했습니다.");
+          }
+          return;
+        }
+        const list = [...getHistoryList()];
+        const target = ensureCurrentDocInHistory(list);
+        if (!target) return;
+        target.docType = target.docType === "evergreen" ? "raw" : "evergreen";
+        await saveHistoryList(list);
+        syncMemoryAnchorBar();
+        if (modalHistory && !modalHistory.classList.contains("hidden")) {
+          renderHistoryModalList();
+        }
+        showToast(
+          target.docType === "evergreen"
+            ? "Evergreen(증류된 지식) 문서로 승격했습니다."
+            : "일반 Raw 이력 문서로 전환했습니다.",
+        );
+      }
+
+      if (inputMemoryAnchor) {
+        inputMemoryAnchor.addEventListener("input", () => {
+          clearTimeout(memoSaveTimer);
+          memoSaveTimer = setTimeout(() => {
+            saveCurrentDocMemo(inputMemoryAnchor.value);
+          }, 600);
+        });
+        inputMemoryAnchor.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            clearTimeout(memoSaveTimer);
+            saveCurrentDocMemo(inputMemoryAnchor.value);
+            inputMemoryAnchor.blur();
+            showToast("내 1줄 앵커가 저장되었습니다.");
+          }
+        });
+        inputMemoryAnchor.addEventListener("blur", () => {
+          clearTimeout(memoSaveTimer);
+          const item = findCurrentHistoryItem();
+          const curVal = inputMemoryAnchor.value.trim();
+          if ((item && (item.memo || "") !== curVal) || (!item && curVal.length > 0)) {
+            saveCurrentDocMemo(curVal);
+          }
+        });
+      }
+      if (btnToggleDocType) {
+        btnToggleDocType.addEventListener("click", toggleCurrentDocType);
+      }
+
       async function applyReviewAction(action) {
         const content = editorInput.value;
         if (!content || !content.trim()) {
@@ -3385,24 +4360,8 @@ flowchart TD
         }
         const list = [...getHistoryList()];
         const now = Date.now();
-        let target = list.find((item) => item.content === content);
-
-        if (!target) {
-          target = {
-            id: "hist_" + now,
-            title: extractMarkdownTitle(content),
-            content,
-            tags: extractTags(content),
-            length: content.length,
-            updatedAt: now,
-            reviewStage: 0,
-            nextReviewAt: null,
-          };
-          list.unshift(target);
-          if (list.length > MAX_HISTORY_ITEMS) list.splice(MAX_HISTORY_ITEMS);
-        } else {
-          target.tags = extractTags(content);
-        }
+        const target = ensureCurrentDocInHistory(list);
+        if (!target) return;
 
         const DAY_MS = 24 * 60 * 60 * 1000;
         let msg = "";
@@ -3452,10 +4411,480 @@ flowchart TD
         });
       }
 
-      // --- 마크다운 이력 모달 제어 로직 (검색 · 태그 · 복습 큐 필터) ---
+      // --- Preview 연관 지식 패널 (Zero-API 유사도 + 타임라인 + 선택 합성) ---
+      let isRelatedPanelOpen = false;
+      let relatedSortMode = "similarity"; // "similarity" | "timeline"
+      let relatedSelectedIds = new Set();
+      let currentRelatedMatches = [];
+      let relatedRefreshTimer = null;
+
+      function scheduleRefreshRelatedKnowledge() {
+        clearTimeout(relatedRefreshTimer);
+        relatedRefreshTimer = setTimeout(refreshRelatedKnowledgePanel, 280);
+      }
+
+      function updateRelatedSynthButton() {
+        if (!btnOpenSynthesisFromRelated || !labelRelatedSynthBtn) return;
+        const checkedCount = relatedSelectedIds.size;
+        const totalWithCurrent = checkedCount + (editorInput && editorInput.value.trim() ? 1 : 0);
+        btnOpenSynthesisFromRelated.disabled = checkedCount === 0;
+        labelRelatedSynthBtn.textContent =
+          checkedCount > 0 ? `선택 합성 (${totalWithCurrent}건)` : "문서 체크 후 합성";
+      }
+
+      function refreshRelatedKnowledgePanel() {
+        const content = editorInput ? editorInput.value : "";
+        if (!content || !content.trim()) {
+          currentRelatedMatches = [];
+          if (badgeRelatedCount) badgeRelatedCount.textContent = "0";
+          if (relatedKnowledgeList) {
+            relatedKnowledgeList.innerHTML =
+              '<div class="py-4 text-center text-slate-500 text-[11px]">문서를 입력하면 결이 비슷한 과거 이력을 자동으로 연결합니다.</div>';
+          }
+          relatedSelectedIds.clear();
+          updateRelatedSynthButton();
+          return;
+        }
+
+        const existingItem = findCurrentHistoryItem();
+        const currentDoc = existingItem || createHistoryItem(content, { id: "__current_unsaved__" });
+        currentRelatedMatches = computeRelatedDocs(currentDoc, cachedHistoryList, 6);
+
+        // 현재 목록에 없는 선택 ID 정리
+        const validIds = new Set(currentRelatedMatches.map((m) => m.item.id));
+        relatedSelectedIds = new Set([...relatedSelectedIds].filter((id) => validIds.has(id)));
+
+        if (badgeRelatedCount) {
+          badgeRelatedCount.textContent = String(currentRelatedMatches.length);
+        }
+        updateRelatedSynthButton();
+
+        if (!relatedKnowledgeList || !isRelatedPanelOpen) return;
+
+        if (currentRelatedMatches.length === 0) {
+          relatedKnowledgeList.innerHTML =
+            '<div class="py-4 text-center text-slate-500 text-[11px]">아직 결이 비슷한 과거 이력이 없습니다. 이력이 쌓이면 공통 파일경로·키워드·#태그를 기준으로 자동 연결됩니다.</div>';
+          return;
+        }
+
+        const ordered =
+          relatedSortMode === "timeline"
+            ? [...currentRelatedMatches].sort((a, b) => (a.item.updatedAt || 0) - (b.item.updatedAt || 0))
+            : currentRelatedMatches;
+
+        relatedKnowledgeList.innerHTML = ordered
+          .map(({ item, score, sharedBadges }, idx) => {
+            const pct = Math.min(99, Math.round(score * 100));
+            const dateStr = new Date(item.updatedAt).toLocaleDateString("ko-KR", {
+              month: "2-digit",
+              day: "2-digit",
+            });
+            const checked = relatedSelectedIds.has(item.id);
+            const timelineStep =
+              relatedSortMode === "timeline"
+                ? `<span class="px-1.5 py-0.2 rounded bg-slate-800 text-cyan-300 font-mono text-[10px] flex-shrink-0">#${idx + 1} · ${dateStr}</span>`
+                : `<span class="text-[10px] font-mono text-slate-500 flex-shrink-0">${dateStr}</span>`;
+            const badgesHtml = sharedBadges
+              .map((b) => {
+                const cls =
+                  b.kind === "tag"
+                    ? "bg-violet-500/15 text-violet-300 border-violet-500/30"
+                    : b.kind === "path"
+                      ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                      : b.kind === "symbol"
+                        ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/30"
+                        : "bg-slate-800 text-slate-300 border-slate-700";
+                return `<span class="px-1.5 py-0.2 rounded border text-[10px] font-mono ${cls}">${escapeHtml(b.label)}</span>`;
+              })
+              .join("");
+
+            return `
+              <div class="flex items-start gap-2 p-2 rounded-lg bg-app-main hover:bg-[#232735] border ${
+                checked ? "border-violet-500/55 bg-violet-950/15" : "border-app-border"
+              } transition-colors">
+                <input
+                  type="checkbox"
+                  data-related-check="${item.id}"
+                  ${checked ? "checked" : ""}
+                  title="합성 프롬프트 대상으로 선택"
+                  class="chk-related-synth mt-0.5 rounded border-slate-600 bg-slate-900 text-violet-500 focus:ring-0 cursor-pointer flex-shrink-0"
+                />
+                <div data-related-open="${item.id}" class="btn-related-open flex-1 min-w-0 cursor-pointer">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      ${timelineStep}
+                      <span class="text-xs font-medium text-slate-200 hover:text-cyan-300 truncate">${escapeHtml(item.title)}</span>
+                      ${item.docType === "evergreen" ? '<span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 text-[9px] font-mono flex-shrink-0">EVERGREEN</span>' : ""}
+                    </div>
+                    <span class="text-[10px] font-mono text-cyan-400 flex-shrink-0">${pct}% 연관</span>
+                  </div>
+                  ${item.memo ? `<div class="mt-1 text-[11px] text-amber-200/90 truncate">📌 ${escapeHtml(item.memo)}</div>` : ""}
+                  ${badgesHtml ? `<div class="mt-1 flex items-center gap-1 flex-wrap">${badgesHtml}</div>` : ""}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        relatedKnowledgeList.querySelectorAll(".chk-related-synth").forEach((chk) => {
+          chk.addEventListener("change", (e) => {
+            const id = e.target.dataset.relatedCheck;
+            if (e.target.checked) relatedSelectedIds.add(id);
+            else relatedSelectedIds.delete(id);
+            updateRelatedSynthButton();
+            refreshRelatedKnowledgePanel();
+          });
+        });
+
+        relatedKnowledgeList.querySelectorAll(".btn-related-open").forEach((el) => {
+          el.addEventListener("click", () => {
+            selectHistoryItem(el.dataset.relatedOpen);
+          });
+        });
+      }
+
+      if (btnToggleRelated && relatedKnowledgePanel) {
+        btnToggleRelated.addEventListener("click", () => {
+          isRelatedPanelOpen = !isRelatedPanelOpen;
+          relatedKnowledgePanel.classList.toggle("hidden", !isRelatedPanelOpen);
+          btnToggleRelated.classList.toggle("border-cyan-400/70", isRelatedPanelOpen);
+          btnToggleRelated.classList.toggle("bg-cyan-900/50", isRelatedPanelOpen);
+          if (isRelatedPanelOpen) refreshRelatedKnowledgePanel();
+        });
+      }
+      if (btnCloseRelated && relatedKnowledgePanel) {
+        btnCloseRelated.addEventListener("click", () => {
+          isRelatedPanelOpen = false;
+          relatedKnowledgePanel.classList.add("hidden");
+          if (btnToggleRelated) {
+            btnToggleRelated.classList.remove("border-cyan-400/70", "bg-cyan-900/50");
+          }
+        });
+      }
+      document.querySelectorAll(".btn-related-mode").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          relatedSortMode = btn.dataset.mode || "similarity";
+          document.querySelectorAll(".btn-related-mode").forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("bg-cyan-500/20", active);
+            b.classList.toggle("text-cyan-200", active);
+            b.classList.toggle("font-medium", active);
+            b.classList.toggle("text-slate-400", !active);
+          });
+          refreshRelatedKnowledgePanel();
+        });
+      });
+      if (btnOpenSynthesisFromRelated) {
+        btnOpenSynthesisFromRelated.addEventListener("click", () => {
+          const docs = [];
+          const curContent = editorInput ? editorInput.value : "";
+          if (curContent.trim()) {
+            const curItem = findCurrentHistoryItem() || createHistoryItem(curContent, { id: "__current_unsaved__" });
+            docs.push(curItem);
+          }
+          relatedSelectedIds.forEach((id) => {
+            const found = cachedHistoryList.find((h) => h.id === id);
+            if (found && !docs.some((d) => d.id === found.id)) docs.push(found);
+          });
+          if (docs.length < 2) {
+            showToast("합성할 문서를 1개 이상 체크해 주세요.", true);
+            return;
+          }
+          openSynthesisModal(docs);
+        });
+      }
+
+      // --- 멀티-MD 자동 압축 패킹 & 창조/통합 프롬프트 브릿지 (Zero-API Synthesis) ---
+      const SYNTHESIS_PRESETS = {
+        evergreen: {
+          title: "Evergreen 통합 가이드 도출",
+          instruction: [
+            "아래에 시간순으로 압축 정리된 여러 개의 개발 이력(MD)을 종합해, 중복과 낡은 시행착오는 걷어내고 하나의 살아있는 **Evergreen 원칙·가이드 문서**로 재구성해 줘.",
+            "불필요한 인사말은 생략하고 `# 제목`부터 바로 마크다운 원문으로 출력해(바깥쪽 ```markdown 코드블록으로 감싸지 마).",
+            "",
+            "필수 출력 구조:",
+            "> 태그: `#Evergreen` `#핵심키워드1` `#핵심키워드2`",
+            "## 1. 한눈에 보는 핵심 원칙 (3~5줄 요약 + `> 핵심 한 줄:`)",
+            "## 2. 통합 구조 및 동작 흐름 (Mermaid `flowchart TD` — 괄호 포함 라벨은 큰따옴표 필수, HTML 태그 금지)",
+            "## 3. 실무 적용 가이드 & 체크리스트 (공통 패턴, 반드시 지켜야 할 제약사항, 안티패턴 표)",
+            "## 4. 체화 확인 셀프 퀴즈 3문제 (각 문제 아래 `<details><summary>정답 및 해설 보기</summary>` 형식 유지)",
+          ].join("\n"),
+        },
+        evolution: {
+          title: "의사결정 진화 · 충돌 · 빈틈 분석",
+          instruction: [
+            "아래에 시간순으로 나열된 여러 개의 개발 이력(MD)을 교차 분석해, **과거에서 최신으로 생각이 어떻게 진화했는지**, **문서 간 서로 충돌/모순되는 결정은 무엇인지**, 그리고 **아직 어떤 문서에도 정의되지 않은 지식 빈틈(Gap)**이 무엇인지 리포트를 작성해 줘.",
+            "인사말은 생략하고 `# 제목`부터 마크다운 원문으로 바로 출력해.",
+            "",
+            "필수 출력 구조:",
+            "> 태그: `#의사결정진화` `#충돌분석` `#핵심키워드`",
+            "## 1. 타임라인별 의사결정 변화 (Mermaid 또는 요약 표: 과거 결정 → 현재 결정 → 변경 이유)",
+            "## 2. 문서 간 충돌 / 모순 / 구버전 잔재 점검 (지금 정리하지 않으면 부채가 될 지점)",
+            "## 3. 아직 정의되지 않은 지식 빈틈 (Gap) & 후속 확인 체크리스트",
+            "## 4. 핵심 점검 퀴즈 2문제 (`<details><summary>정답 및 해설 보기</summary>` 형식)",
+          ].join("\n"),
+        },
+        ideate: {
+          title: "패턴 · 자동화 · 새 설계 창조",
+          instruction: [
+            "아래의 연관 개발 이력(MD)들을 교차 분석해 단순 요약이 아니라 **새로운 통찰과 개선안**을 창조해 줘.",
+            "반복 등장하는 병목·트러블슈팅·구조적 패턴을 포착하고, 이를 근본적으로 해결할 **새 설계 아이디어 / 자동화 스크립트 / 템플릿 / 가드레일**을 제안해 줘. `# 제목`부터 마크다운 원문으로 바로 출력해.",
+            "",
+            "필수 출력 구조:",
+            "> 태그: `#인사이트` `#아키텍처개선` `#핵심키워드`",
+            "## 1. 이력들 사이에서 발견된 반복 패턴 & 숨은 병목 (`> 핵심 통찰:` 포함)",
+            "## 2. 제안하는 새로운 설계 / 자동화 구조 (Mermaid `flowchart TD`)",
+            "## 3. 즉시 실행 가능한 개선 아이디어 3가지 (난이도 · 기대 효과 · 우선순위 표)",
+            "## 4. 설계 검증 질문 2문제 (`<details><summary>정답 및 해설 보기</summary>` 형식)",
+          ].join("\n"),
+        },
+      };
+
+      let synthesisDocs = [];
+      let synthesisMode = "evergreen";
+
+      function packDocForSynthesis(doc, index) {
+        const d = ensureHistoryItemNormalized(doc);
+        const dateStr = new Date(d.updatedAt).toLocaleDateString("ko-KR", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        });
+        const layer = d.docType === "evergreen" ? "Evergreen" : "Raw";
+        const parts = [`### [문서 ${index + 1}] ${d.title} (${dateStr} · ${layer})`];
+        if (d.tags && d.tags.length > 0) {
+          parts.push(`- 태그: ${d.tags.map((t) => "#" + t).join(" ")}`);
+        }
+        if (d.memo && d.memo.trim()) {
+          parts.push(`- 내 1줄 핵심 메모: ${d.memo.trim()}`);
+        }
+        if (d.sig?.paths?.length) {
+          parts.push(`- 관련 파일/경로: ${d.sig.paths.slice(0, 6).join(", ")}`);
+        }
+
+        // 짧은 문서(< 1,100자)는 손실 없이 핵심 본문 그대로 압축 전달
+        const cleanBody = d.content.replace(/<details>[\s\S]*?<\/details>/gi, "").trim();
+        if (cleanBody.length <= 1100) {
+          parts.push("", cleanBody);
+          return parts.join("\n");
+        }
+
+        // 긴 문서: 헤딩 뼈대 + 인용구(> 핵심 한 줄) + 볼드/체크리스트/제약 문장만 고밀도 압축 추출
+        if (d.sig?.headings?.length) {
+          parts.push(`- 문서 뼈대: ${d.sig.headings.slice(0, 10).join(" / ")}`);
+        }
+
+        const lines = cleanBody.split("\n");
+        let inCode = false;
+        const quotes = [];
+        const highlights = [];
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (line.startsWith("```")) {
+            inCode = !inCode;
+            continue;
+          }
+          if (inCode || !line || line.startsWith("#")) continue;
+          if (line.startsWith(">") && quotes.length < 4) {
+            quotes.push(line);
+          } else if (
+            highlights.length < 10 &&
+            (/\*\*[^*]+\*\*/.test(line) ||
+              /^[-*]\s+\[[ xX]\]/.test(line) ||
+              /(주의|제약|원인|해결|결정|이유|트레이드오프|병목|실패|롤백|금지|필수)/.test(line))
+          ) {
+            highlights.push(line.length > 160 ? line.slice(0, 160) + "…" : line);
+          }
+        }
+        if (quotes.length > 0) {
+          parts.push("- 핵심 인용:", ...quotes.map((q) => "  " + q));
+        }
+        if (highlights.length > 0) {
+          parts.push("- 핵심 요점/제약:", ...highlights.map((h) => (h.startsWith("-") ? "  " + h : "  - " + h)));
+        }
+        return parts.join("\n");
+      }
+
+      function buildSynthesisPrompt(docs, modeKey) {
+        const preset = SYNTHESIS_PRESETS[modeKey] || SYNTHESIS_PRESETS.evergreen;
+        // 시간순(과거 → 최신) 정렬하여 진화/충돌 맥락이 자연스럽게 드러나도록 구성
+        const chronological = [...docs].sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+        const packedSections = chronological.map((d, i) => packDocForSynthesis(d, i));
+        const packedText = packedSections.join("\n\n---\n\n");
+        const rawChars = chronological.reduce((acc, d) => acc + (d.content ? d.content.length : 0), 0);
+        const prompt = `${preset.instruction}\n\n---\n\n## 분석 대상 이력 (${chronological.length}건 · 과거→최신순)\n\n${packedText}`;
+        return { prompt, rawChars, packedChars: packedText.length };
+      }
+
+      function renderSynthesisModal() {
+        if (!modalSynthesisPrompt) return;
+        if (synthDocCount) synthDocCount.textContent = String(synthesisDocs.length);
+
+        const { prompt, rawChars, packedChars } = buildSynthesisPrompt(synthesisDocs, synthesisMode);
+        if (synthPromptPreview) synthPromptPreview.value = prompt;
+        if (synthCompressionStats) {
+          const savedPct = rawChars > 0 ? Math.max(0, Math.round((1 - packedChars / rawChars) * 100)) : 0;
+          synthCompressionStats.textContent = `원문 ${rawChars.toLocaleString()}자 → 압축 ${packedChars.toLocaleString()}자 (${savedPct}% 절감)`;
+        }
+
+        if (synthSelectedDocs) {
+          synthSelectedDocs.innerHTML = synthesisDocs
+            .map((d) => {
+              const dateStr = new Date(d.updatedAt).toLocaleDateString("ko-KR", {
+                month: "2-digit",
+                day: "2-digit",
+              });
+              return `
+                <div class="flex items-center justify-between gap-2 px-2 py-1 rounded bg-app-main border border-app-border/70 text-[11px]">
+                  <div class="flex items-center gap-1.5 min-w-0">
+                    <span class="font-mono text-[10px] text-slate-500">${dateStr}</span>
+                    <span class="text-slate-200 truncate">${escapeHtml(d.title)}</span>
+                  </div>
+                  <button data-remove-synth="${d.id}" title="대상에서 제외" class="btn-remove-synth text-slate-500 hover:text-rose-400 px-1 flex-shrink-0">✕</button>
+                </div>
+              `;
+            })
+            .join("");
+          synthSelectedDocs.querySelectorAll(".btn-remove-synth").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              if (synthesisDocs.length <= 2) {
+                showToast("최소 2개 이상의 문서가 필요합니다.", true);
+                return;
+              }
+              synthesisDocs = synthesisDocs.filter((d) => d.id !== btn.dataset.removeSynth);
+              renderSynthesisModal();
+            });
+          });
+        }
+
+        document.querySelectorAll(".btn-synth-mode").forEach((btn) => {
+          const active = btn.dataset.synthMode === synthesisMode;
+          btn.classList.toggle("border-violet-500/60", active);
+          btn.classList.toggle("bg-violet-950/30", active);
+          btn.classList.toggle("border-app-border", !active);
+          btn.classList.toggle("bg-app-main", !active);
+          const titleEl = btn.querySelector("div:first-child");
+          if (titleEl) {
+            titleEl.classList.toggle("text-violet-200", active);
+            titleEl.classList.toggle("text-slate-200", !active);
+          }
+        });
+      }
+
+      function openSynthesisModal(docs, defaultMode = "evergreen") {
+        if (!modalSynthesisPrompt || !Array.isArray(docs) || docs.length < 2) {
+          showToast("통합/창조할 문서를 2개 이상 선택해 주세요.", true);
+          return;
+        }
+        synthesisDocs = docs.slice(0, 6);
+        synthesisMode = defaultMode;
+        renderSynthesisModal();
+        modalSynthesisPrompt.classList.remove("hidden");
+        modalSynthesisPrompt.classList.add("flex");
+      }
+
+      function closeSynthesisModal() {
+        if (!modalSynthesisPrompt) return;
+        modalSynthesisPrompt.classList.add("hidden");
+        modalSynthesisPrompt.classList.remove("flex");
+      }
+
+      document.querySelectorAll(".btn-synth-mode").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          synthesisMode = btn.dataset.synthMode || "evergreen";
+          renderSynthesisModal();
+        });
+      });
+
+      if (btnCloseSynthesis) btnCloseSynthesis.addEventListener("click", closeSynthesisModal);
+      if (btnCancelSynthesis) btnCancelSynthesis.addEventListener("click", closeSynthesisModal);
+      if (modalSynthesisPrompt) {
+        modalSynthesisPrompt.addEventListener("click", (e) => {
+          if (e.target === modalSynthesisPrompt) closeSynthesisModal();
+        });
+      }
+
+      if (btnCopySynthesisPrompt) {
+        btnCopySynthesisPrompt.addEventListener("click", async () => {
+          const text = synthPromptPreview ? synthPromptPreview.value : "";
+          if (!text) return;
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = "fixed";
+            ta.style.opacity = "0";
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand("copy");
+            document.body.removeChild(ta);
+          }
+          showToast(`멀티-MD 합성 프롬프트(${synthesisDocs.length}건 압축)가 복사되었습니다! 외부 AI에 붙여넣어 보세요.`);
+        });
+      }
+
+      if (btnNewEvergreenFromSynth) {
+        btnNewEvergreenFromSynth.addEventListener("click", async () => {
+          const sourceIds = synthesisDocs
+            .map((d) => d.id)
+            .filter((id) => id && id !== "__current_unsaved__");
+          pendingEvergreenDraft = { sourceIds };
+          closeSynthesisModal();
+          closeHistoryModal();
+
+          // 기존 작업본 안전 보존 후 빈 에디터 열기
+          const currentContent = editorInput.value.trim();
+          if (currentContent.length > 0 && !cachedHistoryList.some((h) => h.content === editorInput.value)) {
+            const list = [...getHistoryList()];
+            list.unshift(createHistoryItem(editorInput.value));
+            if (list.length > MAX_HISTORY_ITEMS) list.splice(MAX_HISTORY_ITEMS);
+            await saveHistoryList(list);
+          }
+          editorInput.value = "";
+          renderMarkdown();
+          try {
+            localStorage.setItem(STORAGE_KEY, "");
+          } catch (e) {}
+          if (window.innerWidth < 768 && mobileTabEditor) mobileTabEditor.click();
+          editorInput.focus();
+          showToast(`새 Evergreen 문서를 열었습니다. AI 결과를 붙여넣으면 원본 ${sourceIds.length}건이 자동 연결됩니다.`);
+        });
+      }
+
+      // --- 마크다운 지식 저장소(이력) 모달 제어 (전체 · 복습 · Evergreen · 클러스터 · 90%+ 중복 · 졸업) ---
       let historyFilterTab = "all";
       let historySearchQuery = "";
       let historySelectedTag = "";
+      let historySelectedForSynth = new Set();
+
+      function setHistoryFilterTab(tabKey) {
+        historyFilterTab = tabKey || "all";
+        document.querySelectorAll(".btn-history-tab").forEach((b) => {
+          const active = b.dataset.filter === historyFilterTab;
+          b.classList.toggle("bg-blue-600/20", active);
+          b.classList.toggle("text-blue-300", active);
+          b.classList.toggle("border-blue-500/40", active);
+          b.classList.toggle("font-medium", active);
+          b.classList.toggle("bg-app-main", !active);
+          b.classList.toggle("text-slate-400", !active);
+          b.classList.toggle("border-app-border", !active);
+        });
+        renderHistoryModalList();
+      }
+
+      function updateHistoryMultiselectBar() {
+        if (!historyMultiselectBar || !historyMultiselectLabel) return;
+        const cnt = historySelectedForSynth.size;
+        if (cnt >= 1 && (historyFilterTab === "all" || historyFilterTab === "due" || historyFilterTab === "evergreen" || historyFilterTab === "graduated")) {
+          historyMultiselectBar.classList.remove("hidden");
+          historyMultiselectLabel.textContent =
+            cnt >= 2 ? `${cnt}건 선택됨 — 통합/창조 프롬프트 생성 가능` : `${cnt}건 선택됨 (1건 더 선택하면 합성 가능)`;
+          if (btnHistoryOpenSynthesis) btnHistoryOpenSynthesis.disabled = cnt < 2;
+        } else {
+          historyMultiselectBar.classList.add("hidden");
+        }
+      }
 
       function openHistoryModal() {
         renderHistoryModalList();
@@ -3471,6 +4900,11 @@ flowchart TD
 
       function renderHistoryTagBar(list) {
         if (!historyTagBar) return;
+        if (historyFilterTab === "clusters" || historyFilterTab === "duplicates") {
+          historyTagBar.classList.add("hidden");
+          historyTagBar.classList.remove("flex");
+          return;
+        }
         const counts = new Map();
         list.forEach((item) => {
           const tags = Array.isArray(item.tags) && item.tags.length > 0 ? item.tags : extractTags(item.content);
@@ -3507,19 +4941,197 @@ flowchart TD
         });
       }
 
+      function renderClustersTab(list, q) {
+        const clusters = detectTopicClusters(list).filter((cl) => {
+          if (!q) return true;
+          const hay = `${cl.themes.join(" ")}\n${cl.docs.map((d) => d.title + " " + (d.memo || "")).join("\n")}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        if (clusters.length === 0) {
+          historyListContainer.innerHTML = `
+            <div class="py-12 text-center text-slate-500 text-xs space-y-1">
+              <div class="text-slate-400 font-medium">아직 자동 감지된 주제 클러스터가 없습니다.</div>
+              <div>결이 비슷한 MD 문서가 2건 이상 쌓이면 공통 파일경로·키워드·#태그를 기준으로 자동 묶음이 생성됩니다.</div>
+            </div>
+          `;
+          return;
+        }
+
+        historyListContainer.innerHTML = clusters
+          .map((cl) => {
+            const oldestStr = new Date(cl.oldestAt).toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" });
+            const latestStr = new Date(cl.latestAt).toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" });
+            const isBottleNeck = cl.docs.length >= 3 && !cl.hasEvergreen;
+            return `
+              <div class="p-3 rounded-lg bg-app-main border ${isBottleNeck ? "border-violet-500/45" : "border-app-border"} space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 font-mono text-[10px] font-semibold">${cl.docs.length}건 묶음</span>
+                    ${cl.themes.map((t) => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 border border-slate-700 font-mono text-[10px]">${escapeHtml(t)}</span>`).join("")}
+                    <span class="text-[10px] font-mono text-slate-500">${oldestStr} ~ ${latestStr}</span>
+                  </div>
+                  <button data-synth-cluster="${cl.id}" class="btn-synth-cluster px-2.5 py-1 rounded-md bg-violet-600/85 hover:bg-violet-500 text-white text-[11px] font-medium transition-colors">
+                    통합/창조 프롬프트
+                  </button>
+                </div>
+                ${
+                  isBottleNeck
+                    ? '<div class="text-[11px] text-violet-300/90 bg-violet-950/25 border border-violet-500/25 rounded px-2.5 py-1">💡 비슷한 주제의 이력이 3건 이상 쌓였습니다. 하나의 Evergreen 통합 가이드로 증류해 보세요.</div>'
+                    : ""
+                }
+                <div class="space-y-1 pl-1">
+                  ${cl.docs
+                    .map((d) => {
+                      const ds = new Date(d.updatedAt).toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" });
+                      return `
+                        <div data-open-doc="${d.id}" class="btn-open-cluster-doc flex items-center justify-between gap-2 px-2 py-1 rounded hover:bg-[#252936] cursor-pointer text-xs">
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="font-mono text-[10px] text-slate-500">${ds}</span>
+                            <span class="text-slate-200 hover:text-blue-300 truncate">${escapeHtml(d.title)}</span>
+                            ${d.docType === "evergreen" ? '<span class="px-1 rounded bg-emerald-500/20 text-emerald-300 text-[9px] font-mono">EVERGREEN</span>' : ""}
+                          </div>
+                          ${d.memo ? `<span class="text-[10px] text-amber-200/80 truncate max-w-[180px]">📌 ${escapeHtml(d.memo)}</span>` : ""}
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        historyListContainer.querySelectorAll(".btn-synth-cluster").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const cl = clusters.find((c) => c.id === btn.dataset.synthCluster);
+            if (cl) openSynthesisModal(cl.docs, "evergreen");
+          });
+        });
+        historyListContainer.querySelectorAll(".btn-open-cluster-doc").forEach((el) => {
+          el.addEventListener("click", () => selectHistoryItem(el.dataset.openDoc));
+        });
+      }
+
+      function renderDuplicatesTab(list, q) {
+        const dupInfo = detectNearDuplicateGroups(list);
+        const groups = dupInfo.groups.filter((g) => {
+          if (!q) return true;
+          const hay = [g.latest, ...g.duplicates.map((d) => d.item)]
+            .map((it) => `${it.title} ${it.memo || ""}`)
+            .join("\n")
+            .toLowerCase();
+          return hay.includes(q);
+        });
+
+        if (groups.length === 0) {
+          historyListContainer.innerHTML = `
+            <div class="py-12 text-center text-slate-500 text-xs space-y-1">
+              <div class="text-emerald-400 font-medium">✨ 내용 싱크 90% 이상 중복된 이력이 없습니다!</div>
+              <div>이력이 깔끔하게 유지되고 있습니다.</div>
+            </div>
+          `;
+          return;
+        }
+
+        historyListContainer.innerHTML = groups
+          .map((g) => {
+            const latestDate = new Date(g.latest.updatedAt).toLocaleString("ko-KR", {
+              month: "2-digit",
+              day: "2-digit",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+            return `
+              <div class="p-3 rounded-lg bg-app-main border border-amber-500/35 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-200 border border-amber-500/40 font-mono text-[10px] font-semibold">
+                      총 ${g.totalCount}건 · ${Math.round(g.minSim * 100)}~${Math.round(g.maxSim * 100)}% 일치
+                    </span>
+                    <span class="text-xs font-semibold text-white truncate max-w-[260px]">${escapeHtml(g.latest.title)}</span>
+                  </div>
+                  <button
+                    data-dedupe-group="${g.latest.id}"
+                    class="btn-dedupe-group px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/35 text-amber-100 border border-amber-400/50 text-[11px] font-medium transition-colors"
+                  >
+                    최신본만 남기고 ${g.duplicates.length}건 버리기
+                  </button>
+                </div>
+                <div class="space-y-1">
+                  <div data-open-doc="${g.latest.id}" class="btn-open-dup-doc flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-emerald-950/25 border border-emerald-500/30 cursor-pointer text-xs">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[10px] flex-shrink-0">최신 유지</span>
+                      <span class="text-slate-100 truncate">${escapeHtml(g.latest.title)}</span>
+                    </div>
+                    <span class="font-mono text-[10px] text-slate-400 flex-shrink-0">${latestDate} · ${g.latest.length.toLocaleString()}자</span>
+                  </div>
+                  ${g.duplicates
+                    .map(({ item, similarity }) => {
+                      const ds = new Date(item.updatedAt).toLocaleString("ko-KR", {
+                        month: "2-digit",
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      });
+                      return `
+                        <div data-open-doc="${item.id}" class="btn-open-dup-doc flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-[#141720] hover:bg-[#232735] border border-app-border/70 cursor-pointer text-xs">
+                          <div class="flex items-center gap-1.5 min-w-0">
+                            <span class="px-1.5 py-0.2 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30 font-mono text-[10px] flex-shrink-0">${Math.round(similarity * 100)}% 일치</span>
+                            <span class="text-slate-400 truncate">${escapeHtml(item.title)}</span>
+                          </div>
+                          <span class="font-mono text-[10px] text-slate-500 flex-shrink-0">${ds} · ${item.length.toLocaleString()}자</span>
+                        </div>
+                      `;
+                    })
+                    .join("")}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+
+        historyListContainer.querySelectorAll(".btn-dedupe-group").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const res = await deduplicateHistoryGroups(btn.dataset.dedupeGroup);
+            if (res.removedCount > 0) {
+              renderHistoryModalList();
+              refreshRelatedKnowledgePanel();
+              showToast(`유사 중복 구버전 ${res.removedCount}건을 정리하고 최신본만 남겼습니다.`);
+            }
+          });
+        });
+        historyListContainer.querySelectorAll(".btn-open-dup-doc").forEach((el) => {
+          el.addEventListener("click", () => selectHistoryItem(el.dataset.openDoc));
+        });
+      }
+
       function renderHistoryModalList() {
         const list = getHistoryList();
         updateHistoryBadge(list.length);
         renderHistoryTagBar(list);
+        updateHistoryMultiselectBar();
 
         const q = historySearchQuery.trim().toLowerCase();
+
+        if (historyFilterTab === "clusters") {
+          renderClustersTab(list, q);
+          return;
+        }
+        if (historyFilterTab === "duplicates") {
+          renderDuplicatesTab(list, q);
+          return;
+        }
+
+        const dupInfo = detectNearDuplicateGroups(list);
         const filtered = list.filter((item) => {
           if (historyFilterTab === "due" && !isReviewDue(item)) return false;
+          if (historyFilterTab === "evergreen" && item.docType !== "evergreen") return false;
           if (historyFilterTab === "graduated" && !(item.reviewStage >= 5)) return false;
           const tags = Array.isArray(item.tags) && item.tags.length > 0 ? item.tags : extractTags(item.content);
           if (historySelectedTag && !tags.includes(historySelectedTag)) return false;
           if (q) {
-            const hay = `${item.title || ""}\n${tags.map((t) => "#" + t).join(" ")}\n${item.content || ""}`.toLowerCase();
+            const hay = `${item.title || ""}\n${item.memo || ""}\n${tags.map((t) => "#" + t).join(" ")}\n${item.content || ""}`.toLowerCase();
             if (!hay.includes(q)) return false;
           }
           return true;
@@ -3529,9 +5141,11 @@ flowchart TD
           const emptyMsg =
             historyFilterTab === "due"
               ? "오늘 복습할 문서가 없습니다!"
-              : q || historySelectedTag
-                ? "검색 조건에 일치하는 문서가 없습니다."
-                : "저장된 마크다운 이력이 없습니다.";
+              : historyFilterTab === "evergreen"
+                ? "아직 Evergreen(통합 지식) 문서가 없습니다. 여러 이력을 합성하거나 상단 RAW 배지를 눌러 승격해 보세요."
+                : q || historySelectedTag
+                  ? "검색 조건에 일치하는 문서가 없습니다."
+                  : "저장된 마크다운 이력이 없습니다.";
           historyListContainer.innerHTML = `
           <div class="py-12 text-center text-slate-500 text-xs">
             <svg class="w-8 h-8 mx-auto mb-2 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -3554,19 +5168,33 @@ flowchart TD
             const isCurrent = editorInput.value === item.content;
             const meta = getReviewStatusMeta(item);
             const showReviewBadge = item.reviewStage > 0;
+            const dupCount = dupInfo.duplicateMapByLatestId.get(item.id) || 0;
+            const isChecked = historySelectedForSynth.has(item.id);
             const tags = (Array.isArray(item.tags) && item.tags.length > 0 ? item.tags : extractTags(item.content)).slice(0, 3);
             return `
-          <div data-id="${item.id}" class="btn-select-history group flex items-center justify-between p-2.5 rounded-lg border transition-all cursor-pointer ${
-            isCurrent
-              ? "bg-blue-950/20 border-blue-500/40 hover:border-blue-500/60"
-              : "bg-app-main hover:bg-[#252936] border-app-border hover:border-slate-600"
+          <div data-id="${item.id}" class="btn-select-history group flex items-start justify-between gap-2.5 p-2.5 rounded-lg border transition-all cursor-pointer ${
+            isChecked
+              ? "bg-violet-950/20 border-violet-500/50"
+              : isCurrent
+                ? "bg-blue-950/20 border-blue-500/40 hover:border-blue-500/60"
+                : "bg-app-main hover:bg-[#252936] border-app-border hover:border-slate-600"
           }">
-            <div class="flex-1 min-w-0 pr-3">
+            <input
+              type="checkbox"
+              data-select-synth="${item.id}"
+              ${isChecked ? "checked" : ""}
+              title="멀티-MD 합성 대상으로 선택"
+              class="chk-history-synth mt-1 rounded border-slate-600 bg-slate-900 text-violet-500 focus:ring-0 cursor-pointer flex-shrink-0"
+            />
+            <div class="flex-1 min-w-0 pr-2">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="text-xs font-medium text-slate-200 group-hover:text-blue-300 truncate">${escapeHtml(item.title)}</span>
+                ${item.docType === "evergreen" ? '<span class="px-1.5 py-0.2 text-[9px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 rounded">EVERGREEN</span>' : ""}
                 ${isCurrent ? '<span class="px-1.5 py-0.2 text-[9px] bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded">현재 작업본</span>' : ""}
                 ${showReviewBadge ? `<span class="px-1.5 py-0.2 text-[9px] font-mono rounded border ${meta.cls}">${meta.text}</span>` : ""}
+                ${dupCount > 0 ? `<button data-quick-dedupe="${item.id}" title="90%+ 유사한 구버전 ${dupCount}건이 있습니다. 클릭하면 중복 탭에서 확인합니다." class="btn-quick-dup-badge px-1.5 py-0.2 text-[9px] font-mono rounded bg-amber-500/20 text-amber-200 border border-amber-500/40 hover:bg-amber-500/35">유사중복 +${dupCount}</button>` : ""}
               </div>
+              ${item.memo ? `<div class="mt-1 text-[11px] text-amber-200/90 truncate">📌 ${escapeHtml(item.memo)}</div>` : ""}
               <div class="flex items-center gap-2 mt-1 text-[11px] text-slate-500 font-mono flex-wrap">
                 <span>${dateStr}</span>
                 <span>•</span>
@@ -3574,7 +5202,7 @@ flowchart TD
                 ${tags.map((t) => `<span class="text-[10px] text-violet-300/80">#${escapeHtml(t)}</span>`).join("")}
               </div>
             </div>
-            <button data-delete-id="${item.id}" title="이 항목 삭제" class="btn-delete-history opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 hover:bg-red-950/30 rounded transition-all">
+            <button data-delete-id="${item.id}" title="이 항목 삭제" class="btn-delete-history opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-red-400 hover:bg-red-950/30 rounded transition-all flex-shrink-0">
               <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
               </svg>
@@ -3584,11 +5212,29 @@ flowchart TD
           })
           .join("");
 
+        historyListContainer.querySelectorAll(".chk-history-synth").forEach((chk) => {
+          chk.addEventListener("click", (e) => e.stopPropagation());
+          chk.addEventListener("change", (e) => {
+            const id = e.target.dataset.selectSynth;
+            if (e.target.checked) historySelectedForSynth.add(id);
+            else historySelectedForSynth.delete(id);
+            updateHistoryMultiselectBar();
+            renderHistoryModalList();
+          });
+        });
+
+        historyListContainer.querySelectorAll(".btn-quick-dup-badge").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            setHistoryFilterTab("duplicates");
+          });
+        });
+
         historyListContainer
           .querySelectorAll(".btn-select-history")
           .forEach((el) => {
             el.addEventListener("click", (e) => {
-              if (e.target.closest(".btn-delete-history")) return;
+              if (e.target.closest(".btn-delete-history") || e.target.closest(".chk-history-synth") || e.target.closest(".btn-quick-dup-badge")) return;
               selectHistoryItem(el.dataset.id);
             });
           });
@@ -3612,26 +5258,59 @@ flowchart TD
 
       document.querySelectorAll(".btn-history-tab").forEach((tabBtn) => {
         tabBtn.addEventListener("click", () => {
-          historyFilterTab = tabBtn.dataset.filter || "all";
-          document.querySelectorAll(".btn-history-tab").forEach((b) => {
-            const active = b === tabBtn;
-            b.classList.toggle("bg-blue-600/20", active);
-            b.classList.toggle("text-blue-300", active);
-            b.classList.toggle("border-blue-500/40", active);
-            b.classList.toggle("font-medium", active);
-            b.classList.toggle("bg-app-main", !active);
-            b.classList.toggle("text-slate-400", !active);
-            b.classList.toggle("border-app-border", !active);
-          });
-          renderHistoryModalList();
+          setHistoryFilterTab(tabBtn.dataset.filter || "all");
         });
       });
+
+      if (btnViewDuplicatesTab) {
+        btnViewDuplicatesTab.addEventListener("click", () => {
+          setHistoryFilterTab("duplicates");
+        });
+      }
+
+      if (btnDedupeAllNow) {
+        btnDedupeAllNow.addEventListener("click", async () => {
+          const dupInfo = detectNearDuplicateGroups(cachedHistoryList);
+          if (dupInfo.totalRedundantCount === 0) return;
+          if (
+            !confirm(
+              `내용 싱크 90% 이상 유사한 구버전 ${dupInfo.totalRedundantCount}건(${dupInfo.groups.length}개 묶음)을 삭제하고 각 묶음의 최신본만 남기시겠습니까?\n(메모·복습 일정·Evergreen 여부는 최신본에 자동 병합됩니다)`,
+            )
+          ) {
+            return;
+          }
+          const res = await deduplicateHistoryGroups(null);
+          renderHistoryModalList();
+          refreshRelatedKnowledgePanel();
+          showToast(`중복 구버전 ${res.removedCount}건을 정리하고 최신본만 유지했습니다.`);
+        });
+      }
+
+      if (btnHistoryClearSelection) {
+        btnHistoryClearSelection.addEventListener("click", () => {
+          historySelectedForSynth.clear();
+          updateHistoryMultiselectBar();
+          renderHistoryModalList();
+        });
+      }
+
+      if (btnHistoryOpenSynthesis) {
+        btnHistoryOpenSynthesis.addEventListener("click", () => {
+          const docs = cachedHistoryList.filter((h) => historySelectedForSynth.has(h.id));
+          if (docs.length < 2) {
+            showToast("합성할 문서를 2개 이상 선택해 주세요.", true);
+            return;
+          }
+          openSynthesisModal(docs, "evergreen");
+        });
+      }
 
       function selectHistoryItem(id) {
         const list = getHistoryList();
         const selected = list.find((h) => h.id === id);
         if (!selected) return;
 
+        pendingEvergreenDraft = null;
         editorInput.value = selected.content;
         renderMarkdown();
 
@@ -3646,8 +5325,10 @@ flowchart TD
       function deleteHistoryItem(id) {
         let list = getHistoryList();
         list = list.filter((h) => h.id !== id);
+        historySelectedForSynth.delete(id);
         saveHistoryList(list);
         renderHistoryModalList();
+        refreshRelatedKnowledgePanel();
         showToast("이력 항목을 삭제했습니다.");
       }
 
@@ -3666,8 +5347,10 @@ flowchart TD
           const list = getHistoryList();
           if (list.length === 0) return;
           if (confirm("저장된 모든 마크다운 이력을 삭제하시겠습니까?")) {
+            historySelectedForSynth.clear();
             saveHistoryList([]);
             renderHistoryModalList();
+            refreshRelatedKnowledgePanel();
             showToast("모든 이력이 삭제되었습니다.");
           }
         });
@@ -3679,6 +5362,10 @@ flowchart TD
         if (e.key === "Escape") {
           if (menuPromptPresets && !menuPromptPresets.classList.contains("hidden")) {
             menuPromptPresets.classList.add("hidden");
+            return;
+          }
+          if (modalSynthesisPrompt && !modalSynthesisPrompt.classList.contains("hidden")) {
+            closeSynthesisModal();
             return;
           }
           if (modalMermaidViewer && !modalMermaidViewer.classList.contains("hidden")) {
@@ -3745,22 +5432,15 @@ flowchart TD
           // 기존 작성 중이던 내용이 있다면 이력에 즉시 안전 보존
           if (currentContent.length > 0) {
             const list = [...getHistoryList()];
-            const title = extractMarkdownTitle(currentContent);
-            const now = Date.now();
-
-            const isDuplicate = list.length > 0 && list[0].content === currentContent;
+            const isDuplicate = list.some((h) => h.content === editorInput.value);
             if (!isDuplicate) {
-              list.unshift({
-                id: "hist_" + now,
-                title,
-                content: currentContent,
-                length: currentContent.length,
-                updatedAt: now,
-              });
+              list.unshift(createHistoryItem(editorInput.value));
               if (list.length > MAX_HISTORY_ITEMS) list.splice(MAX_HISTORY_ITEMS);
               await saveHistoryList(list);
             }
           }
+
+          pendingEvergreenDraft = null;
 
           // 에디터 비우기 및 렌더링 초기화
           editorInput.value = "";
