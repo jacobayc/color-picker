@@ -548,6 +548,22 @@
       #card-slide-body table { width: max-content; min-width: 100%; border-collapse: collapse; font-size: 0.88rem; }
       #card-slide-body th, #card-slide-body td { border: 1px solid #2d313f; padding: 0.6rem 0.9rem; text-align: left; }
       #card-slide-body th { background: #181a22; color: #f3f4f6; font-weight: 600; }
+
+      /* 학습/보기 모드 활성 상태: 네온 옐로우 테두리 + 체크 표시 */
+      .mode-btn-active {
+        color: #fef08a !important;
+        background-color: rgba(250, 204, 21, 0.16) !important;
+        border-color: #facc15 !important;
+        box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.45), 0 0 10px rgba(250, 204, 21, 0.4) !important;
+        font-weight: 700 !important;
+      }
+      .mode-btn-active::before {
+        content: "✓";
+        display: inline-block;
+        margin-right: 0.25rem;
+        color: #facc15;
+        font-weight: 800;
+      }
     </style>
   </head>
   <body
@@ -4037,10 +4053,8 @@ flowchart TD
       if (btnStudyOutline) {
         btnStudyOutline.addEventListener("click", () => {
           isOutlineMode = !isOutlineMode;
-          btnStudyOutline.classList.toggle("text-violet-300", isOutlineMode);
-          btnStudyOutline.classList.toggle("border-violet-500/50", isOutlineMode);
-          btnStudyOutline.classList.toggle("bg-violet-950/30", isOutlineMode);
-          btnStudyOutline.classList.toggle("text-slate-400", !isOutlineMode);
+          btnStudyOutline.classList.toggle("mode-btn-active", isOutlineMode);
+          btnStudyOutline.setAttribute("aria-pressed", String(isOutlineMode));
           applyStudyModesToPreview();
           showToast(isOutlineMode ? "뼈대만 보기 활성화 (섹션 제목 클릭 시 펼침)" : "전체 보기 모드로 전환했습니다.");
         });
@@ -4049,10 +4063,8 @@ flowchart TD
       if (btnStudyCloze) {
         btnStudyCloze.addEventListener("click", () => {
           isClozeMode = !isClozeMode;
-          btnStudyCloze.classList.toggle("text-violet-300", isClozeMode);
-          btnStudyCloze.classList.toggle("border-violet-500/50", isClozeMode);
-          btnStudyCloze.classList.toggle("bg-violet-950/30", isClozeMode);
-          btnStudyCloze.classList.toggle("text-slate-400", !isClozeMode);
+          btnStudyCloze.classList.toggle("mode-btn-active", isClozeMode);
+          btnStudyCloze.setAttribute("aria-pressed", String(isClozeMode));
           previewRender.classList.toggle("study-cloze-mode", isClozeMode);
           if (!isClozeMode) {
             previewRender.querySelectorAll(".cloze-revealed").forEach((el) => el.classList.remove("cloze-revealed"));
@@ -4141,8 +4153,12 @@ flowchart TD
         currentCardIndex = 0;
         isCardClozeMode = isClozeMode;
         if (btnCardCloze) {
-          btnCardCloze.classList.toggle("text-violet-300", isCardClozeMode);
-          btnCardCloze.classList.toggle("border-violet-500/50", isCardClozeMode);
+          btnCardCloze.classList.toggle("mode-btn-active", isCardClozeMode);
+          btnCardCloze.setAttribute("aria-pressed", String(isCardClozeMode));
+        }
+        if (btnOpenCards) {
+          btnOpenCards.classList.add("mode-btn-active");
+          btnOpenCards.setAttribute("aria-pressed", "true");
         }
         if (cardSlideDocTitle) {
           cardSlideDocTitle.textContent = previewDocTitle ? previewDocTitle.textContent : "카드 학습";
@@ -4156,6 +4172,10 @@ flowchart TD
         if (!modalCardSlide) return;
         modalCardSlide.classList.add("hidden");
         modalCardSlide.classList.remove("flex");
+        if (btnOpenCards) {
+          btnOpenCards.classList.remove("mode-btn-active");
+          btnOpenCards.setAttribute("aria-pressed", "false");
+        }
       }
 
       if (cardSlideBody) {
@@ -4188,8 +4208,8 @@ flowchart TD
       if (btnCardCloze) {
         btnCardCloze.addEventListener("click", () => {
           isCardClozeMode = !isCardClozeMode;
-          btnCardCloze.classList.toggle("text-violet-300", isCardClozeMode);
-          btnCardCloze.classList.toggle("border-violet-500/50", isCardClozeMode);
+          btnCardCloze.classList.toggle("mode-btn-active", isCardClozeMode);
+          btnCardCloze.setAttribute("aria-pressed", String(isCardClozeMode));
           cardSlideBody.classList.toggle("study-cloze-mode", isCardClozeMode);
         });
       }
@@ -4551,8 +4571,8 @@ flowchart TD
         btnToggleRelated.addEventListener("click", () => {
           isRelatedPanelOpen = !isRelatedPanelOpen;
           relatedKnowledgePanel.classList.toggle("hidden", !isRelatedPanelOpen);
-          btnToggleRelated.classList.toggle("border-cyan-400/70", isRelatedPanelOpen);
-          btnToggleRelated.classList.toggle("bg-cyan-900/50", isRelatedPanelOpen);
+          btnToggleRelated.classList.toggle("mode-btn-active", isRelatedPanelOpen);
+          btnToggleRelated.setAttribute("aria-pressed", String(isRelatedPanelOpen));
           if (isRelatedPanelOpen) refreshRelatedKnowledgePanel();
         });
       }
@@ -4561,7 +4581,8 @@ flowchart TD
           isRelatedPanelOpen = false;
           relatedKnowledgePanel.classList.add("hidden");
           if (btnToggleRelated) {
-            btnToggleRelated.classList.remove("border-cyan-400/70", "bg-cyan-900/50");
+            btnToggleRelated.classList.remove("mode-btn-active");
+            btnToggleRelated.setAttribute("aria-pressed", "false");
           }
         });
       }
