@@ -229,6 +229,10 @@
         placeholder="관리자 암호를 입력하세요"
         class="w-full px-3.5 py-2.5 rounded-xl bg-app-panelAlt border border-app-border focus:border-rose-500 focus:outline-none text-xs font-mono text-white mb-3"
       />
+      <label class="flex items-center justify-center gap-2 text-xs text-app-muted mb-3 cursor-pointer select-none">
+        <input id="studioGateRemember" type="checkbox" checked class="rounded border-app-border bg-app-panelAlt text-rose-500 focus:ring-rose-500/40" />
+        <span>이 브라우저에 저장</span>
+      </label>
       <p id="studioGateError" class="hidden text-center text-xs text-rose-400 mb-3"></p>
       <div class="grid grid-cols-2 gap-2">
         <button id="studioGateCancelBtn" type="button" class="py-2.5 rounded-xl bg-app-panelAlt border border-app-border hover:border-app-borderHover text-xs font-medium text-app-text transition-colors">취소</button>
@@ -306,6 +310,7 @@
             </div>
             <div class="flex items-center gap-2">
               <span id="codeSizeBadge" class="text-[11px] font-mono text-app-muted">0 B</span>
+              <button id="selectAllCodeBtn" type="button" title="현재 탭의 MD 또는 HTML 코드 전체 선택" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-app-borderHover text-app-text transition-colors">전체 선택</button>
               <button id="insertSampleBtn" type="button" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-app-borderHover text-app-text transition-colors">샘플 HTML</button>
               <button id="clearCodeBtn" type="button" title="MD, HTML, 미리보기, 발행 설정 전체 초기화" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-rose-500/40 text-app-muted hover:text-rose-300 transition-colors">전체 초기화</button>
             </div>
@@ -381,7 +386,7 @@
               />
               <label class="mt-1.5 flex items-center gap-1.5 text-[11px] text-app-muted cursor-pointer select-none">
                 <input id="rememberAdminKey" type="checkbox" checked class="rounded border-app-border bg-app-panelAlt text-rose-500 focus:ring-rose-500/40" />
-                <span>현재 브라우저 세션에 기억 (sessionStorage)</span>
+                <span>이 브라우저에 저장</span>
               </label>
             </div>
 
@@ -421,6 +426,10 @@
                 placeholder="비우면 암호 없이 공개 열람"
                 class="w-full px-3 py-2 rounded-lg bg-app-panelAlt border border-app-border focus:border-rose-500 focus:outline-none text-xs font-mono text-white"
               />
+              <label id="keepPasscodeWrap" class="hidden mt-1.5 flex items-center gap-1.5 text-[11px] text-emerald-300 cursor-pointer select-none">
+                <input id="keepPasscodeCheck" type="checkbox" class="rounded border-app-border bg-app-panelAlt text-rose-500 focus:ring-rose-500/40" />
+                <span>기존 열람 암호 유지</span>
+              </label>
               <p id="passcodeHint" class="mt-1 text-[11px] text-app-muted">미입력 시 바로 열람 · 입력 시 최소 6자 이상 필수</p>
             </div>
 
@@ -770,6 +779,7 @@
       const studioGate = document.getElementById('studioGate');
       const studioGateForm = document.getElementById('studioGateForm');
       const studioGateInput = document.getElementById('studioGateInput');
+      const studioGateRemember = document.getElementById('studioGateRemember');
       const studioGateError = document.getElementById('studioGateError');
       const studioGateCancelBtn = document.getElementById('studioGateCancelBtn');
       const studioGateSubmitBtn = document.getElementById('studioGateSubmitBtn');
@@ -780,10 +790,32 @@
 
       let secretTapCount = 0;
       let secretTapResetTimer = null;
+      let isAutoVerifyingGate = false;
+
+      function getSavedAdminKey() {
+        return localStorage.getItem(ADMIN_SESSION_KEY) || sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+      }
+
+      function clearSavedAdminKey() {
+        localStorage.removeItem(ADMIN_SESSION_KEY);
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      }
+
+      function enterStudio(key, items, remember) {
+        adminKeyInput.value = key;
+        rememberAdminKey.checked = Boolean(remember);
+        syncAdminKeyStorage();
+        renderPageList(Array.isArray(items) ? items : []);
+        closeStudioGate();
+        studioHidden404.classList.add('hidden');
+        studioRoot.classList.remove('hidden');
+      }
 
       function openStudioGate() {
         studioGateError.classList.add('hidden');
-        studioGateInput.value = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+        const saved = getSavedAdminKey();
+        studioGateInput.value = saved;
+        studioGateRemember.checked = true;
         studioGate.classList.remove('hidden');
         studioGateInput.focus();
       }
@@ -794,12 +826,35 @@
         studioGateInput.value = '';
       }
 
+      async function triggerStudioEntry() {
+        const saved = localStorage.getItem(ADMIN_SESSION_KEY) || '';
+        if (!saved) {
+          openStudioGate();
+          return;
+        }
+        if (isAutoVerifyingGate) return;
+        isAutoVerifyingGate = true;
+        try {
+          const data = await apiFetch('', {
+            headers: { 'x-admin-key': saved }
+          });
+          enterStudio(saved, data.items, true);
+        } catch (err) {
+          if (err.status === 401) {
+            clearSavedAdminKey();
+          }
+          openStudioGate();
+        } finally {
+          isAutoVerifyingGate = false;
+        }
+      }
+
       secretStudioTrigger.addEventListener('click', () => {
         secretTapCount += 1;
         clearTimeout(secretTapResetTimer);
         if (secretTapCount >= 5) {
           secretTapCount = 0;
-          openStudioGate();
+          triggerStudioEntry();
           return;
         }
         secretTapResetTimer = setTimeout(() => {
@@ -830,12 +885,7 @@
           const data = await apiFetch('', {
             headers: { 'x-admin-key': key }
           });
-          adminKeyInput.value = key;
-          syncAdminKeyStorage();
-          renderPageList(Array.isArray(data.items) ? data.items : []);
-          closeStudioGate();
-          studioHidden404.classList.add('hidden');
-          studioRoot.classList.remove('hidden');
+          enterStudio(key, data.items, studioGateRemember.checked);
         } catch (err) {
           studioGateError.textContent = err.status === 401
             ? '관리자 키가 올바르지 않습니다.'
@@ -852,7 +902,7 @@
       });
 
       studioExitBtn.addEventListener('click', () => {
-        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+        clearSavedAdminKey();
         adminKeyInput.value = '';
         resetStudio();
         studioRoot.classList.add('hidden');
@@ -874,6 +924,7 @@
       const previewCollapseIcon = document.getElementById('previewCollapseIcon');
       const htmlInput = document.getElementById('htmlInput');
       const codeSizeBadge = document.getElementById('codeSizeBadge');
+      const selectAllCodeBtn = document.getElementById('selectAllCodeBtn');
       const insertSampleBtn = document.getElementById('insertSampleBtn');
       const clearCodeBtn = document.getElementById('clearCodeBtn');
 
@@ -884,6 +935,8 @@
       const urlPreviewText = document.getElementById('urlPreviewText');
       const titleInput = document.getElementById('titleInput');
       const passcodeInput = document.getElementById('passcodeInput');
+      const keepPasscodeWrap = document.getElementById('keepPasscodeWrap');
+      const keepPasscodeCheck = document.getElementById('keepPasscodeCheck');
       const passcodeHint = document.getElementById('passcodeHint');
       const publishStatusMsg = document.getElementById('publishStatusMsg');
       const publishBtn = document.getElementById('publishBtn');
@@ -989,13 +1042,14 @@
 
       function syncAdminKeyStorage() {
         if (rememberAdminKey.checked && adminKeyInput.value) {
-          sessionStorage.setItem(ADMIN_SESSION_KEY, adminKeyInput.value);
-        } else if (!rememberAdminKey.checked) {
+          localStorage.setItem(ADMIN_SESSION_KEY, adminKeyInput.value);
           sessionStorage.removeItem(ADMIN_SESSION_KEY);
+        } else if (!rememberAdminKey.checked) {
+          clearSavedAdminKey();
         }
       }
 
-      const savedAdminKey = sessionStorage.getItem(ADMIN_SESSION_KEY);
+      const savedAdminKey = getSavedAdminKey();
       if (savedAdminKey) {
         adminKeyInput.value = savedAdminKey;
       }
@@ -1003,17 +1057,45 @@
       adminKeyInput.addEventListener('input', syncAdminKeyStorage);
       rememberAdminKey.addEventListener('change', syncAdminKeyStorage);
 
+      let editingDoc = null;
+
+      function isEditingSameLockedDoc() {
+        return Boolean(editingDoc && editingDoc.locked && slugInput.value.trim() === editingDoc.id);
+      }
+
+      function syncKeepPasscodeUi() {
+        const show = isEditingSameLockedDoc();
+        keepPasscodeWrap.classList.toggle('hidden', !show);
+        if (!show) {
+          keepPasscodeCheck.checked = false;
+        }
+        validatePasscodeHint();
+      }
+
       function updateUrlPreview() {
         const slug = slugInput.value.trim();
         const origin = window.location.origin === 'null' ? '' : window.location.origin;
         urlPreviewText.textContent = `예상 URL: ${origin}/html?t=${slug || '<랜덤생성>'}`;
       }
-      slugInput.addEventListener('input', updateUrlPreview);
+      slugInput.addEventListener('input', () => {
+        updateUrlPreview();
+        syncKeepPasscodeUi();
+      });
       updateUrlPreview();
 
       function validatePasscodeHint() {
         const len = passcodeInput.value.length;
         if (len === 0) {
+          if (isEditingSameLockedDoc()) {
+            if (keepPasscodeCheck.checked) {
+              passcodeHint.textContent = '기존 열람 암호를 유지합니다 (변경하려면 새 암호 입력)';
+              passcodeHint.className = 'mt-1 text-[11px] text-emerald-400';
+            } else {
+              passcodeHint.textContent = '발행 시 열람 암호가 해제되어 공개 문서로 전환됩니다';
+              passcodeHint.className = 'mt-1 text-[11px] text-amber-300';
+            }
+            return true;
+          }
           passcodeHint.textContent = '미입력 시 바로 열람 · 입력 시 최소 6자 이상 필수';
           passcodeHint.className = 'mt-1 text-[11px] text-app-muted';
           return true;
@@ -1028,6 +1110,7 @@
         return true;
       }
       passcodeInput.addEventListener('input', validatePasscodeHint);
+      keepPasscodeCheck.addEventListener('change', validatePasscodeHint);
 
       const DESIGN_PRESETS = {
         'korea-modern': {
@@ -1232,11 +1315,28 @@
         syncCodeMetricsAndPreview();
       });
 
+      selectAllCodeBtn.addEventListener('click', () => {
+        if (currentViewMode === 'md') {
+          mdInput.focus();
+          mdInput.select();
+          return;
+        }
+        if (currentViewMode === 'preview') {
+          setEditorViewMode('code');
+        }
+        htmlInput.focus();
+        htmlInput.select();
+      });
+
       function resetStudio() {
         clearTimeout(previewTimer);
         previewTimer = null;
         cancelAnimationFrame(previewRafId);
         previewRafId = null;
+
+        editingDoc = null;
+        keepPasscodeCheck.checked = false;
+        keepPasscodeWrap.classList.add('hidden');
 
         mdInput.value = '';
         mdSizeBadge.textContent = '0자';
@@ -1271,6 +1371,7 @@
         const id = slugInput.value.trim();
         const title = titleInput.value.trim();
         const passcode = passcodeInput.value;
+        const keepPasscode = !passcode && isEditingSameLockedDoc() && keepPasscodeCheck.checked;
 
         if (!adminKey) {
           setStatus(publishStatusMsg, '관리자 암호를 입력하세요.');
@@ -1299,8 +1400,15 @@
               'Content-Type': 'application/json',
               'x-admin-key': adminKey
             },
-            body: JSON.stringify({ html, id, title, passcode })
+            body: JSON.stringify({ html, id, title, passcode, keepPasscode })
           });
+
+          editingDoc = { id: result.id, locked: Boolean(result.locked) };
+          slugInput.value = result.id;
+          passcodeInput.value = '';
+          keepPasscodeCheck.checked = Boolean(result.locked);
+          updateUrlPreview();
+          syncKeepPasscodeUi();
 
           const shareUrl = buildShareUrl(result.id);
           publishedUrlOutput.value = shareUrl;
@@ -1339,6 +1447,58 @@
           publishedUrlOutput.select();
         }
       });
+
+      async function loadPageForEdit(id, triggerBtn = null) {
+        const cleanId = (id || '').trim();
+        const adminKey = adminKeyInput.value.trim();
+        if (!adminKey) {
+          setStatus(manageStatusMsg, '편집하려면 상단에 관리자 키를 입력하세요.');
+          adminKeyInput.focus();
+          return;
+        }
+        if (!cleanId) return;
+
+        syncAdminKeyStorage();
+        setStatus(manageStatusMsg, '');
+        if (triggerBtn) {
+          triggerBtn.disabled = true;
+          triggerBtn.textContent = '불러오는 중...';
+        }
+
+        try {
+          const data = await apiFetch(`/${encodeURIComponent(cleanId)}`, {
+            headers: { 'x-admin-key': adminKey }
+          });
+
+          htmlInput.value = data.html || '';
+          slugInput.value = data.id || cleanId;
+          titleInput.value = data.title || '';
+          passcodeInput.value = '';
+          editingDoc = { id: data.id || cleanId, locked: Boolean(data.locked) };
+          keepPasscodeCheck.checked = Boolean(data.locked);
+
+          updateUrlPreview();
+          syncKeepPasscodeUi();
+          if (currentViewMode === 'md') {
+            setEditorViewMode('code');
+          }
+          syncCodeMetricsAndPreview();
+          publishedResultBox.classList.add('hidden');
+          setStatus(
+            publishStatusMsg,
+            `"${editingDoc.id}" 문서를 편집 모드로 불러왔습니다. 수정 후 [발행하기]를 누르면 같은 URL에 덮어씁니다.`,
+            'info'
+          );
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (err) {
+          setStatus(manageStatusMsg, err.message || '문서 불러오기에 실패했습니다.');
+        } finally {
+          if (triggerBtn) {
+            triggerBtn.disabled = false;
+            triggerBtn.textContent = '편집';
+          }
+        }
+      }
 
       function renderPageList(items) {
         pageListBody.innerHTML = '';
@@ -1383,6 +1543,12 @@
           const tdActions = document.createElement('td');
           tdActions.className = 'py-2.5 text-right whitespace-nowrap';
 
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'px-2 py-1 rounded bg-app-panelAlt border border-app-border hover:border-amber-400/50 text-[11px] text-amber-300 mr-1.5 disabled:opacity-50';
+          editBtn.textContent = '편집';
+          editBtn.addEventListener('click', () => loadPageForEdit(item.id, editBtn));
+
           const copyBtn = document.createElement('button');
           copyBtn.type = 'button';
           copyBtn.className = 'px-2 py-1 rounded bg-app-panelAlt border border-app-border hover:border-app-borderHover text-[11px] text-app-text mr-1.5';
@@ -1410,7 +1576,7 @@
           delBtn.textContent = '삭제';
           delBtn.addEventListener('click', () => deletePageById(item.id));
 
-          tdActions.append(copyBtn, openLink, delBtn);
+          tdActions.append(editBtn, copyBtn, openLink, delBtn);
           tr.append(tdId, tdTitle, tdLock, tdSize, tdDate, tdActions);
           pageListBody.appendChild(tr);
         });

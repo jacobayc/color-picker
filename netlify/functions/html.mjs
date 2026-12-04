@@ -48,7 +48,7 @@ export function isValidId(id) {
 
 function verifyAdminKey(req, adminKey) {
   if (!adminKey) {
-    return { ok: false, status: 503, error: 'Server HISTORY_ADMIN_KEY is not configured' };
+    return { ok: false, status: 503, error: 'Server admin key is not configured' };
   }
   const provided = req.headers.get('x-admin-key') || '';
   const expectedBuf = Buffer.from(adminKey, 'utf8');
@@ -153,7 +153,18 @@ async function handlePublish(req, store) {
   const existingIdx = index.findIndex((it) => it && it.id === id);
   const overwritten = existingIdx >= 0;
   const createdAt = overwritten && index[existingIdx]?.createdAt ? index[existingIdx].createdAt : now;
-  const locked = passcode.length > 0;
+  const keepPasscode = body?.keepPasscode === true;
+
+  let locked = passcode.length > 0;
+  let passFields = locked ? hashPasscode(passcode) : {};
+
+  if (!locked && overwritten && keepPasscode) {
+    const prev = await store.get(pageKey(id), { type: 'json' });
+    if (prev?.locked && prev?.passSalt && prev?.passHash) {
+      locked = true;
+      passFields = { passSalt: prev.passSalt, passHash: prev.passHash };
+    }
+  }
 
   const meta = {
     id,
@@ -167,7 +178,7 @@ async function handlePublish(req, store) {
   const record = {
     ...meta,
     html,
-    ...(locked ? hashPasscode(passcode) : {}),
+    ...passFields,
   };
 
   await store.setJSON(pageKey(id), record);
@@ -186,7 +197,7 @@ async function handlePublish(req, store) {
   });
 }
 
-async function handleGetPage(store, id) {
+async function handleGetPage(req, store, id, adminKey) {
   const record = await store.get(pageKey(id), { type: 'json' });
   if (!record) {
     return jsonResponse({ error: 'HTML page not found' }, 404, { 'Cache-Control': 'no-store' });
@@ -202,7 +213,10 @@ async function handleGetPage(store, id) {
   };
 
   if (base.locked) {
-    return jsonResponse(base, 200, { 'Cache-Control': 'no-store' });
+    const isAdmin = Boolean(req.headers.get('x-admin-key')) && verifyAdminKey(req, adminKey).ok;
+    if (!isAdmin) {
+      return jsonResponse(base, 200, { 'Cache-Control': 'no-store' });
+    }
   }
 
   return jsonResponse({ ...base, html: record.html || '' }, 200, { 'Cache-Control': 'no-store' });
@@ -313,7 +327,7 @@ export async function handleHtmlRequest(req, store, adminKey = '', options = {})
       if (!isValidId(segments[0])) {
         return jsonResponse({ error: 'Invalid HTML ID' }, 400);
       }
-      return await handleGetPage(store, segments[0]);
+      return await handleGetPage(req, store, segments[0], adminKey);
     }
 
     if (req.method === 'POST' && segments.length === 2 && segments[1] === 'unlock') {
