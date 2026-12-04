@@ -3107,13 +3107,28 @@ flowchart TD
         while (rawMarkdown.includes(colonJoinToken)) {
           colonJoinToken += "X";
         }
-        const normalizedMarkdown = preprocessMarkdownEmphasis(rawMarkdown, colonJoinToken);
+
+        // 코드 블록 밖의 인라인 <svg>...</svg>를 전처리/marked 파싱 전에 격리 (들여쓰기·줄바꿈 손상 방지)
+        const svgVault = [];
+        const markdownWithSvgSlots = rawMarkdown.replace(
+          /(```[\s\S]*?```|`[^`\n]+`)|(<svg\b[^>]*>[\s\S]*?<\/svg>)/gi,
+          (match, codeBlock, svgBlock) => {
+            if (codeBlock) return codeBlock;
+            const idx = svgVault.length;
+            svgVault.push(svgBlock);
+            return `\n\n<div data-md-svg-slot="${idx}"></div>\n\n`;
+          },
+        );
+
+        const normalizedMarkdown = preprocessMarkdownEmphasis(markdownWithSvgSlots, colonJoinToken);
         const parsedHtml = marked
           .parse(normalizedMarkdown)
           .replaceAll(`</strong> ${colonJoinToken}:`, "</strong>:")
-          .replaceAll(` ${colonJoinToken}:`, ":");
+          .replaceAll(` ${colonJoinToken}:`, ":")
+          .replace(/<div data-md-svg-slot="(\d+)"><\/div>/g, (_, idx) => svgVault[Number(idx)] || "");
         const cleanHtml = DOMPurify.sanitize(parsedHtml, {
-          USE_PROFILES: { html: true },
+          USE_PROFILES: { html: true, svg: true, svgFilters: true },
+          ADD_TAGS: ["style"],
         });
 
         previewRender.innerHTML = cleanHtml;
