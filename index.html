@@ -69,7 +69,7 @@
       </div>
       <div class="flex items-center gap-3 text-xs text-app-muted">
         <span class="hidden sm:inline font-mono text-[11px] bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 rounded text-slate-300">
-          단축키 [1] ~ [5]
+          단축키 [1] ~ [6]
         </span>
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
         <span>Online</span>
@@ -91,8 +91,8 @@
       </p>
     </div>
 
-    <!-- 5개 핵심 도구 카드 그리드 -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+    <!-- 6개 핵심 도구 카드 그리드 -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
       <!-- 1. Color Picker -->
       <a href="./picker/" class="tool-card group block p-6 rounded-xl bg-app-panel border border-app-border hover:border-blue-500/50 hover:bg-[#222632] relative overflow-hidden">
@@ -219,6 +219,31 @@
         </div>
       </a>
 
+      <!-- 6. HTML Share -->
+      <a href="./html/" class="tool-card group block p-6 rounded-xl bg-app-panel border border-app-border hover:border-rose-500/50 hover:bg-[#222632] relative overflow-hidden">
+        <div class="absolute top-4 right-4 flex items-center gap-1.5">
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-semibold">6</span>
+        </div>
+        <div class="w-11 h-11 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mb-4 group-hover:scale-105 group-hover:bg-rose-500/20 transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
+          </svg>
+        </div>
+        <h2 class="text-base font-semibold text-white group-hover:text-rose-300 transition-colors flex items-center gap-2 mb-2">
+          HTML Share
+          <svg class="w-3.5 h-3.5 text-app-muted group-hover:text-rose-400 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </h2>
+        <p class="text-xs text-app-muted leading-relaxed">
+          HTML 코드 발행 및 공유 URL 생성, 선택적 암호 잠금·샌드박스 렌더링
+        </p>
+        <div class="mt-5 pt-3.5 border-t border-app-border/60 flex items-center justify-between text-[11px] font-mono text-app-muted">
+          <span>/html</span>
+          <span class="text-rose-400 group-hover:underline">실행 &rarr;</span>
+        </div>
+      </a>
+
     </div>
 
   </main>
@@ -243,6 +268,8 @@
         window.location.href = './JWT/';
       } else if (e.key === '5') {
         window.location.href = './3d/';
+      } else if (e.key === '6') {
+        window.location.href = './html/';
       }
     });
   </script>

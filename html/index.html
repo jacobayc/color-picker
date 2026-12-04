@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="ko" class="h-full">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>HTML Share | Workspace Suite</title>
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            app: {
+              main: '#1a1d24',
+              panel: '#1e212b',
+              panelAlt: '#181a22',
+              border: '#2d313f',
+              borderHover: '#3e4456',
+              text: '#cfd3dc',
+              heading: '#f3f4f6',
+              muted: '#7e8697'
+            }
+          },
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      background-color: #1a1d24;
+      color: #cfd3dc;
+      font-family: 'Pretendard', sans-serif;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .animate-shake {
+      animation: shake 0.34s ease-in-out;
+    }
+    .pin-box {
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .pin-box.active {
+      border-color: #f43f5e;
+      box-shadow: 0 0 0 2px rgba(244, 63, 94, 0.25);
+    }
+    .pin-box.filled {
+      border-color: #4b5563;
+      background-color: #252936;
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #181a22; }
+    ::-webkit-scrollbar-thumb { background: #2d313f; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3e4456; }
+  </style>
+</head>
+<body class="h-full antialiased selection:bg-rose-500/30 selection:text-rose-200">
+
+  <!-- =========================================================
+       MODE A: VIEWER MODE (?t=<id>)
+       ========================================================= -->
+  <div id="viewerRoot" class="hidden fixed inset-0 bg-app-main flex flex-col">
+    <!-- Loading -->
+    <div id="viewerLoading" class="flex-1 flex items-center justify-center p-6">
+      <div class="flex flex-col items-center gap-3 text-center">
+        <div class="w-8 h-8 rounded-full border-2 border-rose-500/30 border-t-rose-400 animate-spin"></div>
+        <p class="text-xs font-mono text-app-muted">문서를 불러오는 중...</p>
+      </div>
+    </div>
+
+    <!-- Not Found / Error -->
+    <div id="viewerError" class="hidden flex-1 flex items-center justify-center p-6">
+      <div class="w-full max-w-md rounded-2xl bg-app-panel border border-app-border p-7 text-center shadow-2xl">
+        <div class="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-4">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"></path>
+          </svg>
+        </div>
+        <h1 id="viewerErrorTitle" class="text-lg font-semibold text-white mb-2">문서를 찾을 수 없습니다</h1>
+        <p id="viewerErrorDesc" class="text-xs text-app-muted leading-relaxed mb-6">요청한 URL이 존재하지 않거나 삭제되었습니다.</p>
+        <div class="flex items-center justify-center gap-2.5">
+          <a href="./" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium transition-colors">HTML 발행기 열기</a>
+          <a href="../" class="px-4 py-2 rounded-lg bg-app-panelAlt border border-app-border hover:border-app-borderHover text-app-text text-xs font-medium transition-colors">홈으로</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Lock Screen (FAKE 4-digit PIN UI) -->
+    <div id="viewerLock" class="hidden flex-1 flex items-center justify-center p-6">
+      <form id="unlockForm" class="w-full max-w-sm rounded-2xl bg-app-panel border border-app-border p-7 shadow-2xl">
+        <div class="flex flex-col items-center text-center mb-6">
+          <div class="w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 flex items-center justify-center mb-3.5">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+            </svg>
+          </div>
+          <p id="lockDocTitle" class="text-xs font-mono text-rose-300/90 mb-1 truncate max-w-full"></p>
+          <h1 class="text-base font-semibold text-white">4자리 접근 코드를 입력하세요</h1>
+          <p class="text-[11px] text-app-muted mt-1">입력 후 Enter 또는 열기 버튼을 눌러주세요</p>
+        </div>
+
+        <!-- 4 visual PIN boxes with full-cover focusable password input -->
+        <div id="pinWrapper" class="relative grid grid-cols-4 gap-3 mb-4 select-none">
+          <input
+            id="passInput"
+            type="password"
+            autocomplete="off"
+            maxlength="128"
+            aria-label="접근 코드"
+            class="absolute inset-0 w-full h-full opacity-0 cursor-text z-10"
+          />
+          <div data-pin-slot="0" class="pin-box h-14 rounded-xl bg-app-panelAlt border border-app-border flex items-center justify-center text-xl text-white font-mono"></div>
+          <div data-pin-slot="1" class="pin-box h-14 rounded-xl bg-app-panelAlt border border-app-border flex items-center justify-center text-xl text-white font-mono"></div>
+          <div data-pin-slot="2" class="pin-box h-14 rounded-xl bg-app-panelAlt border border-app-border flex items-center justify-center text-xl text-white font-mono"></div>
+          <div data-pin-slot="3" class="pin-box h-14 rounded-xl bg-app-panelAlt border border-app-border flex items-center justify-center text-xl text-white font-mono"></div>
+        </div>
+
+        <p id="unlockErrorMsg" class="hidden text-center text-xs text-rose-400 mb-3"></p>
+
+        <label class="flex items-center justify-center gap-2 text-xs text-app-muted mb-5 cursor-pointer select-none">
+          <input id="rememberPass" type="checkbox" class="rounded border-app-border bg-app-panelAlt text-rose-500 focus:ring-rose-500/40" />
+          <span>이 브라우저에 암호 저장</span>
+        </label>
+
+        <button
+          id="unlockSubmitBtn"
+          type="submit"
+          class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-sm font-medium transition-colors"
+        >
+          열기
+        </button>
+      </form>
+    </div>
+
+    <!-- Sandboxed Iframe Container -->
+    <div id="viewerFrameWrap" class="hidden relative flex-1 w-full h-full">
+      <iframe
+        id="viewerFrame"
+        sandbox="allow-scripts"
+        referrerpolicy="no-referrer"
+        class="w-full h-full border-0 bg-white block"
+      ></iframe>
+
+      <!-- Floating Mini Toolbar -->
+      <div id="floatingToolbar" class="fixed top-3 right-3 z-30 flex items-center gap-1.5 rounded-xl bg-app-panel/90 backdrop-blur-md border border-app-border/90 px-2.5 py-1.5 shadow-xl text-[11px] text-app-text">
+        <div id="toolbarDetails" class="flex items-center gap-1.5">
+          <span id="toolbarDocTitle" class="max-w-[140px] truncate font-mono text-white/90 px-1"></span>
+          <span class="text-app-border">|</span>
+          <button id="toolbarRefreshBtn" type="button" class="px-1.5 py-0.5 rounded hover:bg-white/10 text-app-text transition-colors" title="새로고침">새로고침</button>
+          <button id="toolbarForgetPassBtn" type="button" class="hidden px-1.5 py-0.5 rounded hover:bg-rose-500/20 text-rose-300 transition-colors" title="저장된 암호 지우기">암호 지우기</button>
+          <a href="./" class="px-1.5 py-0.5 rounded hover:bg-white/10 text-app-muted hover:text-white transition-colors">발행기</a>
+        </div>
+        <button id="toolbarToggleBtn" type="button" class="px-1.5 py-0.5 rounded hover:bg-white/10 text-app-muted hover:text-white font-mono" title="툴바 접기/펼치기">&times;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODE B: PUBLISH & MANAGEMENT STUDIO (?t= absent)
+       ========================================================= -->
+  <div id="studioRoot" class="hidden min-h-full flex flex-col">
+    <header class="w-full border-b border-app-border bg-app-panel/85 backdrop-blur-md sticky top-0 z-20">
+      <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <a href="../" class="text-xs font-mono text-app-muted hover:text-white transition-colors flex items-center gap-1.5">
+            <span>&larr;</span>
+            <span>WORKSPACE SUITE</span>
+          </a>
+          <span class="text-app-border">/</span>
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+            <span class="text-sm font-semibold text-white font-mono">HTML Share</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] font-mono text-app-muted">
+          <span class="hidden sm:inline px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/25">Sandbox Isolation</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col gap-5">
+      <!-- Editor + Publish Panel Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <!-- Left: HTML Code Editor & Live Sandbox Preview -->
+        <section class="lg:col-span-8 rounded-xl bg-app-panel border border-app-border flex flex-col overflow-hidden min-h-[520px]">
+          <div class="px-4 py-2.5 border-b border-app-border bg-app-panelAlt flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1 bg-app-main p-0.5 rounded-lg border border-app-border">
+              <button data-view-mode="code" type="button" class="editor-tab px-2.5 py-1 rounded-md text-xs font-medium bg-app-panel text-white">코드</button>
+              <button data-view-mode="split" type="button" class="editor-tab px-2.5 py-1 rounded-md text-xs font-medium text-app-muted hover:text-white">분할</button>
+              <button data-view-mode="preview" type="button" class="editor-tab px-2.5 py-1 rounded-md text-xs font-medium text-app-muted hover:text-white">로컬 미리보기</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <span id="codeSizeBadge" class="text-[11px] font-mono text-app-muted">0 B</span>
+              <button id="insertSampleBtn" type="button" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-app-borderHover text-app-text transition-colors">샘플 HTML</button>
+              <button id="clearCodeBtn" type="button" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-rose-500/40 text-app-muted hover:text-rose-300 transition-colors">비우기</button>
+            </div>
+          </div>
+
+          <div id="editorBody" class="flex-1 grid grid-cols-1 min-h-[460px]">
+            <div id="codePane" class="flex flex-col h-full">
+              <textarea
+                id="htmlInput"
+                spellcheck="false"
+                placeholder="여기에 공유할 HTML 코드를 붙여넣으세요..."
+                class="flex-1 w-full h-full min-h-[460px] p-4 bg-app-panelAlt text-xs sm:text-[13px] leading-relaxed font-mono text-slate-200 placeholder-app-muted/60 focus:outline-none resize-none"
+              ></textarea>
+            </div>
+            <div id="previewPane" class="hidden flex-col h-full border-t lg:border-t-0 lg:border-l border-app-border bg-white">
+              <iframe
+                id="localPreviewFrame"
+                sandbox="allow-scripts"
+                referrerpolicy="no-referrer"
+                class="w-full h-full min-h-[460px] border-0 bg-white block"
+              ></iframe>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right: Publish Options -->
+        <aside class="lg:col-span-4 rounded-xl bg-app-panel border border-app-border p-5 flex flex-col gap-4">
+          <div>
+            <h2 class="text-sm font-semibold text-white">발행 설정</h2>
+            <p class="text-[11px] text-app-muted mt-0.5">관리자 키 검증 후 공유 URL을 생성합니다.</p>
+          </div>
+
+          <form id="publishForm" class="flex flex-col gap-3.5">
+            <!-- Admin Key -->
+            <div>
+              <label for="adminKeyInput" class="block text-xs font-medium text-app-text mb-1">관리자 키 <span class="text-rose-400">*</span></label>
+              <input
+                id="adminKeyInput"
+                type="password"
+                autocomplete="off"
+                placeholder="HISTORY_ADMIN_KEY 입력"
+                class="w-full px-3 py-2 rounded-lg bg-app-panelAlt border border-app-border focus:border-rose-500 focus:outline-none text-xs font-mono text-white"
+              />
+              <label class="mt-1.5 flex items-center gap-1.5 text-[11px] text-app-muted cursor-pointer select-none">
+                <input id="rememberAdminKey" type="checkbox" checked class="rounded border-app-border bg-app-panelAlt text-rose-500 focus:ring-rose-500/40" />
+                <span>현재 브라우저 세션에 기억 (sessionStorage)</span>
+              </label>
+            </div>
+
+            <!-- Custom Slug -->
+            <div>
+              <label for="slugInput" class="block text-xs font-medium text-app-text mb-1">URL 이름 (선택)</label>
+              <input
+                id="slugInput"
+                type="text"
+                autocomplete="off"
+                placeholder="예: demo 또는 something.html (비우면 랜덤)"
+                class="w-full px-3 py-2 rounded-lg bg-app-panelAlt border border-app-border focus:border-rose-500 focus:outline-none text-xs font-mono text-white"
+              />
+              <p id="urlPreviewText" class="mt-1 text-[11px] font-mono text-app-muted truncate"></p>
+            </div>
+
+            <!-- Document Title -->
+            <div>
+              <label for="titleInput" class="block text-xs font-medium text-app-text mb-1">문서 제목 (선택)</label>
+              <input
+                id="titleInput"
+                type="text"
+                maxlength="120"
+                placeholder="비우면 HTML <title> 자동 추출"
+                class="w-full px-3 py-2 rounded-lg bg-app-panelAlt border border-app-border focus:border-rose-500 focus:outline-none text-xs text-white"
+              />
+            </div>
+
+            <!-- Optional Passcode -->
+            <div>
+              <label for="passcodeInput" class="block text-xs font-medium text-app-text mb-1">열람 암호 (선택 · 설정 시 6자 이상)</label>
+              <input
+                id="passcodeInput"
+                type="password"
+                autocomplete="new-password"
+                maxlength="128"
+                placeholder="비우면 암호 없이 공개 열람"
+                class="w-full px-3 py-2 rounded-lg bg-app-panelAlt border border-app-border focus:border-rose-500 focus:outline-none text-xs font-mono text-white"
+              />
+              <p id="passcodeHint" class="mt-1 text-[11px] text-app-muted">미입력 시 바로 열람 · 입력 시 최소 6자 이상 필수</p>
+            </div>
+
+            <p id="publishStatusMsg" class="hidden text-xs rounded-lg px-3 py-2 border"></p>
+
+            <button
+              id="publishBtn"
+              type="submit"
+              class="w-full py-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-white text-sm font-medium transition-colors"
+            >
+              발행하기
+            </button>
+          </form>
+
+          <!-- Published Result Card -->
+          <div id="publishedResultBox" class="hidden rounded-lg bg-app-panelAlt border border-emerald-500/35 p-3.5 flex flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-emerald-400">발행 완료</span>
+              <span id="publishedLockBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded"></span>
+            </div>
+            <input
+              id="publishedUrlOutput"
+              type="text"
+              readonly
+              class="w-full px-2.5 py-1.5 rounded bg-app-main border border-app-border text-[11px] font-mono text-slate-200 select-all focus:outline-none"
+            />
+            <div class="grid grid-cols-2 gap-2">
+              <button id="copyPublishedUrlBtn" type="button" class="py-1.5 rounded bg-app-panel border border-app-border hover:border-app-borderHover text-xs text-white transition-colors">URL 복사</button>
+              <a id="openPublishedUrlBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-1.5 rounded bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/30 text-xs text-emerald-300 text-center transition-colors">새 탭 열기</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Bottom: Published Pages Management -->
+      <section class="rounded-xl bg-app-panel border border-app-border p-5 flex flex-col gap-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-semibold text-white">발행된 문서 관리</h2>
+            <p class="text-[11px] text-app-muted mt-0.5">관리자 키로 발행 목록을 조회하거나 특정 문서를 즉시 삭제할 수 있습니다.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex items-center gap-1.5">
+              <input
+                id="directDeleteIdInput"
+                type="text"
+                placeholder="ID 직접 삭제 (예: something.html)"
+                class="w-52 px-2.5 py-1.5 rounded-lg bg-app-panelAlt border border-app-border focus:border-rose-500 focus:outline-none text-xs font-mono text-white"
+              />
+              <button id="directDeleteBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-600/20 border border-rose-500/40 hover:bg-rose-600/35 text-xs text-rose-300 transition-colors">삭제</button>
+            </div>
+            <button id="loadListBtn" type="button" class="px-3.5 py-1.5 rounded-lg bg-app-panelAlt border border-app-border hover:border-app-borderHover text-xs font-medium text-white transition-colors">
+              목록 불러오기
+            </button>
+          </div>
+        </div>
+
+        <p id="manageStatusMsg" class="hidden text-xs rounded-lg px-3 py-2 border"></p>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-app-border text-app-muted font-mono text-[11px]">
+                <th class="py-2 pr-3 font-medium">ID (t)</th>
+                <th class="py-2 pr-3 font-medium">제목</th>
+                <th class="py-2 pr-3 font-medium">보안</th>
+                <th class="py-2 pr-3 font-medium">용량</th>
+                <th class="py-2 pr-3 font-medium">수정일</th>
+                <th class="py-2 text-right font-medium">작업</th>
+              </tr>
+            </thead>
+            <tbody id="pageListBody" class="divide-y divide-app-border/60">
+              <tr>
+                <td colspan="6" class="py-6 text-center text-app-muted">상단 관리자 키 입력 후 [목록 불러오기]를 눌러주세요.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      const API_BASE = '/api/html';
+      const ADMIN_SESSION_KEY = 'html_share_admin_key';
+      const PASS_STORAGE_PREFIX = 'html_share_pass:';
+
+      const params = new URLSearchParams(window.location.search);
+      const targetId = (params.get('t') || '').trim();
+
+      function buildShareUrl(id) {
+        const origin = window.location.origin === 'null' ? '' : window.location.origin;
+        return `${origin}/html?t=${encodeURIComponent(id)}`;
+      }
+
+      function buildViewerHref(id) {
+        return `./?t=${encodeURIComponent(id)}`;
+      }
+
+      function formatBytes(bytes) {
+        const n = Number(bytes) || 0;
+        if (n < 1024) return `${n} B`;
+        if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+        return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function formatTime(ms) {
+        if (!ms) return '-';
+        try {
+          return new Date(ms).toLocaleString('ko-KR', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch {
+          return '-';
+        }
+      }
+
+      async function apiFetch(path, options = {}) {
+        const res = await fetch(`${API_BASE}${path}`, options);
+        let data = {};
+        try {
+          data = await res.json();
+        } catch {
+          data = {};
+        }
+        if (!res.ok) {
+          const err = new Error(data.error || `HTTP ${res.status}`);
+          err.status = res.status;
+          err.data = data;
+          throw err;
+        }
+        return data;
+      }
+
+      // =====================================================
+      // MODE A: VIEWER MODE
+      // =====================================================
+      if (targetId) {
+        const viewerRoot = document.getElementById('viewerRoot');
+        const viewerLoading = document.getElementById('viewerLoading');
+        const viewerError = document.getElementById('viewerError');
+        const viewerErrorTitle = document.getElementById('viewerErrorTitle');
+        const viewerErrorDesc = document.getElementById('viewerErrorDesc');
+        const viewerLock = document.getElementById('viewerLock');
+        const lockDocTitle = document.getElementById('lockDocTitle');
+        const unlockForm = document.getElementById('unlockForm');
+        const pinWrapper = document.getElementById('pinWrapper');
+        const passInput = document.getElementById('passInput');
+        const pinSlots = Array.from(document.querySelectorAll('[data-pin-slot]'));
+        const unlockErrorMsg = document.getElementById('unlockErrorMsg');
+        const rememberPass = document.getElementById('rememberPass');
+        const unlockSubmitBtn = document.getElementById('unlockSubmitBtn');
+        const viewerFrameWrap = document.getElementById('viewerFrameWrap');
+        const viewerFrame = document.getElementById('viewerFrame');
+        const toolbarDocTitle = document.getElementById('toolbarDocTitle');
+        const toolbarRefreshBtn = document.getElementById('toolbarRefreshBtn');
+        const toolbarForgetPassBtn = document.getElementById('toolbarForgetPassBtn');
+        const toolbarDetails = document.getElementById('toolbarDetails');
+        const toolbarToggleBtn = document.getElementById('toolbarToggleBtn');
+
+        viewerRoot.classList.remove('hidden');
+
+        const passStorageKey = PASS_STORAGE_PREFIX + targetId;
+
+        function showSection(sectionEl) {
+          [viewerLoading, viewerError, viewerLock, viewerFrameWrap].forEach((el) => {
+            el.classList.add('hidden');
+          });
+          sectionEl.classList.remove('hidden');
+        }
+
+        function updateForgetPassButton() {
+          if (localStorage.getItem(passStorageKey)) {
+            toolbarForgetPassBtn.classList.remove('hidden');
+          } else {
+            toolbarForgetPassBtn.classList.add('hidden');
+          }
+        }
+
+        function renderHtmlDocument(data) {
+          document.title = data.title ? `${data.title} | HTML Share` : `${targetId} | HTML Share`;
+          toolbarDocTitle.textContent = data.title || targetId;
+          viewerFrame.srcdoc = data.html || '';
+          updateForgetPassButton();
+          showSection(viewerFrameWrap);
+        }
+
+        // FAKE 4-digit PIN UI sync:
+        // 1..4 chars -> fill slots 0..len-1
+        // 5+ chars   -> keep all 4 slots filled without exposing real length or auto-submitting
+        function syncFakePinSlots() {
+          const len = passInput.value.length;
+          const isFocused = document.activeElement === passInput;
+          pinSlots.forEach((slot, idx) => {
+            const filled = len >= 5 ? true : idx < len;
+            const active = isFocused && (len >= 5 ? idx === 3 : idx === Math.min(len, 3));
+            slot.textContent = filled ? '•' : '';
+            slot.classList.toggle('filled', filled);
+            slot.classList.toggle('active', active);
+          });
+        }
+
+        function showUnlockError(msg) {
+          unlockErrorMsg.textContent = msg;
+          unlockErrorMsg.classList.remove('hidden');
+          pinWrapper.classList.remove('animate-shake');
+          void pinWrapper.offsetWidth;
+          pinWrapper.classList.add('animate-shake');
+        }
+
+        async function requestUnlock(passcode) {
+          return apiFetch(`/${encodeURIComponent(targetId)}/unlock`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ passcode })
+          });
+        }
+
+        async function initViewer() {
+          showSection(viewerLoading);
+          try {
+            const meta = await apiFetch(`/${encodeURIComponent(targetId)}`);
+            if (!meta.locked) {
+              renderHtmlDocument(meta);
+              return;
+            }
+
+            lockDocTitle.textContent = meta.title ? `${meta.title} (${targetId})` : targetId;
+            const savedPass = localStorage.getItem(passStorageKey);
+            if (savedPass) {
+              try {
+                const unlocked = await requestUnlock(savedPass);
+                renderHtmlDocument(unlocked);
+                return;
+              } catch {
+                localStorage.removeItem(passStorageKey);
+              }
+            }
+
+            passInput.value = '';
+            unlockErrorMsg.classList.add('hidden');
+            showSection(viewerLock);
+            syncFakePinSlots();
+            passInput.focus();
+          } catch (err) {
+            viewerErrorTitle.textContent = err.status === 404 ? '문서를 찾을 수 없습니다' : '문서를 불러오지 못했습니다';
+            viewerErrorDesc.textContent = err.status === 404
+              ? `요청한 문서("${targetId}")가 존재하지 않거나 삭제되었습니다.`
+              : (err.message || '서버와 통신 중 오류가 발생했습니다.');
+            showSection(viewerError);
+          }
+        }
+
+        passInput.addEventListener('input', () => {
+          unlockErrorMsg.classList.add('hidden');
+          syncFakePinSlots();
+        });
+        passInput.addEventListener('focus', syncFakePinSlots);
+        passInput.addEventListener('blur', syncFakePinSlots);
+        pinWrapper.addEventListener('click', () => passInput.focus());
+
+        unlockForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const passcode = passInput.value;
+          if (!passcode) {
+            showUnlockError('코드를 입력하세요');
+            passInput.focus();
+            return;
+          }
+
+          unlockSubmitBtn.disabled = true;
+          unlockSubmitBtn.textContent = '확인 중...';
+          unlockErrorMsg.classList.add('hidden');
+
+          try {
+            const unlocked = await requestUnlock(passcode);
+            if (rememberPass.checked) {
+              localStorage.setItem(passStorageKey, passcode);
+            } else {
+              localStorage.removeItem(passStorageKey);
+            }
+            renderHtmlDocument(unlocked);
+          } catch (err) {
+            showUnlockError(err.status === 403 ? '코드가 올바르지 않습니다' : (err.message || '열람 실패'));
+            passInput.select();
+            syncFakePinSlots();
+          } finally {
+            unlockSubmitBtn.disabled = false;
+            unlockSubmitBtn.textContent = '열기';
+          }
+        });
+
+        toolbarRefreshBtn.addEventListener('click', () => initViewer());
+        toolbarForgetPassBtn.addEventListener('click', () => {
+          localStorage.removeItem(passStorageKey);
+          updateForgetPassButton();
+          initViewer();
+        });
+        toolbarToggleBtn.addEventListener('click', () => {
+          const collapsed = toolbarDetails.classList.toggle('hidden');
+          toolbarToggleBtn.innerHTML = collapsed ? '&#9776;' : '&times;';
+        });
+
+        initViewer();
+        return;
+      }
+
+      // =====================================================
+      // MODE B: PUBLISH & MANAGEMENT STUDIO
+      // =====================================================
+      const studioRoot = document.getElementById('studioRoot');
+      studioRoot.classList.remove('hidden');
+
+      const editorTabs = Array.from(document.querySelectorAll('.editor-tab'));
+      const editorBody = document.getElementById('editorBody');
+      const codePane = document.getElementById('codePane');
+      const previewPane = document.getElementById('previewPane');
+      const htmlInput = document.getElementById('htmlInput');
+      const localPreviewFrame = document.getElementById('localPreviewFrame');
+      const codeSizeBadge = document.getElementById('codeSizeBadge');
+      const insertSampleBtn = document.getElementById('insertSampleBtn');
+      const clearCodeBtn = document.getElementById('clearCodeBtn');
+
+      const publishForm = document.getElementById('publishForm');
+      const adminKeyInput = document.getElementById('adminKeyInput');
+      const rememberAdminKey = document.getElementById('rememberAdminKey');
+      const slugInput = document.getElementById('slugInput');
+      const urlPreviewText = document.getElementById('urlPreviewText');
+      const titleInput = document.getElementById('titleInput');
+      const passcodeInput = document.getElementById('passcodeInput');
+      const passcodeHint = document.getElementById('passcodeHint');
+      const publishStatusMsg = document.getElementById('publishStatusMsg');
+      const publishBtn = document.getElementById('publishBtn');
+
+      const publishedResultBox = document.getElementById('publishedResultBox');
+      const publishedLockBadge = document.getElementById('publishedLockBadge');
+      const publishedUrlOutput = document.getElementById('publishedUrlOutput');
+      const copyPublishedUrlBtn = document.getElementById('copyPublishedUrlBtn');
+      const openPublishedUrlBtn = document.getElementById('openPublishedUrlBtn');
+
+      const loadListBtn = document.getElementById('loadListBtn');
+      const directDeleteIdInput = document.getElementById('directDeleteIdInput');
+      const directDeleteBtn = document.getElementById('directDeleteBtn');
+      const manageStatusMsg = document.getElementById('manageStatusMsg');
+      const pageListBody = document.getElementById('pageListBody');
+
+      let currentViewMode = 'code';
+      let previewTimer = null;
+
+      function setStatus(el, msg, type = 'error') {
+        if (!msg) {
+          el.classList.add('hidden');
+          el.textContent = '';
+          return;
+        }
+        el.textContent = msg;
+        el.className = 'text-xs rounded-lg px-3 py-2 border';
+        if (type === 'success') {
+          el.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+        } else if (type === 'info') {
+          el.classList.add('bg-sky-500/10', 'border-sky-500/30', 'text-sky-300');
+        } else {
+          el.classList.add('bg-rose-500/10', 'border-rose-500/30', 'text-rose-300');
+        }
+      }
+
+      function syncAdminKeyStorage() {
+        if (rememberAdminKey.checked && adminKeyInput.value) {
+          sessionStorage.setItem(ADMIN_SESSION_KEY, adminKeyInput.value);
+        } else if (!rememberAdminKey.checked) {
+          sessionStorage.removeItem(ADMIN_SESSION_KEY);
+        }
+      }
+
+      const savedAdminKey = sessionStorage.getItem(ADMIN_SESSION_KEY);
+      if (savedAdminKey) {
+        adminKeyInput.value = savedAdminKey;
+      }
+
+      adminKeyInput.addEventListener('input', syncAdminKeyStorage);
+      rememberAdminKey.addEventListener('change', syncAdminKeyStorage);
+
+      function updateUrlPreview() {
+        const slug = slugInput.value.trim();
+        const origin = window.location.origin === 'null' ? '' : window.location.origin;
+        urlPreviewText.textContent = `예상 URL: ${origin}/html?t=${slug || '<랜덤생성>'}`;
+      }
+      slugInput.addEventListener('input', updateUrlPreview);
+      updateUrlPreview();
+
+      function validatePasscodeHint() {
+        const len = passcodeInput.value.length;
+        if (len === 0) {
+          passcodeHint.textContent = '미입력 시 바로 열람 · 입력 시 최소 6자 이상 필수';
+          passcodeHint.className = 'mt-1 text-[11px] text-app-muted';
+          return true;
+        }
+        if (len < 6) {
+          passcodeHint.textContent = `최소 6자 이상 입력해야 합니다 (현재 ${len}자)`;
+          passcodeHint.className = 'mt-1 text-[11px] text-rose-400';
+          return false;
+        }
+        passcodeHint.textContent = `열람 암호 잠금 사용 (${len}자 설정됨)`;
+        passcodeHint.className = 'mt-1 text-[11px] text-emerald-400';
+        return true;
+      }
+      passcodeInput.addEventListener('input', validatePasscodeHint);
+
+      function syncCodeMetricsAndPreview() {
+        const val = htmlInput.value;
+        const bytes = new Blob([val]).size;
+        codeSizeBadge.textContent = formatBytes(bytes);
+
+        if (currentViewMode !== 'code') {
+          clearTimeout(previewTimer);
+          previewTimer = setTimeout(() => {
+            localPreviewFrame.srcdoc = val;
+          }, 180);
+        }
+      }
+      htmlInput.addEventListener('input', syncCodeMetricsAndPreview);
+
+      function setEditorViewMode(mode) {
+        currentViewMode = mode;
+        editorTabs.forEach((btn) => {
+          const active = btn.dataset.viewMode === mode;
+          btn.classList.toggle('bg-app-panel', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('text-app-muted', !active);
+        });
+
+        if (mode === 'code') {
+          editorBody.className = 'flex-1 grid grid-cols-1 min-h-[460px]';
+          codePane.classList.remove('hidden');
+          previewPane.classList.add('hidden');
+          previewPane.classList.remove('flex');
+        } else if (mode === 'preview') {
+          editorBody.className = 'flex-1 grid grid-cols-1 min-h-[460px]';
+          codePane.classList.add('hidden');
+          previewPane.classList.remove('hidden');
+          previewPane.classList.add('flex');
+          localPreviewFrame.srcdoc = htmlInput.value;
+        } else {
+          editorBody.className = 'flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-[460px]';
+          codePane.classList.remove('hidden');
+          previewPane.classList.remove('hidden');
+          previewPane.classList.add('flex');
+          localPreviewFrame.srcdoc = htmlInput.value;
+        }
+      }
+
+      editorTabs.forEach((btn) => {
+        btn.addEventListener('click', () => setEditorViewMode(btn.dataset.viewMode));
+      });
+
+      insertSampleBtn.addEventListener('click', () => {
+        htmlInput.value = `<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hello HTML Share</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      font-family: system-ui, sans-serif;
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #f8fafc;
+    }
+    .card {
+      padding: 2rem 2.5rem;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      text-align: center;
+    }
+    button {
+      margin-top: 1rem;
+      padding: 0.6rem 1.2rem;
+      border: 0;
+      border-radius: 8px;
+      background: #f43f5e;
+      color: #fff;
+      cursor: pointer;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>HTML Share Live Demo</h1>
+    <p id="msg">샌드박스 환경에서 안전하게 실행 중입니다.</p>
+    <button onclick="document.getElementById('msg').textContent = '인터랙션 정상 동작! (' + new Date().toLocaleTimeString() + ')'">클릭 테스트</button>
+  </div>
+</body>
+</html>`;
+        syncCodeMetricsAndPreview();
+      });
+
+      clearCodeBtn.addEventListener('click', () => {
+        htmlInput.value = '';
+        syncCodeMetricsAndPreview();
+      });
+
+      publishForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        setStatus(publishStatusMsg, '');
+
+        const adminKey = adminKeyInput.value.trim();
+        const html = htmlInput.value;
+        const id = slugInput.value.trim();
+        const title = titleInput.value.trim();
+        const passcode = passcodeInput.value;
+
+        if (!adminKey) {
+          setStatus(publishStatusMsg, '관리자 키(HISTORY_ADMIN_KEY)를 입력하세요.');
+          adminKeyInput.focus();
+          return;
+        }
+        if (!html.trim()) {
+          setStatus(publishStatusMsg, '발행할 HTML 코드를 입력하세요.');
+          htmlInput.focus();
+          return;
+        }
+        if (!validatePasscodeHint()) {
+          setStatus(publishStatusMsg, '열람 암호를 설정하려면 최소 6자 이상이어야 합니다.');
+          passcodeInput.focus();
+          return;
+        }
+
+        syncAdminKeyStorage();
+        publishBtn.disabled = true;
+        publishBtn.textContent = '발행 중...';
+
+        try {
+          const result = await apiFetch('', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-admin-key': adminKey
+            },
+            body: JSON.stringify({ html, id, title, passcode })
+          });
+
+          const shareUrl = buildShareUrl(result.id);
+          publishedUrlOutput.value = shareUrl;
+          openPublishedUrlBtn.href = buildViewerHref(result.id);
+          if (result.locked) {
+            publishedLockBadge.textContent = '암호 잠금';
+            publishedLockBadge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30';
+          } else {
+            publishedLockBadge.textContent = '공개 열람';
+            publishedLockBadge.className = 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          }
+          publishedResultBox.classList.remove('hidden');
+          setStatus(
+            publishStatusMsg,
+            result.overwritten ? `"${result.id}" 문서를 덮어써서 업데이트했습니다.` : `"${result.id}" 문서가 발행되었습니다.`,
+            'success'
+          );
+          await loadPublishedList(true);
+        } catch (err) {
+          setStatus(publishStatusMsg, err.message || '발행에 실패했습니다.');
+        } finally {
+          publishBtn.disabled = false;
+          publishBtn.textContent = '발행하기';
+        }
+      });
+
+      copyPublishedUrlBtn.addEventListener('click', async () => {
+        if (!publishedUrlOutput.value) return;
+        try {
+          await navigator.clipboard.writeText(publishedUrlOutput.value);
+          copyPublishedUrlBtn.textContent = '복사됨!';
+          setTimeout(() => {
+            copyPublishedUrlBtn.textContent = 'URL 복사';
+          }, 1400);
+        } catch {
+          publishedUrlOutput.select();
+        }
+      });
+
+      function renderPageList(items) {
+        pageListBody.innerHTML = '';
+        if (!items.length) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = '<td colspan="6" class="py-6 text-center text-app-muted">발행된 문서가 없습니다.</td>';
+          pageListBody.appendChild(tr);
+          return;
+        }
+
+        items.forEach((item) => {
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-app-panelAlt/60 transition-colors';
+
+          const tdId = document.createElement('td');
+          tdId.className = 'py-2.5 pr-3 font-mono text-white';
+          tdId.textContent = item.id;
+
+          const tdTitle = document.createElement('td');
+          tdTitle.className = 'py-2.5 pr-3 text-app-text max-w-[240px] truncate';
+          tdTitle.textContent = item.title || item.id;
+
+          const tdLock = document.createElement('td');
+          tdLock.className = 'py-2.5 pr-3';
+          const badge = document.createElement('span');
+          badge.className = item.locked
+            ? 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30'
+            : 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+          badge.textContent = item.locked ? '잠금' : '공개';
+          tdLock.appendChild(badge);
+
+          const tdSize = document.createElement('td');
+          tdSize.className = 'py-2.5 pr-3 font-mono text-app-muted';
+          tdSize.textContent = formatBytes(item.sizeBytes);
+
+          const tdDate = document.createElement('td');
+          tdDate.className = 'py-2.5 pr-3 font-mono text-app-muted';
+          tdDate.textContent = formatTime(item.updatedAt);
+
+          const tdActions = document.createElement('td');
+          tdActions.className = 'py-2.5 text-right whitespace-nowrap';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'px-2 py-1 rounded bg-app-panelAlt border border-app-border hover:border-app-borderHover text-[11px] text-app-text mr-1.5';
+          copyBtn.textContent = '복사';
+          copyBtn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(buildShareUrl(item.id));
+              copyBtn.textContent = '복사됨';
+              setTimeout(() => { copyBtn.textContent = '복사'; }, 1200);
+            } catch {
+              setStatus(manageStatusMsg, buildShareUrl(item.id), 'info');
+            }
+          });
+
+          const openLink = document.createElement('a');
+          openLink.href = buildViewerHref(item.id);
+          openLink.target = '_blank';
+          openLink.rel = 'noopener noreferrer';
+          openLink.className = 'inline-block px-2 py-1 rounded bg-app-panelAlt border border-app-border hover:border-app-borderHover text-[11px] text-sky-300 mr-1.5';
+          openLink.textContent = '열기';
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'px-2 py-1 rounded bg-rose-600/15 border border-rose-500/35 hover:bg-rose-600/30 text-[11px] text-rose-300';
+          delBtn.textContent = '삭제';
+          delBtn.addEventListener('click', () => deletePageById(item.id));
+
+          tdActions.append(copyBtn, openLink, delBtn);
+          tr.append(tdId, tdTitle, tdLock, tdSize, tdDate, tdActions);
+          pageListBody.appendChild(tr);
+        });
+      }
+
+      async function loadPublishedList(silentIfNoKey = false) {
+        const adminKey = adminKeyInput.value.trim();
+        if (!adminKey) {
+          if (!silentIfNoKey) {
+            setStatus(manageStatusMsg, '목록 조회를 위해 상단에 관리자 키를 입력하세요.');
+            adminKeyInput.focus();
+          }
+          return;
+        }
+        syncAdminKeyStorage();
+        if (!silentIfNoKey) setStatus(manageStatusMsg, '');
+
+        loadListBtn.disabled = true;
+        loadListBtn.textContent = '조회 중...';
+        try {
+          const data = await apiFetch('', {
+            headers: { 'x-admin-key': adminKey }
+          });
+          renderPageList(Array.isArray(data.items) ? data.items : []);
+        } catch (err) {
+          if (!silentIfNoKey) {
+            setStatus(manageStatusMsg, err.message || '목록 조회 실패');
+          }
+        } finally {
+          loadListBtn.disabled = false;
+          loadListBtn.textContent = '목록 불러오기';
+        }
+      }
+
+      async function deletePageById(id) {
+        const cleanId = (id || '').trim();
+        const adminKey = adminKeyInput.value.trim();
+        if (!adminKey) {
+          setStatus(manageStatusMsg, '삭제하려면 상단에 관리자 키를 입력하세요.');
+          adminKeyInput.focus();
+          return;
+        }
+        if (!cleanId) {
+          setStatus(manageStatusMsg, '삭제할 문서 ID를 입력하세요.');
+          return;
+        }
+        if (!window.confirm(`"${cleanId}" 문서를 영구 삭제할까요?`)) return;
+
+        syncAdminKeyStorage();
+        try {
+          await apiFetch(`/${encodeURIComponent(cleanId)}`, {
+            method: 'DELETE',
+            headers: { 'x-admin-key': adminKey }
+          });
+          localStorage.removeItem(PASS_STORAGE_PREFIX + cleanId);
+          setStatus(manageStatusMsg, `"${cleanId}" 문서를 삭제했습니다.`, 'success');
+          if (directDeleteIdInput.value.trim() === cleanId) {
+            directDeleteIdInput.value = '';
+          }
+          await loadPublishedList(true);
+        } catch (err) {
+          setStatus(manageStatusMsg, err.message || '삭제 실패');
+        }
+      }
+
+      loadListBtn.addEventListener('click', () => loadPublishedList(false));
+      directDeleteBtn.addEventListener('click', () => deletePageById(directDeleteIdInput.value));
+      directDeleteIdInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          deletePageById(directDeleteIdInput.value);
+        }
+      });
+
+      if (savedAdminKey) {
+        loadPublishedList(true);
+      }
+    })();
+  </script>
+</body>
+</html>

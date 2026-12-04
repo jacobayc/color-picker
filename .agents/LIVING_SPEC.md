@@ -10,12 +10,16 @@ flowchart TD
         PREVIEW["Markdown Preview (/preview/)<br/>2-Pane, Mermaid v11, 100 FIFO History"]
         JWT["JWT Inspector (/JWT/)<br/>Decode, Expiry, HMAC Verify, Base64/Epoch"]
         SHOWCASE3D["3D Rig Showcase (/3d/)<br/>Three.js Factory Live View & Rig Tester"]
+        HTMLSHARE["HTML Share (/html/)<br/>Publish, Passcode Lock & Sandbox Viewer"]
     end
 
-    subgraph Cloud ["Server History Sync (Netlify)"]
+    subgraph Cloud ["Server History & HTML Sync (Netlify)"]
         HISTFN["Netlify Functions v2 (/api/histories*)<br/>x-admin-key Write Guard & CDN Cache"]
         BLOBS["Netlify Blobs (rig-code-histories)<br/>_index + code/:id + thumb/:id"]
+        HTMLFN["Netlify Functions v2 (/api/html*)<br/>HISTORY_ADMIN_KEY + scrypt Passcode"]
+        HTMLBLOBS["Netlify Blobs (published-html-pages)<br/>_index + page/:id"]
         HISTFN --> BLOBS
+        HTMLFN --> HTMLBLOBS
     end
 
     subgraph Archived ["Archived / Disabled (URL Access Blocked)"]
@@ -28,7 +32,9 @@ flowchart TD
     ROOT -->|단축키 3 / Click| PREVIEW
     ROOT -->|단축키 4 / Click| JWT
     ROOT -->|단축키 5 / Click| SHOWCASE3D
+    ROOT -->|단축키 6 / Click| HTMLSHARE
     SHOWCASE3D -.->|"수동 저장·공유(?id=)"| HISTFN
+    HTMLSHARE -.->|"발행·삭제·잠금 해제(?t=)"| HTMLFN
 ```
 
 ---
@@ -44,7 +50,8 @@ flowchart TD
   4. `preview/index.html` ➔ Linear/Notion 스타일 실시간 마크다운 & Mermaid v11 뷰어
   5. `JWT/index.html` ➔ 100% 로컬 JWT 디코더, 만료 시각 계산, HMAC 서명 검증 및 Base64/Epoch 보조 변환기
   6. `3d/index.html` ➔ `CustomVehicleRig` 협업 규약 기반 Three.js 3D 모델 라이브 쇼케이스 & 동작 검증기
-  7. `_archive/` ➔ 비활성화된 기존 프로젝트(`trip`, `wg`)를 안전하게 격리 보관 (URL 직접 접근 시 리다이렉트 및 404 차단)
+  7. `html/index.html` ➔ Netlify Blobs 기반 HTML 코드 발행, 선택적 열람 암호 잠금 및 샌드박스 렌더링 뷰어 (`/html?t=`)
+  8. `_archive/` ➔ 비활성화된 기존 프로젝트(`trip`, `wg`)를 안전하게 격리 보관 (URL 직접 접근 시 리다이렉트 및 404 차단)
 
 ---
 
@@ -98,9 +105,30 @@ flowchart TD
   - 공유 링크(`🔗`, `/3d/?id=<id>`)로 키 없이 열람 가능(서버 이력 클릭 시 주소창 `?id=<id>` 자동 분기, 공유 URL 진입 시 에디터 자동 접힘·모바일 3D View 기본 전환·턴테이블 자동 회전), `HISTORY_ADMIN_KEY` 설정 시 쓰기/삭제 `x-admin-key` 인증 및 `file:///`·오프라인 환경 IndexedDB 폴백 지원
 - **시승 테스트 세트장 (`3d/drive.js`):** 코드 주석 스펙(크루즈/부스트 km/h, `ev`/`sport`/`car` 사운드) 파싱 연동, 시작 전 트랙(`아스팔트` / `오프로드` 램프·요철) 및 모바일 가상 패드(`A안` 통합 스틱 / `B안` 레이싱 패드) 사전 선택, PC(`방향키`·`Shift`·`Space`·`B`) 및 멀티터치 주행·바퀴 구름·조향·제동등 실시간 검증
 
+### ⑥ HTML Share (`html/index.html` + `netlify/functions/html.mjs`)
+
+- **발행·목록·삭제 보호:** 기존 `HISTORY_ADMIN_KEY`(`x-admin-key` 헤더, fail-closed) 검증 통과 시에만 HTML 발행(`POST /api/html`), 목록 조회(`GET /api/html`), 삭제(`DELETE /api/html/:id`) 허용
+- **URL 커스텀 & 선택적 열람 암호:** `t` 슬러그(예: `something.html`) 직접 지정 또는 랜덤 ID 자동 생성, 선택적 열람 암호(설정 시 최소 6자 이상, `scrypt` + 랜덤 salt 해싱, 실패 시 지연 응답)
+- **FAKE 4자리 PIN 잠금 UI & 브라우저 기억:** 겉보기 4자리 PIN 입력창 UI(실제 6자 이상 지원 및 Enter/열기 제출), `"이 브라우저에 암호 저장"` 체크 시 `localStorage`(`html_share_pass:<id>`) 저장 및 재방문 자동 열람
+- **격리 렌더링:** `<iframe sandbox="allow-scripts">` (`allow-same-origin` 미포함) + `srcdoc`으로 메인 도메인 스토리지/쿠키 접근 차단
+
 ---
 
 ## 4. Changelog
+
+### [2026-12-04] HTML Share (`/html/`) 발행·공유·암호 잠금·샌드박스 뷰어 구축
+
+- **요약:** HTML 코드를 입력해 공유 URL(`/html?t=...`)을 발행하고, `HISTORY_ADMIN_KEY` 기반 발행·삭제 권한 제어와 선택적 문서별 열람 암호(6자 이상, FAKE 4자리 PIN UI, `localStorage` 자동 열람), `<iframe sandbox="allow-scripts">` 격리 렌더링을 구현.
+- **주요 변경:**
+  - `netlify/functions/html.mjs` 신규 생성: `@netlify/blobs`(`published-html-pages`) 기반 `/api/html*` 엔드포인트, fail-closed `HISTORY_ADMIN_KEY` 검증, `scrypt` + `timingSafeEqual` 문서 암호 검증.
+  - `html/index.html` 신규 생성: `?t=` 유무에 따른 스튜디오/뷰어 자동 분기, FAKE 4자리 PIN UI + 로컬 암호 저장, 관리자 목록/삭제 기능.
+  - `index.html`: 6번 카드 `HTML Share` 추가 및 단축키 `6` 연동.
+
+```diff
++ netlify/functions/html.mjs (/api/html, /api/html/:id, /api/html/:id/unlock)
++ html/index.html (발행 스튜디오, 관리 목록/삭제, FAKE 4자리 잠금 UI, sandbox="allow-scripts" 뷰어)
+~ index.html: 6번 HTML Share 카드 및 단축키 [6] 추가
+```
 
 ### [2026-12-01] Markdown Preview 학습·복습 고도화 4종 통합 및 Gemini in Chrome 프롬프트 최적화
 
