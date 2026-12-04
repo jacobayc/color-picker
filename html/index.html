@@ -419,15 +419,15 @@
         <p id="manageStatusMsg" class="hidden text-xs rounded-lg px-3 py-2 border"></p>
 
         <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
+          <table class="w-full min-w-[760px] text-left border-collapse text-xs">
             <thead>
               <tr class="border-b border-app-border text-app-muted font-mono text-[11px]">
-                <th class="py-2 pr-3 font-medium">ID (t)</th>
-                <th class="py-2 pr-3 font-medium">제목</th>
-                <th class="py-2 pr-3 font-medium">보안</th>
-                <th class="py-2 pr-3 font-medium">용량</th>
-                <th class="py-2 pr-3 font-medium">수정일</th>
-                <th class="py-2 text-right font-medium">작업</th>
+                <th class="py-2 pr-4 font-medium whitespace-nowrap">ID (t)</th>
+                <th class="py-2 pr-4 font-medium whitespace-nowrap">제목</th>
+                <th class="py-2 pr-4 font-medium whitespace-nowrap">보안</th>
+                <th class="py-2 pr-4 font-medium whitespace-nowrap">용량</th>
+                <th class="py-2 pr-4 font-medium whitespace-nowrap">수정일</th>
+                <th class="py-2 text-right font-medium whitespace-nowrap">작업</th>
               </tr>
             </thead>
             <tbody id="pageListBody" class="divide-y divide-app-border/60">
@@ -1104,28 +1104,30 @@
           tr.className = 'hover:bg-app-panelAlt/60 transition-colors';
 
           const tdId = document.createElement('td');
-          tdId.className = 'py-2.5 pr-3 font-mono text-white';
+          tdId.className = 'py-2.5 pr-4 font-mono text-white whitespace-nowrap max-w-[160px] truncate';
           tdId.textContent = item.id;
+          tdId.title = item.id;
 
           const tdTitle = document.createElement('td');
-          tdTitle.className = 'py-2.5 pr-3 text-app-text max-w-[240px] truncate';
+          tdTitle.className = 'py-2.5 pr-4 text-app-text whitespace-nowrap max-w-[220px] truncate';
           tdTitle.textContent = item.title || item.id;
+          tdTitle.title = item.title || item.id;
 
           const tdLock = document.createElement('td');
-          tdLock.className = 'py-2.5 pr-3';
+          tdLock.className = 'py-2.5 pr-4 whitespace-nowrap';
           const badge = document.createElement('span');
           badge.className = item.locked
-            ? 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30'
-            : 'text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
+            ? 'inline-block whitespace-nowrap text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/30'
+            : 'inline-block whitespace-nowrap text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
           badge.textContent = item.locked ? '잠금' : '공개';
           tdLock.appendChild(badge);
 
           const tdSize = document.createElement('td');
-          tdSize.className = 'py-2.5 pr-3 font-mono text-app-muted';
+          tdSize.className = 'py-2.5 pr-4 font-mono text-app-muted whitespace-nowrap';
           tdSize.textContent = formatBytes(item.sizeBytes);
 
           const tdDate = document.createElement('td');
-          tdDate.className = 'py-2.5 pr-3 font-mono text-app-muted';
+          tdDate.className = 'py-2.5 pr-4 font-mono text-app-muted whitespace-nowrap';
           tdDate.textContent = formatTime(item.updatedAt);
 
           const tdActions = document.createElement('td');
