@@ -266,19 +266,63 @@
         <!-- Left: HTML Code Editor & Live Sandbox Preview -->
         <section class="lg:col-span-8 rounded-xl bg-app-panel border border-app-border flex flex-col overflow-hidden min-h-[520px]">
           <div class="px-4 py-2.5 border-b border-app-border bg-app-panelAlt flex flex-wrap items-center justify-between gap-2">
-            <div class="flex items-center gap-1 bg-app-main p-0.5 rounded-lg border border-app-border">
-              <button data-view-mode="code" type="button" class="editor-tab px-2.5 py-1 rounded-md text-xs font-medium bg-app-panel text-white">코드</button>
-              <button data-view-mode="split" type="button" class="editor-tab px-2.5 py-1 rounded-md text-xs font-medium text-app-muted hover:text-white">분할</button>
-              <button data-view-mode="preview" type="button" class="editor-tab px-2.5 py-1 rounded-md text-xs font-medium text-app-muted hover:text-white">로컬 미리보기</button>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1 bg-app-main p-0.5 rounded-lg border border-app-border">
+                <button data-view-mode="md" type="button" class="editor-tab px-2.5 py-1 rounded-md text-xs font-medium text-app-muted hover:text-white">MD</button>
+                <button data-view-mode="code" type="button" class="editor-tab px-2.5 py-1 rounded-md text-xs font-medium bg-app-panel text-white">코드</button>
+                <button data-view-mode="split" type="button" class="editor-tab px-2.5 py-1 rounded-md text-xs font-medium text-app-muted hover:text-white">분할</button>
+                <button data-view-mode="preview" type="button" class="editor-tab px-2.5 py-1 rounded-md text-xs font-medium text-app-muted hover:text-white">미리보기</button>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <select
+                  id="designPresetSelect"
+                  aria-label="디자인 테마 선택"
+                  class="px-2 py-1 rounded-md text-xs bg-app-main border border-app-border focus:border-rose-500 focus:outline-none text-app-text"
+                >
+                  <option value="korea-modern">디자인: Korea Modern</option>
+                  <option value="pakka-yellow">디자인: PAKKA Yellow</option>
+                  <option value="dark-lime">디자인: Dark Lime</option>
+                  <option value="soft-rose">디자인: Soft Rose</option>
+                </select>
+                <button
+                  id="copyDesignPromptBtn"
+                  type="button"
+                  title="선택한 디자인 스펙과 MD 원문을 합쳐 프롬프트 복사"
+                  class="px-2.5 py-1 rounded-md text-xs bg-rose-600/20 border border-rose-500/40 hover:bg-rose-600/35 text-rose-200 font-medium transition-colors"
+                >
+                  프롬프트 복사
+                </button>
+                <a
+                  href="https://gemini.google.com/app"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="새 탭에서 Gemini 열기"
+                  class="px-2 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-sky-400/50 text-sky-300 transition-colors"
+                >
+                  Gemini &#8599;
+                </a>
+              </div>
             </div>
             <div class="flex items-center gap-2">
               <span id="codeSizeBadge" class="text-[11px] font-mono text-app-muted">0 B</span>
               <button id="insertSampleBtn" type="button" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-app-borderHover text-app-text transition-colors">샘플 HTML</button>
-              <button id="clearCodeBtn" type="button" title="HTML, 미리보기, 발행 설정 전체 초기화" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-rose-500/40 text-app-muted hover:text-rose-300 transition-colors">전체 초기화</button>
+              <button id="clearCodeBtn" type="button" title="MD, HTML, 미리보기, 발행 설정 전체 초기화" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-rose-500/40 text-app-muted hover:text-rose-300 transition-colors">전체 초기화</button>
             </div>
           </div>
 
           <div id="editorBody" class="flex-1 grid grid-cols-1 min-h-[460px]">
+            <div id="mdPane" class="hidden flex-col h-full bg-app-panelAlt">
+              <div class="px-4 py-2 border-b border-app-border/70 flex items-center justify-between gap-2 text-[11px] text-app-muted bg-app-main/50">
+                <span>MD 원문을 붙여넣고 상단에서 디자인 선택 &rarr; <strong class="text-rose-300">[프롬프트 복사]</strong> &rarr; Gemini에 붙여넣어 HTML을 받아오세요.</span>
+                <span id="mdSizeBadge" class="font-mono shrink-0">0자</span>
+              </div>
+              <textarea
+                id="mdInput"
+                spellcheck="false"
+                placeholder="여기에 회의록, 리포트, 기획서 등 마크다운(MD) 원문을 붙여넣으세요..."
+                class="flex-1 w-full h-full min-h-[420px] p-4 bg-app-panelAlt text-xs sm:text-[13px] leading-relaxed font-mono text-slate-200 placeholder-app-muted/60 focus:outline-none resize-none"
+              ></textarea>
+            </div>
             <div id="codePane" class="flex flex-col h-full">
               <textarea
                 id="htmlInput"
@@ -798,6 +842,11 @@
 
       const editorTabs = Array.from(document.querySelectorAll('.editor-tab'));
       const editorBody = document.getElementById('editorBody');
+      const mdPane = document.getElementById('mdPane');
+      const mdInput = document.getElementById('mdInput');
+      const mdSizeBadge = document.getElementById('mdSizeBadge');
+      const designPresetSelect = document.getElementById('designPresetSelect');
+      const copyDesignPromptBtn = document.getElementById('copyDesignPromptBtn');
       const codePane = document.getElementById('codePane');
       const previewPane = document.getElementById('previewPane');
       const htmlInput = document.getElementById('htmlInput');
@@ -892,12 +941,105 @@
       }
       passcodeInput.addEventListener('input', validatePasscodeHint);
 
+      const DESIGN_PRESETS = {
+        'korea-modern': {
+          name: 'Korea Modern Brand Identity (Electric Blue & Weaving Grid)',
+          spec: `- 스타일: 한국적 조형(한글 정사각 블록·직조/격자 패턴) + 일렉트릭 블루·네온 마젠타·에메랄드 하이패션 컬러 블로킹, 깊은 블랙과 선명한 원색 블록을 교차하는 전시/포스터형 에디토리얼
+- 컬러 토큰: --blue #0047FF(메인 시그니처), --magenta #FF55E8(포인트), --emerald #14D678(포인트), --periwinkle #9EAEE8(보조), --cyan #5DE0EE(하이라이트), --black #07080A(메인 다크 캔버스), --navy-deep #0E121B(딥 네이비 서피스), --surface-light #F5F6FA(쿨 오프화이트), --white #FFFFFF, --muted #8E95A5
+- 타이포그래피: 한글 Pretendard(800~900 볼드), 영문 Space Grotesk/Inter(대문자, letter-spacing 0.16~0.22em), Poster Title clamp(2.4rem,5.5vw,4.2rem)
+- 섹션 리듬(최대 너비 1040px, 컬러 블록·포스터는 풀블리드): 1) 풀블리드 히어로+정사각 한글 블록 마크 → 2) 피치블랙 선언문+여백 없는(Zero-Gap) 3열 타일 → 3) 딥 네이비 브리핑→쿨 오프화이트 매트릭스 → 4) 풀블리드 좌측 60% 일렉트릭 블루+우측 40% 5단 컬러 스트립+하단 4열 정사각 스와치 타일 → 5) 2×2 에디토리얼 포스터 그리드(Zero-Gap) → 6) 직조/픽셀 패턴 모서리 와이드 가로 배너 스택 → 7) 미니멀 피치블랙 푸터
+- 핵심 장식 & 가드레일: CSS repeating-conic-gradient 직조/격자 패턴 활용, 둥근 파스텔 카드·소프트 드롭섀도우 금지, 날카로운 직각(border-radius 0~4px)과 일렉트릭 블루+딥 블랙 주축 유지, 반응형(820px/520px)`
+        },
+        'pakka-yellow': {
+          name: 'Neo-Brutalist Yellow Editorial (PAKKA Style)',
+          spec: `- 스타일: 하이 콘트라스트 컬러 블로킹 + 네오브루탈리즘 에디토리얼 케이스 스터디 랜딩
+- 컬러 토큰: --yellow #F5C518(메인 액센트 섹션), --yellow-soft #FFF1B8, --dark #16161D(다크 섹션·보더·하드 쉐도우), --dark-card #22232D, --white #FFFFFF, --bg-soft #FAF9F6, --text #1B1C22, --muted #5A5D6A, 파스텔 4종(--pastel-yellow #FFF0B3, --pastel-purple #ECE7FF, --pastel-mint #DCF5E7, --pastel-peach #FFE8DF)
+- 타이포그래피: 한글 Pretendard(line-height 1.65), 숫자/영문 Oswald(600~700), Hero H1 clamp(2.4rem,5.2vw,3.6rem) font-weight 900
+- 섹션 리듬(최대 너비 960px, Yellow / White / Dark 교차): 1) Hero(Yellow, 타이틀+3열 미니카드+4열 메타바) → 2) Overview(White, 2열+솔리드 카드) → 3) Key Metrics(Dark, 4열 옐로우 숫자 스탯+콜아웃) → 4) Breakdown(White, 2×2 파스텔 카드+비교표) → 5) Fact-Check/Quote(Yellow) → 6) Deep Dive(White, 3열 01~03 넘버링 카드) → 7) VS Comparison(Dark) → 8) Action Plan(Yellow, 4열 화이트 솔리드 카드) → 9) Footer(Dark)
+- 핵심 컴포넌트 & 가드레일: 솔리드 보더 카드(border: 2px solid #16161D; border-radius: 14px; box-shadow: 0 4px 0 #16161D), 그라데이션·블러 그림자·글래스모피즘 금지, Yellow/White/Dark 교차 리듬 유지, 반응형(820px/520px)`
+        },
+        'dark-lime': {
+          name: 'Dark Lime Obsidian Card Showcase',
+          spec: `- 스타일: 딥 옵시디언 다크 캔버스 + 네온 라임 포인트 + 고대비 실물 카드(ID/티켓/패스/배지) 대칭 갤러리
+- 컬러 토큰: --bg #0B0C0E(단일 딥 옵시디언 배경), --bg-elevated #14161A(다크 컨테이너), --lime #D4F637(시그니처 네온 라임), --lime-glow rgba(212,246,55,0.12), --surface-light #F8F9FA(고대비 밝은 카드), --text #F3F4F6, --muted #8A8F98, --border-dark rgba(255,255,255,0.08), --watermark rgba(255,255,255,0.04)
+- 타이포그래피: 디스플레이 Oswald/Anton(700, 대문자, line-height 0.96), 본문 Pretendard, 코드/메타 JetBrains Mono, Hero H1 clamp(2.8rem,6vw,4.4rem)(1행 라임, 2행 화이트)
+- 섹션 리듬(최대 너비 1040px, 단일 다크 캔버스): 1) Hero(좌측 라임 필 뱃지+2줄 콘덴스드 타이틀 / 우측 살짝 기울어진 대표 카드 콜라주) → 2) Design Goals → 3) 2열 가로형 밝은 카드 쇼케이스 → 4) 3열 다크 폴더/배지 그리드 → 5) 3열 세로형 ID 카드 → 6) 1열 중앙 포커스 카드 → 7) 대형 워터마크 푸터
+- 핵심 컴포넌트 & 가드레일: 네온 라임 필 뱃지(border-radius 999px, #D4F637 배경/#0B0C0E 글자), 화이트 섹션 블로킹 금지(딥 다크 단일 배경 유지), 네온 라임은 뱃지·히어로 1행·핵심 수치에만 절제 사용, 반응형(860px/560px)`
+        },
+        'soft-rose': {
+          name: 'Soft Rose Editorial & Mobile Showcase',
+          spec: `- 스타일: 소프트 블러시 핑크 캔버스 + 클린 화이트 카드 + 코랄 로즈 포인트의 밝고 에어리(Airy)한 프로덕트 케이스 스터디
+- 컬러 토큰: --rose #E84A5F(메인 액센트), --rose-dark #C9364B, --blush #FCE8EC(메인 소프트 로즈 패널), --blush-deep #F6D2D9(배너 그라데이션 보조), --tint #FFF6F7(서브 카드/태그), --white #FFFFFF(메인 카드 서피스), --ink #1A1A1F, --muted #6B6870, --border rgba(232,74,95,0.14)
+- 타이포그래피: 한글 Pretendard(line-height 1.65), 영문 Plus Jakarta Sans/Inter(700~800), Hero H1 clamp(2.1rem,4.6vw,3.2rem) font-weight 800(핵심 단어 1~2개만 --rose)
+- 섹션 리듬(최대 너비 960px, 둥근 20~24px 블러시 패널 + 화이트 여백 교차): 1) Hero Banner(블러시 그라데이션+핵심 프리뷰 카드) → 2) Overview & Context(3열 목표 카드+2열 인사이트) → 3) Process & IA(3열 전략→4열 원형 코랄 넘버 스텝 플로우) → 4) Visual Identity/요약 스와치 → 5) Showcase 3×2 라운드 화이트 카드 그리드 → 6) Conclusion(3열 성과 카드+클린 화이트 푸터)
+- 핵심 컴포넌트 & 가드레일: 소프트 플로팅 카드(rgba(255,255,255,0.92), border-radius 16px, box-shadow 0 10px 30px -12px rgba(232,74,95,0.18)), 검은색 두꺼운 보더·하드 쉐도우·어두운 다크 섹션 금지, 코랄 로즈는 10~15% 이내 포인트로만 절제, 반응형(820px/520px)`
+        }
+      };
+
+      function buildDesignPrompt(presetKey, mdText) {
+        const preset = DESIGN_PRESETS[presetKey] || DESIGN_PRESETS['korea-modern'];
+        const trimmedMd = (mdText || '').trim();
+        const contentBlock = trimmedMd
+          ? `[원문 MD]\n${trimmedMd}`
+          : `[원문 MD]\n(여기에 원문 내용을 붙여넣어 주세요)`;
+        return [
+          `아래 디자인 스펙과 원문 MD를 바탕으로 완성된 단일 HTML/CSS 파일 코드를 작성해줘.`,
+          ``,
+          `[필수 출력 규칙]`,
+          `- 외부 JS 프레임워크 없이 순수 단일 HTML/CSS 파일로 완결할 것 (웹폰트 CDN 링크는 허용).`,
+          `- 원문 MD의 모든 정보, 표, 항목, 미결/액션 아이템을 누락 없이 반영할 것.`,
+          `- 인사말이나 부가 설명 없이 완성된 HTML 코드블록만 출력할 것.`,
+          ``,
+          `[디자인 스펙: ${preset.name}]`,
+          preset.spec,
+          ``,
+          contentBlock
+        ].join('\n');
+      }
+
+      function stripHtmlCodeFence(raw) {
+        const trimmed = raw.trim();
+        const match = trimmed.match(/^```(?:html|htm)?\s*\r?\n([\s\S]*?)\r?\n```$/i);
+        return match ? match[1].trim() : null;
+      }
+
+      mdInput.addEventListener('input', () => {
+        mdSizeBadge.textContent = `${mdInput.value.length.toLocaleString()}자`;
+      });
+
+      copyDesignPromptBtn.addEventListener('click', async () => {
+        const promptText = buildDesignPrompt(designPresetSelect.value, mdInput.value);
+        try {
+          await navigator.clipboard.writeText(promptText);
+          copyDesignPromptBtn.textContent = mdInput.value.trim() ? 'MD+디자인 복사됨!' : '디자인 프롬프트 복사됨!';
+          setTimeout(() => {
+            copyDesignPromptBtn.textContent = '프롬프트 복사';
+          }, 1600);
+        } catch {
+          setStatus(publishStatusMsg, '클립보드 복사에 실패했습니다. 브라우저 권한을 확인하세요.', 'error');
+        }
+      });
+
+      htmlInput.addEventListener('paste', (e) => {
+        const pasted = e.clipboardData?.getData('text');
+        if (!pasted) return;
+        const stripped = stripHtmlCodeFence(pasted);
+        if (stripped !== null) {
+          e.preventDefault();
+          const start = htmlInput.selectionStart;
+          const end = htmlInput.selectionEnd;
+          htmlInput.value = htmlInput.value.slice(0, start) + stripped + htmlInput.value.slice(end);
+          htmlInput.selectionStart = htmlInput.selectionEnd = start + stripped.length;
+          syncCodeMetricsAndPreview();
+        }
+      });
+
       function syncCodeMetricsAndPreview() {
         const val = htmlInput.value;
         const bytes = new Blob([val]).size;
         codeSizeBadge.textContent = formatBytes(bytes);
 
-        if (currentViewMode !== 'code') {
+        if (currentViewMode === 'preview' || currentViewMode === 'split') {
           clearTimeout(previewTimer);
           previewTimer = setTimeout(() => {
             localPreviewFrame.srcdoc = val;
@@ -915,19 +1057,32 @@
           btn.classList.toggle('text-app-muted', !active);
         });
 
-        if (mode === 'code') {
+        if (mode === 'md') {
           editorBody.className = 'flex-1 grid grid-cols-1 min-h-[460px]';
+          mdPane.classList.remove('hidden');
+          mdPane.classList.add('flex');
+          codePane.classList.add('hidden');
+          previewPane.classList.add('hidden');
+          previewPane.classList.remove('flex');
+        } else if (mode === 'code') {
+          editorBody.className = 'flex-1 grid grid-cols-1 min-h-[460px]';
+          mdPane.classList.add('hidden');
+          mdPane.classList.remove('flex');
           codePane.classList.remove('hidden');
           previewPane.classList.add('hidden');
           previewPane.classList.remove('flex');
         } else if (mode === 'preview') {
           editorBody.className = 'flex-1 grid grid-cols-1 min-h-[460px]';
+          mdPane.classList.add('hidden');
+          mdPane.classList.remove('flex');
           codePane.classList.add('hidden');
           previewPane.classList.remove('hidden');
           previewPane.classList.add('flex');
           localPreviewFrame.srcdoc = htmlInput.value;
         } else {
           editorBody.className = 'flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-[460px]';
+          mdPane.classList.add('hidden');
+          mdPane.classList.remove('flex');
           codePane.classList.remove('hidden');
           previewPane.classList.remove('hidden');
           previewPane.classList.add('flex');
@@ -990,6 +1145,8 @@
         clearTimeout(previewTimer);
         previewTimer = null;
 
+        mdInput.value = '';
+        mdSizeBadge.textContent = '0자';
         htmlInput.value = '';
         codeSizeBadge.textContent = '0 B';
         localPreviewFrame.srcdoc = '';
