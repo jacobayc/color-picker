@@ -225,7 +225,7 @@
         id="studioGateInput"
         type="password"
         autocomplete="off"
-        placeholder="HISTORY_ADMIN_KEY 입력"
+        placeholder="관리자 암호를 입력하세요"
         class="w-full px-3.5 py-2.5 rounded-xl bg-app-panelAlt border border-app-border focus:border-rose-500 focus:outline-none text-xs font-mono text-white mb-3"
       />
       <p id="studioGateError" class="hidden text-center text-xs text-rose-400 mb-3"></p>
@@ -313,7 +313,7 @@
                 id="adminKeyInput"
                 type="password"
                 autocomplete="off"
-                placeholder="HISTORY_ADMIN_KEY 입력"
+                placeholder="관리자 암호를 입력하세요"
                 class="w-full px-3 py-2 rounded-lg bg-app-panelAlt border border-app-border focus:border-rose-500 focus:outline-none text-xs font-mono text-white"
               />
               <label class="mt-1.5 flex items-center gap-1.5 text-[11px] text-app-muted cursor-pointer select-none">
@@ -1023,7 +1023,7 @@
         const passcode = passcodeInput.value;
 
         if (!adminKey) {
-          setStatus(publishStatusMsg, '관리자 키(HISTORY_ADMIN_KEY)를 입력하세요.');
+          setStatus(publishStatusMsg, '관리자 암호를 입력하세요.');
           adminKeyInput.focus();
           return;
         }
