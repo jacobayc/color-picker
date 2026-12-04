@@ -258,8 +258,9 @@
         color: #e5c07b !important;
       }
 
-      /* Mermaid 다이어그램 */
-      .mermaid {
+      /* Mermaid 및 인라인 SVG 다이어그램 */
+      .mermaid,
+      .inline-svg-diagram {
         position: relative;
         overflow-x: auto;
         padding: 12px 0;
@@ -271,10 +272,12 @@
         transition: background-color 0.2s;
         cursor: pointer;
       }
-      .mermaid:hover {
+      .mermaid:hover,
+      .inline-svg-diagram:hover {
         background-color: rgba(255, 255, 255, 0.02) !important;
       }
-      .mermaid svg {
+      .mermaid svg,
+      .inline-svg-diagram svg {
         display: block;
         max-width: 100%;
         height: auto;
@@ -285,7 +288,8 @@
         max-width: none !important;
         max-height: none !important;
       }
-      .mermaid .mermaid-zoom-hint {
+      .mermaid .mermaid-zoom-hint,
+      .inline-svg-diagram .mermaid-zoom-hint {
         position: absolute;
         top: 6px;
         right: 6px;
@@ -303,7 +307,8 @@
         transition: opacity 0.2s, color 0.2s;
         pointer-events: none;
       }
-      .mermaid:hover .mermaid-zoom-hint {
+      .mermaid:hover .mermaid-zoom-hint,
+      .inline-svg-diagram:hover .mermaid-zoom-hint {
         opacity: 1;
         color: #60a5fa;
       }
@@ -2102,6 +2107,7 @@ flowchart TD
         clonedSvg.style.height = `${svgH}px`;
         clonedSvg.style.maxWidth = "none";
         clonedSvg.style.maxHeight = "none";
+        clonedSvg.style.margin = "0";
         clonedSvg.style.overflow = "visible";
         clonedSvg.classList.remove("mermaid-error");
         mermaidViewerStage.appendChild(clonedSvg);
@@ -3098,6 +3104,35 @@ flowchart TD
         }
       }
 
+      // 인라인 <svg> 다이어그램에도 기존 Mermaid 확대 뷰어(줌/팬) 연동
+      function bindInlineSvgZoom(container) {
+        if (!container) return;
+        const svgs = Array.from(container.querySelectorAll("svg")).filter(
+          (svg) => !svg.closest(".mermaid, .inline-svg-diagram, .mermaid-zoom-hint, button, pre"),
+        );
+        svgs.forEach((svgEl) => {
+          const wrapper = document.createElement("div");
+          wrapper.className = "inline-svg-diagram";
+          svgEl.parentNode.insertBefore(wrapper, svgEl);
+          wrapper.appendChild(svgEl);
+
+          const hint = document.createElement("div");
+          hint.className = "mermaid-zoom-hint";
+          hint.innerHTML = `
+            <svg class="w-3 h-3 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v6m3-3H7"></path>
+            </svg>
+            <span>확대 뷰어</span>
+          `;
+          wrapper.appendChild(hint);
+
+          wrapper.onclick = (e) => {
+            if (e.target.closest("a") || e.target.closest("button")) return;
+            openMermaidViewer(svgEl);
+          };
+        });
+      }
+
       function renderMarkdown() {
         if (ttsState.isSpeaking) {
           stopTts();
@@ -3133,6 +3168,7 @@ flowchart TD
 
         previewRender.innerHTML = cleanHtml;
         injectCodeCopyButtons();
+        bindInlineSvgZoom(previewRender);
         renderMermaidDiagrams();
 
         // 테이블 요소들을 반응형 가로 스크롤 래퍼로 래핑하여 모바일/좁은 화면에서 잘림 방지
@@ -4394,14 +4430,14 @@ flowchart TD
           clone.classList.remove("outline-collapsible", "outline-expanded", "outline-open", "tts-active-node");
           // 복제된 비활성 Copy 버튼 제거 후 카드 뷰 전용으로 재주입
           clone.querySelectorAll(".btn-copy-code").forEach((btn) => btn.remove());
-          // Mermaid SVG 클릭 시 기존 전체화면 인스펙터 연동
-          clone.querySelectorAll(".mermaid").forEach((m) => {
+          // Mermaid 및 인라인 SVG 클릭 시 기존 전체화면 인스펙터 연동
+          clone.querySelectorAll(".mermaid, .inline-svg-diagram").forEach((m) => {
             m.addEventListener("click", () => {
               const svg = m.querySelector("svg");
               if (svg) openMermaidViewer(svg);
             });
           });
-          if (clone.classList.contains("mermaid")) {
+          if (clone.classList.contains("mermaid") || clone.classList.contains("inline-svg-diagram")) {
             clone.addEventListener("click", () => {
               const svg = clone.querySelector("svg");
               if (svg) openMermaidViewer(svg);
