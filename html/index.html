@@ -213,7 +213,7 @@
             <div class="flex items-center gap-2">
               <span id="codeSizeBadge" class="text-[11px] font-mono text-app-muted">0 B</span>
               <button id="insertSampleBtn" type="button" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-app-borderHover text-app-text transition-colors">샘플 HTML</button>
-              <button id="clearCodeBtn" type="button" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-rose-500/40 text-app-muted hover:text-rose-300 transition-colors">비우기</button>
+              <button id="clearCodeBtn" type="button" title="HTML, 미리보기, 발행 설정 전체 초기화" class="px-2.5 py-1 rounded-md text-xs bg-app-main border border-app-border hover:border-rose-500/40 text-app-muted hover:text-rose-300 transition-colors">전체 초기화</button>
             </div>
           </div>
 
@@ -327,6 +327,7 @@
               <button id="copyPublishedUrlBtn" type="button" class="py-1.5 rounded bg-app-panel border border-app-border hover:border-app-borderHover text-xs text-white transition-colors">URL 복사</button>
               <a id="openPublishedUrlBtn" href="#" target="_blank" rel="noopener noreferrer" class="py-1.5 rounded bg-emerald-600/20 border border-emerald-500/40 hover:bg-emerald-600/30 text-xs text-emerald-300 text-center transition-colors">새 탭 열기</a>
             </div>
+            <button id="newDocResetBtn" type="button" class="w-full py-1.5 rounded bg-app-main border border-app-border hover:border-rose-500/40 text-xs text-app-text hover:text-rose-300 transition-colors">새 문서 작성 (전체 초기화)</button>
           </div>
         </aside>
       </div>
@@ -641,6 +642,7 @@
       const publishedUrlOutput = document.getElementById('publishedUrlOutput');
       const copyPublishedUrlBtn = document.getElementById('copyPublishedUrlBtn');
       const openPublishedUrlBtn = document.getElementById('openPublishedUrlBtn');
+      const newDocResetBtn = document.getElementById('newDocResetBtn');
 
       const loadListBtn = document.getElementById('loadListBtn');
       const directDeleteIdInput = document.getElementById('directDeleteIdInput');
@@ -804,10 +806,31 @@
         syncCodeMetricsAndPreview();
       });
 
-      clearCodeBtn.addEventListener('click', () => {
+      function resetStudio() {
+        clearTimeout(previewTimer);
+        previewTimer = null;
+
         htmlInput.value = '';
-        syncCodeMetricsAndPreview();
-      });
+        codeSizeBadge.textContent = '0 B';
+        localPreviewFrame.srcdoc = '';
+
+        slugInput.value = '';
+        titleInput.value = '';
+        passcodeInput.value = '';
+        updateUrlPreview();
+        validatePasscodeHint();
+
+        setStatus(publishStatusMsg, '');
+        publishedUrlOutput.value = '';
+        openPublishedUrlBtn.href = '#';
+        publishedResultBox.classList.add('hidden');
+
+        setEditorViewMode('code');
+        htmlInput.focus();
+      }
+
+      clearCodeBtn.addEventListener('click', resetStudio);
+      newDocResetBtn.addEventListener('click', resetStudio);
 
       publishForm.addEventListener('submit', async (e) => {
         e.preventDefault();
