@@ -98,11 +98,7 @@
           </svg>
         </div>
         <h1 id="viewerErrorTitle" class="text-lg font-semibold text-white mb-2">문서를 찾을 수 없습니다</h1>
-        <p id="viewerErrorDesc" class="text-xs text-app-muted leading-relaxed mb-6">요청한 URL이 존재하지 않거나 삭제되었습니다.</p>
-        <div class="flex items-center justify-center gap-2.5">
-          <a href="./" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium transition-colors">HTML 발행기 열기</a>
-          <a href="../" class="px-4 py-2 rounded-lg bg-app-panelAlt border border-app-border hover:border-app-borderHover text-app-text text-xs font-medium transition-colors">홈으로</a>
-        </div>
+        <p id="viewerErrorDesc" class="text-xs text-app-muted leading-relaxed">요청한 URL이 존재하지 않거나 삭제되었습니다.</p>
       </div>
     </div>
 
@@ -162,18 +158,82 @@
         class="w-full h-full border-0 bg-white block"
       ></iframe>
 
-      <!-- Floating Mini Toolbar -->
-      <div id="floatingToolbar" class="fixed top-3 right-3 z-30 flex items-center gap-1.5 rounded-xl bg-app-panel/90 backdrop-blur-md border border-app-border/90 px-2.5 py-1.5 shadow-xl text-[11px] text-app-text">
-        <div id="toolbarDetails" class="flex items-center gap-1.5">
-          <span id="toolbarDocTitle" class="max-w-[140px] truncate font-mono text-white/90 px-1"></span>
-          <span class="text-app-border">|</span>
-          <button id="toolbarRefreshBtn" type="button" class="px-1.5 py-0.5 rounded hover:bg-white/10 text-app-text transition-colors" title="새로고침">새로고침</button>
-          <button id="toolbarForgetPassBtn" type="button" class="hidden px-1.5 py-0.5 rounded hover:bg-rose-500/20 text-rose-300 transition-colors" title="저장된 암호 지우기">암호 지우기</button>
-          <a href="./" class="px-1.5 py-0.5 rounded hover:bg-white/10 text-app-muted hover:text-white transition-colors">발행기</a>
+      <!-- Minimal Lock Button (shown only for password-protected docs) -->
+      <button
+        id="viewerLockBtn"
+        type="button"
+        aria-label="문서 잠그기"
+        title="저장된 암호 삭제 및 문서 잠그기"
+        class="hidden fixed top-3 right-3 z-30 w-9 h-9 rounded-full bg-app-panel/85 hover:bg-app-panel backdrop-blur-md border border-app-border/90 text-app-text hover:text-white shadow-lg flex items-center justify-center transition-colors"
+      >
+        <!-- Unlocked icon (PW saved / open state) -->
+        <svg id="lockIconOpen" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path>
+        </svg>
+        <!-- Locked icon (filled / locking state) -->
+        <svg id="lockIconClosed" class="hidden w-4 h-4 text-rose-400" fill="currentColor" viewBox="0 0 24 24">
+          <path fill-rule="evenodd" d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm3 8V7a3 3 0 10-6 0v3h6z" clip-rule="evenodd"></path>
+        </svg>
+      </button>
+
+      <!-- Lock / Close Confirm Modal -->
+      <div id="lockConfirmModal" class="hidden fixed inset-0 z-40 bg-black/70 backdrop-blur-sm flex items-center justify-center p-6">
+        <div class="w-full max-w-xs rounded-2xl bg-app-panel border border-app-border p-6 text-center shadow-2xl">
+          <div class="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 flex items-center justify-center mx-auto mb-3.5">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path fill-rule="evenodd" d="M12 2a5 5 0 00-5 5v3H6a2 2 0 00-2 2v8a2 2 0 002 2h12a2 2 0 002-2v-8a2 2 0 00-2-2h-1V7a5 5 0 00-5-5zm3 8V7a3 3 0 10-6 0v3h6z" clip-rule="evenodd"></path>
+            </svg>
+          </div>
+          <h2 class="text-sm font-semibold text-white mb-1.5">페이지를 닫으시겠습니까?</h2>
+          <p class="text-xs text-app-muted leading-relaxed mb-5">저장된 암호를 삭제하고 문서를 잠급니다.<br />다시 열람하려면 암호를 재입력해야 합니다.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="lockConfirmNoBtn" type="button" class="py-2 rounded-lg bg-app-panelAlt border border-app-border hover:border-app-borderHover text-xs font-medium text-app-text transition-colors">아니오</button>
+            <button id="lockConfirmYesBtn" type="button" class="py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-xs font-medium text-white transition-colors">예</button>
+          </div>
         </div>
-        <button id="toolbarToggleBtn" type="button" class="px-1.5 py-0.5 rounded hover:bg-white/10 text-app-muted hover:text-white font-mono" title="툴바 접기/펼치기">&times;</button>
       </div>
     </div>
+  </div>
+
+  <!-- =========================================================
+       MODE B-0: HIDDEN 404 COVER & SECRET ADMIN GATE (?t= absent)
+       ========================================================= -->
+  <div id="studioHidden404" class="hidden fixed inset-0 bg-app-main flex items-center justify-center p-6">
+    <div class="w-full max-w-md rounded-2xl bg-app-panel border border-app-border p-7 text-center shadow-2xl">
+      <div id="secretStudioTrigger" class="w-12 h-12 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-4 select-none">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"></path>
+        </svg>
+      </div>
+      <h1 class="text-lg font-semibold text-white mb-2">문서를 찾을 수 없습니다</h1>
+      <p class="text-xs text-app-muted leading-relaxed">요청한 URL이 존재하지 않거나 삭제되었습니다.</p>
+    </div>
+  </div>
+
+  <div id="studioGate" class="hidden fixed inset-0 z-40 bg-black/75 backdrop-blur-sm flex items-center justify-center p-6">
+    <form id="studioGateForm" class="w-full max-w-sm rounded-2xl bg-app-panel border border-app-border p-7 shadow-2xl">
+      <div class="flex flex-col items-center text-center mb-5">
+        <div class="w-11 h-11 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 flex items-center justify-center mb-3">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+          </svg>
+        </div>
+        <h2 class="text-base font-semibold text-white">관리자 인증</h2>
+        <p class="text-[11px] text-app-muted mt-1">발행 스튜디오 접근 키를 입력하세요</p>
+      </div>
+      <input
+        id="studioGateInput"
+        type="password"
+        autocomplete="off"
+        placeholder="HISTORY_ADMIN_KEY 입력"
+        class="w-full px-3.5 py-2.5 rounded-xl bg-app-panelAlt border border-app-border focus:border-rose-500 focus:outline-none text-xs font-mono text-white mb-3"
+      />
+      <p id="studioGateError" class="hidden text-center text-xs text-rose-400 mb-3"></p>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="studioGateCancelBtn" type="button" class="py-2.5 rounded-xl bg-app-panelAlt border border-app-border hover:border-app-borderHover text-xs font-medium text-app-text transition-colors">취소</button>
+        <button id="studioGateSubmitBtn" type="submit" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 text-xs font-medium text-white transition-colors">입장</button>
+      </div>
+    </form>
   </div>
 
   <!-- =========================================================
@@ -195,6 +255,7 @@
         </div>
         <div class="flex items-center gap-2 text-[11px] font-mono text-app-muted">
           <span class="hidden sm:inline px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/25">Sandbox Isolation</span>
+          <button id="studioExitBtn" type="button" class="px-2.5 py-1 rounded bg-app-main border border-app-border hover:border-rose-500/40 text-app-text hover:text-rose-300 transition-colors">잠그기</button>
         </div>
       </div>
     </header>
@@ -457,15 +518,17 @@
         const unlockSubmitBtn = document.getElementById('unlockSubmitBtn');
         const viewerFrameWrap = document.getElementById('viewerFrameWrap');
         const viewerFrame = document.getElementById('viewerFrame');
-        const toolbarDocTitle = document.getElementById('toolbarDocTitle');
-        const toolbarRefreshBtn = document.getElementById('toolbarRefreshBtn');
-        const toolbarForgetPassBtn = document.getElementById('toolbarForgetPassBtn');
-        const toolbarDetails = document.getElementById('toolbarDetails');
-        const toolbarToggleBtn = document.getElementById('toolbarToggleBtn');
+        const viewerLockBtn = document.getElementById('viewerLockBtn');
+        const lockIconOpen = document.getElementById('lockIconOpen');
+        const lockIconClosed = document.getElementById('lockIconClosed');
+        const lockConfirmModal = document.getElementById('lockConfirmModal');
+        const lockConfirmNoBtn = document.getElementById('lockConfirmNoBtn');
+        const lockConfirmYesBtn = document.getElementById('lockConfirmYesBtn');
 
         viewerRoot.classList.remove('hidden');
 
         const passStorageKey = PASS_STORAGE_PREFIX + targetId;
+        let currentDocLocked = false;
 
         function showSection(sectionEl) {
           [viewerLoading, viewerError, viewerLock, viewerFrameWrap].forEach((el) => {
@@ -474,19 +537,29 @@
           sectionEl.classList.remove('hidden');
         }
 
-        function updateForgetPassButton() {
-          if (localStorage.getItem(passStorageKey)) {
-            toolbarForgetPassBtn.classList.remove('hidden');
-          } else {
-            toolbarForgetPassBtn.classList.add('hidden');
+        function setLockIconState(isClosed) {
+          lockIconOpen.classList.toggle('hidden', isClosed);
+          lockIconClosed.classList.toggle('hidden', !isClosed);
+        }
+
+        function syncViewerLockButton() {
+          if (!currentDocLocked) {
+            viewerLockBtn.classList.add('hidden');
+            return;
           }
+          viewerLockBtn.classList.remove('hidden');
+          setLockIconState(false);
+          const hasSavedPass = Boolean(localStorage.getItem(passStorageKey));
+          viewerLockBtn.title = hasSavedPass
+            ? '저장된 암호 유지 중 · 클릭하여 암호 삭제 및 문서 잠그기'
+            : '클릭하여 문서 잠그기';
         }
 
         function renderHtmlDocument(data) {
+          currentDocLocked = Boolean(data.locked);
           document.title = data.title ? `${data.title} | HTML Share` : `${targetId} | HTML Share`;
-          toolbarDocTitle.textContent = data.title || targetId;
           viewerFrame.srcdoc = data.html || '';
-          updateForgetPassButton();
+          syncViewerLockButton();
           showSection(viewerFrameWrap);
         }
 
@@ -595,15 +668,31 @@
           }
         });
 
-        toolbarRefreshBtn.addEventListener('click', () => initViewer());
-        toolbarForgetPassBtn.addEventListener('click', () => {
-          localStorage.removeItem(passStorageKey);
-          updateForgetPassButton();
-          initViewer();
+        function closeLockConfirmModal() {
+          lockConfirmModal.classList.add('hidden');
+          setLockIconState(false);
+        }
+
+        viewerLockBtn.addEventListener('click', () => {
+          setLockIconState(true);
+          lockConfirmModal.classList.remove('hidden');
         });
-        toolbarToggleBtn.addEventListener('click', () => {
-          const collapsed = toolbarDetails.classList.toggle('hidden');
-          toolbarToggleBtn.innerHTML = collapsed ? '&#9776;' : '&times;';
+
+        lockConfirmNoBtn.addEventListener('click', closeLockConfirmModal);
+        lockConfirmModal.addEventListener('click', (e) => {
+          if (e.target === lockConfirmModal) closeLockConfirmModal();
+        });
+
+        lockConfirmYesBtn.addEventListener('click', () => {
+          localStorage.removeItem(passStorageKey);
+          lockConfirmModal.classList.add('hidden');
+          viewerFrame.srcdoc = '';
+          passInput.value = '';
+          rememberPass.checked = false;
+          unlockErrorMsg.classList.add('hidden');
+          showSection(viewerLock);
+          syncFakePinSlots();
+          passInput.focus();
         });
 
         initViewer();
@@ -611,10 +700,101 @@
       }
 
       // =====================================================
-      // MODE B: PUBLISH & MANAGEMENT STUDIO
+      // MODE B: HIDDEN 404 COVER + SECRET GATE -> STUDIO
       // =====================================================
+      const studioHidden404 = document.getElementById('studioHidden404');
+      const secretStudioTrigger = document.getElementById('secretStudioTrigger');
+      const studioGate = document.getElementById('studioGate');
+      const studioGateForm = document.getElementById('studioGateForm');
+      const studioGateInput = document.getElementById('studioGateInput');
+      const studioGateError = document.getElementById('studioGateError');
+      const studioGateCancelBtn = document.getElementById('studioGateCancelBtn');
+      const studioGateSubmitBtn = document.getElementById('studioGateSubmitBtn');
       const studioRoot = document.getElementById('studioRoot');
-      studioRoot.classList.remove('hidden');
+      const studioExitBtn = document.getElementById('studioExitBtn');
+
+      studioHidden404.classList.remove('hidden');
+
+      let secretTapCount = 0;
+      let secretTapResetTimer = null;
+
+      function openStudioGate() {
+        studioGateError.classList.add('hidden');
+        studioGateInput.value = sessionStorage.getItem(ADMIN_SESSION_KEY) || '';
+        studioGate.classList.remove('hidden');
+        studioGateInput.focus();
+      }
+
+      function closeStudioGate() {
+        studioGate.classList.add('hidden');
+        studioGateError.classList.add('hidden');
+        studioGateInput.value = '';
+      }
+
+      secretStudioTrigger.addEventListener('click', () => {
+        secretTapCount += 1;
+        clearTimeout(secretTapResetTimer);
+        if (secretTapCount >= 5) {
+          secretTapCount = 0;
+          openStudioGate();
+          return;
+        }
+        secretTapResetTimer = setTimeout(() => {
+          secretTapCount = 0;
+        }, 2500);
+      });
+
+      studioGateCancelBtn.addEventListener('click', closeStudioGate);
+      studioGate.addEventListener('click', (e) => {
+        if (e.target === studioGate) closeStudioGate();
+      });
+
+      studioGateForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const key = studioGateInput.value.trim();
+        if (!key) {
+          studioGateError.textContent = '관리자 키를 입력하세요.';
+          studioGateError.classList.remove('hidden');
+          studioGateInput.focus();
+          return;
+        }
+
+        studioGateSubmitBtn.disabled = true;
+        studioGateSubmitBtn.textContent = '확인 중...';
+        studioGateError.classList.add('hidden');
+
+        try {
+          const data = await apiFetch('', {
+            headers: { 'x-admin-key': key }
+          });
+          adminKeyInput.value = key;
+          syncAdminKeyStorage();
+          renderPageList(Array.isArray(data.items) ? data.items : []);
+          closeStudioGate();
+          studioHidden404.classList.add('hidden');
+          studioRoot.classList.remove('hidden');
+        } catch (err) {
+          studioGateError.textContent = err.status === 401
+            ? '관리자 키가 올바르지 않습니다.'
+            : (err.message || '인증에 실패했습니다.');
+          studioGateError.classList.remove('hidden');
+          studioGateForm.classList.remove('animate-shake');
+          void studioGateForm.offsetWidth;
+          studioGateForm.classList.add('animate-shake');
+          studioGateInput.select();
+        } finally {
+          studioGateSubmitBtn.disabled = false;
+          studioGateSubmitBtn.textContent = '입장';
+        }
+      });
+
+      studioExitBtn.addEventListener('click', () => {
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+        adminKeyInput.value = '';
+        resetStudio();
+        studioRoot.classList.add('hidden');
+        studioHidden404.classList.remove('hidden');
+      });
 
       const editorTabs = Array.from(document.querySelectorAll('.editor-tab'));
       const editorBody = document.getElementById('editorBody');
@@ -1053,9 +1233,7 @@
         }
       });
 
-      if (savedAdminKey) {
-        loadPublishedList(true);
-      }
+      // Studio remains hidden behind 404 cover until secret trigger + server key verification passes.
     })();
   </script>
 </body>
