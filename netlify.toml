@@ -1,6 +1,19 @@
 [build]
-  publish = "."
+  command = "node scripts/build-public.mjs"
+  publish = "dist"
 
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
+
+[[redirects]]
+  from = "/.agents"
+  to = "/404"
+  status = 404
+  force = true
+
+[[redirects]]
+  from = "/.agents/*"
+  to = "/404"
+  status = 404
+  force = true
