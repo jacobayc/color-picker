@@ -338,15 +338,14 @@
                 aria-label="미리보기 전체화면 펼쳐보기"
                 aria-expanded="false"
                 title="전체화면 펼쳐보기"
-                class="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-app-panel/85 hover:bg-app-panel backdrop-blur-md border border-app-border/90 text-[11px] font-medium text-app-text hover:text-white shadow-lg transition-colors"
+                class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-app-panel/85 hover:bg-app-panel backdrop-blur-md border border-app-border/90 text-app-text hover:text-white shadow-lg flex items-center justify-center transition-colors"
               >
-                <svg id="previewExpandIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg id="previewExpandIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
                 </svg>
-                <svg id="previewCollapseIcon" class="hidden w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg id="previewCollapseIcon" class="hidden w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9L4 4m5 5V5m0 4H5m10 0l5-5m-5 5V5m0 4h4M9 15l-5 5m5-5v4m0-4H5m10 0l5 5m-5-5v4m0-4h4"></path>
                 </svg>
-                <span id="previewExpandLabel">펼쳐보기</span>
               </button>
               <div id="previewFrameHost" class="w-full h-full flex-1 flex">
                 <iframe
@@ -871,7 +870,6 @@
       const previewExpandBtn = document.getElementById('previewExpandBtn');
       const previewExpandIcon = document.getElementById('previewExpandIcon');
       const previewCollapseIcon = document.getElementById('previewCollapseIcon');
-      const previewExpandLabel = document.getElementById('previewExpandLabel');
       const htmlInput = document.getElementById('htmlInput');
       const codeSizeBadge = document.getElementById('codeSizeBadge');
       const insertSampleBtn = document.getElementById('insertSampleBtn');
@@ -927,7 +925,6 @@
 
         previewExpandIcon.classList.toggle('hidden', isPreviewExpanded);
         previewCollapseIcon.classList.toggle('hidden', !isPreviewExpanded);
-        previewExpandLabel.textContent = isPreviewExpanded ? '접기' : '펼쳐보기';
         previewExpandBtn.setAttribute('aria-expanded', String(isPreviewExpanded));
         previewExpandBtn.setAttribute(
           'aria-label',
