@@ -331,13 +331,31 @@
                 class="flex-1 w-full h-full min-h-[460px] p-4 bg-app-panelAlt text-xs sm:text-[13px] leading-relaxed font-mono text-slate-200 placeholder-app-muted/60 focus:outline-none resize-none"
               ></textarea>
             </div>
-            <div id="previewPane" class="hidden flex-col h-full border-t lg:border-t-0 lg:border-l border-app-border bg-white">
-              <iframe
-                id="localPreviewFrame"
-                sandbox="allow-scripts"
-                referrerpolicy="no-referrer"
-                class="w-full h-full min-h-[460px] border-0 bg-white block"
-              ></iframe>
+            <div id="previewPane" class="relative hidden flex-col h-full border-t lg:border-t-0 lg:border-l border-app-border bg-white">
+              <button
+                id="previewExpandBtn"
+                type="button"
+                aria-label="미리보기 전체화면 펼쳐보기"
+                aria-expanded="false"
+                title="전체화면 펼쳐보기"
+                class="absolute top-3 right-3 z-20 inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-app-panel/85 hover:bg-app-panel backdrop-blur-md border border-app-border/90 text-[11px] font-medium text-app-text hover:text-white shadow-lg transition-colors"
+              >
+                <svg id="previewExpandIcon" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                </svg>
+                <svg id="previewCollapseIcon" class="hidden w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 9L4 4m5 5V5m0 4H5m10 0l5-5m-5 5V5m0 4h4M9 15l-5 5m5-5v4m0-4H5m10 0l5 5m-5-5v4m0-4h4"></path>
+                </svg>
+                <span id="previewExpandLabel">펼쳐보기</span>
+              </button>
+              <div id="previewFrameHost" class="w-full h-full flex-1 flex">
+                <iframe
+                  id="localPreviewFrame"
+                  sandbox="allow-scripts"
+                  referrerpolicy="no-referrer"
+                  class="w-full h-full min-h-[460px] border-0 bg-white block"
+                ></iframe>
+              </div>
             </div>
           </div>
         </section>
@@ -849,6 +867,11 @@
       const copyDesignPromptBtn = document.getElementById('copyDesignPromptBtn');
       const codePane = document.getElementById('codePane');
       const previewPane = document.getElementById('previewPane');
+      const previewFrameHost = document.getElementById('previewFrameHost');
+      const previewExpandBtn = document.getElementById('previewExpandBtn');
+      const previewExpandIcon = document.getElementById('previewExpandIcon');
+      const previewCollapseIcon = document.getElementById('previewCollapseIcon');
+      const previewExpandLabel = document.getElementById('previewExpandLabel');
       const htmlInput = document.getElementById('htmlInput');
       const codeSizeBadge = document.getElementById('codeSizeBadge');
       const insertSampleBtn = document.getElementById('insertSampleBtn');
@@ -881,14 +904,59 @@
       let currentViewMode = 'code';
       let previewTimer = null;
       let previewRafId = null;
+      let isPreviewExpanded = false;
+
+      function setPreviewExpanded(expanded) {
+        isPreviewExpanded = Boolean(expanded);
+        previewPane.classList.toggle('fixed', isPreviewExpanded);
+        previewPane.classList.toggle('inset-0', isPreviewExpanded);
+        previewPane.classList.toggle('z-50', isPreviewExpanded);
+        previewPane.classList.toggle('border-0', isPreviewExpanded);
+
+        previewPane.classList.toggle('relative', !isPreviewExpanded);
+        previewPane.classList.toggle('h-full', !isPreviewExpanded);
+        previewPane.classList.toggle('border-t', !isPreviewExpanded);
+        previewPane.classList.toggle('lg:border-t-0', !isPreviewExpanded);
+        previewPane.classList.toggle('lg:border-l', !isPreviewExpanded);
+
+        const activeFrame = document.getElementById('localPreviewFrame');
+        if (activeFrame) {
+          activeFrame.classList.toggle('min-h-[460px]', !isPreviewExpanded);
+          activeFrame.classList.toggle('min-h-0', isPreviewExpanded);
+        }
+
+        previewExpandIcon.classList.toggle('hidden', isPreviewExpanded);
+        previewCollapseIcon.classList.toggle('hidden', !isPreviewExpanded);
+        previewExpandLabel.textContent = isPreviewExpanded ? '접기' : '펼쳐보기';
+        previewExpandBtn.setAttribute('aria-expanded', String(isPreviewExpanded));
+        previewExpandBtn.setAttribute(
+          'aria-label',
+          isPreviewExpanded ? '미리보기 전체화면 접기' : '미리보기 전체화면 펼쳐보기'
+        );
+        previewExpandBtn.title = isPreviewExpanded ? '전체화면 접기 (Esc)' : '전체화면 펼쳐보기';
+
+        document.body.classList.toggle('overflow-hidden', isPreviewExpanded);
+      }
+
+      previewExpandBtn.addEventListener('click', () => {
+        setPreviewExpanded(!isPreviewExpanded);
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && isPreviewExpanded) {
+          setPreviewExpanded(false);
+        }
+      });
 
       function mountPreviewIframe(html) {
         const frame = document.createElement('iframe');
         frame.id = 'localPreviewFrame';
         frame.setAttribute('sandbox', 'allow-scripts');
         frame.setAttribute('referrerpolicy', 'no-referrer');
-        frame.className = 'w-full h-full min-h-[460px] border-0 bg-white block';
-        previewPane.replaceChildren(frame);
+        frame.className = isPreviewExpanded
+          ? 'w-full h-full min-h-0 border-0 bg-white block'
+          : 'w-full h-full min-h-[460px] border-0 bg-white block';
+        previewFrameHost.replaceChildren(frame);
         frame.srcdoc = html || '';
       }
 
@@ -1070,6 +1138,9 @@
 
       function setEditorViewMode(mode) {
         currentViewMode = mode;
+        if (mode !== 'preview' && mode !== 'split' && isPreviewExpanded) {
+          setPreviewExpanded(false);
+        }
         editorTabs.forEach((btn) => {
           const active = btn.dataset.viewMode === mode;
           btn.classList.toggle('bg-app-panel', active);
