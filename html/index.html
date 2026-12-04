@@ -850,7 +850,6 @@
       const codePane = document.getElementById('codePane');
       const previewPane = document.getElementById('previewPane');
       const htmlInput = document.getElementById('htmlInput');
-      const localPreviewFrame = document.getElementById('localPreviewFrame');
       const codeSizeBadge = document.getElementById('codeSizeBadge');
       const insertSampleBtn = document.getElementById('insertSampleBtn');
       const clearCodeBtn = document.getElementById('clearCodeBtn');
@@ -881,6 +880,27 @@
 
       let currentViewMode = 'code';
       let previewTimer = null;
+      let previewRafId = null;
+
+      function mountPreviewIframe(html) {
+        const frame = document.createElement('iframe');
+        frame.id = 'localPreviewFrame';
+        frame.setAttribute('sandbox', 'allow-scripts');
+        frame.setAttribute('referrerpolicy', 'no-referrer');
+        frame.className = 'w-full h-full min-h-[460px] border-0 bg-white block';
+        previewPane.replaceChildren(frame);
+        frame.srcdoc = html || '';
+      }
+
+      function renderLocalPreview(html) {
+        cancelAnimationFrame(previewRafId);
+        previewRafId = requestAnimationFrame(() => {
+          previewRafId = null;
+          if (currentViewMode === 'preview' || currentViewMode === 'split') {
+            mountPreviewIframe(html);
+          }
+        });
+      }
 
       function setStatus(el, msg, type = 'error') {
         if (!msg) {
@@ -1042,7 +1062,7 @@
         if (currentViewMode === 'preview' || currentViewMode === 'split') {
           clearTimeout(previewTimer);
           previewTimer = setTimeout(() => {
-            localPreviewFrame.srcdoc = val;
+            renderLocalPreview(val);
           }, 180);
         }
       }
@@ -1078,7 +1098,7 @@
           codePane.classList.add('hidden');
           previewPane.classList.remove('hidden');
           previewPane.classList.add('flex');
-          localPreviewFrame.srcdoc = htmlInput.value;
+          renderLocalPreview(htmlInput.value);
         } else {
           editorBody.className = 'flex-1 grid grid-cols-1 lg:grid-cols-2 min-h-[460px]';
           mdPane.classList.add('hidden');
@@ -1086,7 +1106,7 @@
           codePane.classList.remove('hidden');
           previewPane.classList.remove('hidden');
           previewPane.classList.add('flex');
-          localPreviewFrame.srcdoc = htmlInput.value;
+          renderLocalPreview(htmlInput.value);
         }
       }
 
@@ -1144,12 +1164,14 @@
       function resetStudio() {
         clearTimeout(previewTimer);
         previewTimer = null;
+        cancelAnimationFrame(previewRafId);
+        previewRafId = null;
 
         mdInput.value = '';
         mdSizeBadge.textContent = '0자';
         htmlInput.value = '';
         codeSizeBadge.textContent = '0 B';
-        localPreviewFrame.srcdoc = '';
+        mountPreviewIframe('');
 
         slugInput.value = '';
         titleInput.value = '';
