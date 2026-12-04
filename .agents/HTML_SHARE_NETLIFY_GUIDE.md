@@ -18,7 +18,7 @@ flowchart LR
 - **프론트엔드:** 별도 번들러(React/Vite 등) 없이 단일 `index.html` (Tailwind CSS CDN + Pretendard + Vanilla JS)로 완결한다.
 - **백엔드:** Netlify Functions v2 (`netlify/functions/html.mjs`) 단일 파일, 표준 Web `Request`/`Response` API 사용.
 - **스토리지:** `@netlify/blobs` (`consistency: 'strong'`). Netlify 대시보드에서 별도 DB/버킷을 생성할 필요가 없다.
-- **격리 원칙:** 공유된 HTML은 반드시 `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer">`의 `srcdoc`으로만 렌더링한다.
+- **격리 원칙:** 공유된 HTML은 반드시 `<iframe sandbox="allow-scripts" allow="clipboard-write *" referrerpolicy="no-referrer">`의 `srcdoc`으로만 렌더링한다.
 
 ---
 
@@ -129,7 +129,7 @@ URL 쿼리 `?t=<id>` 유무로 **MODE A(공유 뷰어)**와 **MODE B(관리자 �
    - 4자 입력 시 자동 제출하지 않고, 반드시 `Enter` 또는 `열기` 버튼으로만 제출한다.
    - `이 브라우저에 암호 저장` 체크박스 제공. 오답 시 흔들림(`animate-shake`) + 에러 문구.
 3. **문서 렌더링 및 HUD 정책:**
-   - `<iframe sandbox="allow-scripts" referrerpolicy="no-referrer">`의 `srcdoc`에 HTML 주입, 풀스크린(`fixed inset-0`) 표시.
+   - `<iframe sandbox="allow-scripts" allow="clipboard-write *" referrerpolicy="no-referrer">`의 `srcdoc`에 HTML 주입, 풀스크린(`fixed inset-0`) 표시.
    - **상단 플로팅 툴바(제목·새로고침·발행기 링크 등)는 넣지 않는다.**
 4. **우상단 단일 자물쇠 아이콘 (`viewerLockBtn`):**
    - **공개 문서에서는 완전히 숨긴다.** 암호 잠금 문서(`locked: true`) 열람 시에만 우상단에 반투명 원형 자물쇠 버튼 1개만 표시한다.

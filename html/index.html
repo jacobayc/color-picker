@@ -154,6 +154,7 @@
       <iframe
         id="viewerFrame"
         sandbox="allow-scripts"
+        allow="clipboard-write *"
         referrerpolicy="no-referrer"
         class="w-full h-full border-0 bg-white block"
       ></iframe>
@@ -351,6 +352,7 @@
                 <iframe
                   id="localPreviewFrame"
                   sandbox="allow-scripts"
+                  allow="clipboard-write *"
                   referrerpolicy="no-referrer"
                   class="w-full h-full min-h-[460px] border-0 bg-white block"
                 ></iframe>
@@ -949,6 +951,7 @@
         const frame = document.createElement('iframe');
         frame.id = 'localPreviewFrame';
         frame.setAttribute('sandbox', 'allow-scripts');
+        frame.setAttribute('allow', 'clipboard-write *');
         frame.setAttribute('referrerpolicy', 'no-referrer');
         frame.className = isPreviewExpanded
           ? 'w-full h-full min-h-0 border-0 bg-white block'
