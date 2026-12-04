@@ -570,6 +570,21 @@
         return data;
       }
 
+      function sanitizeRawTagsInCode(html) {
+        if (!html || typeof html !== 'string') return '';
+        return html.replace(
+          /(<script\b[^>]*>[\s\S]*?<\/script>|<style\b[^>]*>[\s\S]*?<\/style>)|(<code\b[^>]*>)([\s\S]*?)(<\/code>)/gi,
+          (match, skipBlock, openTag, inner, closeTag) => {
+            if (skipBlock) return skipBlock;
+            const safeInner = inner.replace(
+              /<(\/?(?:title|textarea|script|style|iframe|xmp|plaintext)\b[^>]*)>/gi,
+              '&lt;$1&gt;'
+            );
+            return `${openTag}${safeInner}${closeTag}`;
+          }
+        );
+      }
+
       // =====================================================
       // MODE A: VIEWER MODE
       // =====================================================
@@ -630,7 +645,7 @@
         function renderHtmlDocument(data) {
           currentDocLocked = Boolean(data.locked);
           document.title = data.title ? `${data.title} | HTML Share` : `${targetId} | HTML Share`;
-          viewerFrame.srcdoc = data.html || '';
+          viewerFrame.srcdoc = sanitizeRawTagsInCode(data.html || '');
           syncViewerLockButton();
           showSection(viewerFrameWrap);
         }
@@ -1010,7 +1025,7 @@
           ? 'w-full h-full min-h-0 border-0 bg-white block'
           : 'w-full h-full min-h-[460px] border-0 bg-white block';
         previewFrameHost.replaceChildren(frame);
-        frame.srcdoc = html || '';
+        frame.srcdoc = sanitizeRawTagsInCode(html || '');
       }
 
       function renderLocalPreview(html) {

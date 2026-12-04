@@ -19,6 +19,7 @@ flowchart LR
 - **백엔드:** Netlify Functions v2 (`netlify/functions/html.mjs`) 단일 파일, 표준 Web `Request`/`Response` API 사용.
 - **스토리지:** `@netlify/blobs` (`consistency: 'strong'`). Netlify 대시보드에서 별도 DB/버킷을 생성할 필요가 없다.
 - **격리 원칙:** 공유된 HTML(뷰어 및 스튜디오 미리보기)은 반드시 `<iframe sandbox="allow-scripts" allow="clipboard-write *" referrerpolicy="no-referrer">`의 `srcdoc`으로만 렌더링한다. (`allow="clipboard-write *"`로 opaque origin에서도 문서 내 복사 버튼 동작 지원)
+- **코드 블록 안전장치 (`sanitizeRawTagsInCode`):** 뷰어(`#viewerFrame`)와 미리보기(`#localPreviewFrame`)에 `srcdoc`을 주입하기 직전, `<code>...</code>` 블록 안에 이스케이프되지 않은 위험 태그(`<title>`, `<textarea>`, `<script>`, `<style>`, `<iframe>`, `<xmp>`, `<plaintext>`)가 있으면 `&lt;...&gt;`로 자동 변환한다. 코드 하이라이팅용 `<span>` 태그와 본문의 정상 `<script>`·`<style>`은 그대로 유지한다.
 
 ---
 
