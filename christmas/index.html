@@ -127,7 +127,41 @@
       text-shadow: 2px 2px 0 var(--ink);
     }
 
-    /* LCD 주파수 디스플레이형 곡명 표시 */
+    /* LCD 주파수 디스플레이형 곡명 표시 + 이전/다음 곡 컨트롤 */
+    .song-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .song-nav-btn {
+      appearance: none;
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      background: var(--crimson);
+      color: var(--paper);
+      font-family: inherit;
+      font-size: 0.85em;
+      line-height: 1;
+      padding: 4px 7px;
+      cursor: pointer;
+      box-shadow:
+        inset 1px 1px 0 var(--crimson-hi),
+        inset -1px -1px 0 var(--crimson-lo),
+        2px 2px 0 var(--ink);
+      transition: transform 0.06s steps(2), box-shadow 0.06s steps(2), background-color 0.08s steps(2);
+    }
+
+    .song-nav-btn:hover {
+      background: var(--ink);
+      color: var(--amber);
+    }
+
+    .song-nav-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
     .song-pill {
       font-size: 0.92em;
       padding: 3px 10px;
@@ -482,7 +516,11 @@
     <header class="hud">
       <div class="hud-left">
         <span class="brand-tag">🎄 <strong>CHRISTMAS EVE</strong></span>
-        <span class="song-pill" id="songPill">♪ Silent Night → Vánoce přicházejí → Jingle Bells</span>
+        <div class="song-nav">
+          <button id="btnPrevSong" class="song-nav-btn" type="button" title="이전 곡" aria-label="이전 곡">◀</button>
+          <span class="song-pill" id="songPill">♪ Silent Night → Vánoce přicházejí → Jingle Bells</span>
+          <button id="btnNextSong" class="song-nav-btn" type="button" title="다음 곡" aria-label="다음 곡">▶</button>
+        </div>
       </div>
       <div class="hud-right">
         <span class="bulb-meter">
@@ -2074,6 +2112,27 @@
         if (audio.playing) audio.start(0);
         wakeControls();
       });
+
+      const TRACK_STARTS = [SCORE.silentStart, SCORE.vanoceStart, SCORE.jingleStart];
+      const btnPrevSong = document.getElementById('btnPrevSong');
+      const btnNextSong = document.getElementById('btnNextSong');
+
+      function jumpTrack(delta) {
+        overlayStart.classList.add('hidden');
+        const tMusic = clockT % DURATION;
+        let curIdx = 0;
+        if (tMusic >= SCORE.jingleStart) curIdx = 2;
+        else if (tMusic >= SCORE.vanoceStart) curIdx = 1;
+        else curIdx = 0;
+        const nextIdx = (curIdx + delta + TRACK_STARTS.length) % TRACK_STARTS.length;
+        clockT = TRACK_STARTS[nextIdx];
+        audio.start(clockT);
+        btnAudio.textContent = '🔇 메들리 음소거';
+        wakeControls();
+      }
+
+      btnPrevSong.addEventListener('click', () => jumpTrack(-1));
+      btnNextSong.addEventListener('click', () => jumpTrack(1));
 
       btnMode.addEventListener('click', () => {
         asciiMode = !asciiMode;
