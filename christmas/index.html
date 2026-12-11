@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎄 Christmas Eve Living Room — ASCII Carol Visualizer</title>
+  <style>
+    :root {
+      --bg: #0b080a;
+      --panel: #171114;
+      --border: #332428;
+      --gold: #ffe6a0;
+      --muted: #b8a49c;
+      --accent: #d9463e;
+      --accent-hover: #ef5a52;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--gold);
+      font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .shell {
+      width: 100%;
+      max-width: 1220px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 10px;
+      gap: 8px;
+    }
+
+    .status-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: clamp(10px, 1.8vw, 13px);
+      line-height: 1.3;
+      color: var(--gold);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 14px;
+      user-select: none;
+    }
+
+    .status-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      color: #f3d5a5;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #060405;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 2px 0 4px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--gold);
+      font-family: inherit;
+      font-size: clamp(12px, 2.8vw, 14px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: #ff7a70;
+      color: #fff8ea;
+      font-weight: 700;
+      box-shadow: 0 0 18px rgba(217, 70, 62, 0.38);
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button.secondary:hover {
+      background: #241a1e;
+      border-color: #543b42;
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="status-bar">
+      <div>🎄 <strong>Christmas Eve Living Room</strong></div>
+      <div class="status-metrics" id="statusMetrics">
+        <span>bulbs 0/88</span>
+        <span>fire 80%</span>
+        <span>snow 48</span>
+        <span>♪ Tap Play</span>
+        <span>30.0 fps</span>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas id="screen" aria-label="Christmas Eve Living Room ASCII Visualizer"></canvas>
+    </main>
+
+    <footer class="controls">
+      <button id="btnAudio" class="primary">♫ 캐롤 재생 (Jingle Bells)</button>
+      <button id="btnRestart" class="secondary">↺ 처음부터 점등</button>
+      <button id="btnAllOn" class="secondary">✦ 전구 88개 켜기</button>
+    </footer>
+    <div class="hint">모바일에서는 가로 모드 또는 전체 화면으로 보시면 더 선명합니다.</div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. 캐롤 악보 및 NOTE_T / NOTE_G 생성 (Jingle Bells, C Major, 132 BPM)
+      // =========================================================================
+      const BPM = 132.0;
+      const BEAT_SEC = 60.0 / BPM;
+
+      const NOTE_INDEX = {
+        C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3,
+        E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8,
+        Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11,
+      };
+
+      function noteToMidi(name) {
+        if (!name || name === 'R') return 0;
+        const hasAcc = name.length >= 2 && (name[1] === '#' || name[1] === 'b');
+        const pitch = hasAcc ? name.slice(0, 2) : name[0];
+        const octave = parseInt(hasAcc ? name.slice(2) : name.slice(1), 10);
+        return (octave + 1) * 12 + NOTE_INDEX[pitch];
+      }
+
+      function midiToFreq(midi) {
+        return midi > 0 ? 440.0 * Math.pow(2, (midi - 69) / 12) : 0;
+      }
+
+      const CHORUS_MELODY = [
+        ['E5', 1], ['E5', 1], ['E5', 2],
+        ['E5', 1], ['E5', 1], ['E5', 2],
+        ['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5],
+        ['E5', 4],
+        ['F5', 1], ['F5', 1], ['F5', 1.5], ['F5', 0.5],
+        ['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5],
+        ['E5', 1], ['D5', 1], ['D5', 1], ['E5', 1],
+        ['D5', 2], ['G5', 2],
+
+        ['E5', 1], ['E5', 1], ['E5', 2],
+        ['E5', 1], ['E5', 1], ['E5', 2],
+        ['E5', 1], ['G5', 1], ['C5', 1.5], ['D5', 0.5],
+        ['E5', 4],
+        ['F5', 1], ['F5', 1], ['F5', 1.5], ['F5', 0.5],
+        ['F5', 1], ['E5', 1], ['E5', 1], ['E5', 0.5], ['E5', 0.5],
+        ['G5', 1], ['G5', 1], ['F5', 1], ['D5', 1],
+        ['C5', 4],
+      ];
+
+      const CHORUS_CHORDS = [
+        [['C3', 'E3', 'G3'], 4], [['C3', 'E3', 'G3'], 4],
+        [['C3', 'E3', 'G3'], 4], [['C3', 'E3', 'G3'], 4],
+        [['F3', 'A3', 'C4'], 4], [['C3', 'E3', 'G3'], 4],
+        [['D3', 'F#3', 'A3'], 4], [['G3', 'B3', 'D4'], 4],
+
+        [['C3', 'E3', 'G3'], 4], [['C3', 'E3', 'G3'], 4],
+        [['C3', 'E3', 'G3'], 4], [['C3', 'E3', 'G3'], 4],
+        [['F3', 'A3', 'C4'], 4], [['C3', 'E3', 'G3'], 4],
+        [['G3', 'B3', 'D4'], 4], [['C3', 'E3', 'G3'], 4],
+      ];
+
+      const VERSE_MELODY = [
+        ['G4', 1], ['E5', 1], ['D5', 1], ['C5', 1],
+        ['G4', 3], ['G4', 0.5], ['G4', 0.5],
+        ['G4', 1], ['E5', 1], ['D5', 1], ['C5', 1],
+        ['A4', 4],
+        ['A4', 1], ['F5', 1], ['E5', 1], ['D5', 1],
+        ['B4', 4],
+        ['G5', 1], ['G5', 1], ['F5', 1], ['D5', 1],
+        ['E5', 4],
+
+        ['G4', 1], ['E5', 1], ['D5', 1], ['C5', 1],
+        ['G4', 4],
+        ['G4', 1], ['E5', 1], ['D5', 1], ['C5', 1],
+        ['A4', 3], ['A4', 1],
+        ['A4', 1], ['F5', 1], ['E5', 1], ['D5', 1],
+        ['G5', 1], ['G5', 1], ['G5', 1], ['G5', 1],
+        ['A5', 1], ['G5', 1], ['F5', 1], ['D5', 1],
+        ['C5', 4],
+      ];
+
+      const VERSE_CHORDS = [
+        [['C3', 'E3', 'G3'], 4], [['C3', 'E3', 'G3'], 4],
+        [['C3', 'E3', 'G3'], 4], [['F3', 'A3', 'C4'], 4],
+        [['F3', 'A3', 'C4'], 4], [['G3', 'B3', 'D4'], 4],
+        [['G3', 'B3', 'D4'], 4], [['C3', 'E3', 'G3'], 4],
+
+        [['C3', 'E3', 'G3'], 4], [['C3', 'E3', 'G3'], 4],
+        [['C3', 'E3', 'G3'], 4], [['F3', 'A3', 'C4'], 4],
+        [['F3', 'A3', 'C4'], 4], [['G3', 'B3', 'D4'], 4],
+        [['G3', 'B3', 'D4'], 4], [['C3', 'E3', 'G3'], 4],
+      ];
+
+      const MELODY = [...CHORUS_MELODY, ...VERSE_MELODY, ...CHORUS_MELODY];
+      const CHORDS = [...CHORUS_CHORDS, ...VERSE_CHORDS, ...CHORUS_CHORDS];
+
+      const NOTE_T = [];
+      const NOTE_G = [];
+      const MELODY_EVENTS = [];
+      let tCursor = 0;
+      for (const [name, beats] of MELODY) {
+        const dur = beats * BEAT_SEC;
+        const midi = noteToMidi(name);
+        if (midi > 0) {
+          NOTE_T.push(tCursor);
+          NOTE_G.push(midi % 4);
+          MELODY_EVENTS.push({ t: tCursor, dur, freq: midiToFreq(midi) });
+        }
+        tCursor += dur;
+      }
+      const DURATION = tCursor;
+
+      const CHORD_EVENTS = [];
+      tCursor = 0;
+      for (const [notes, beats] of CHORDS) {
+        const dur = beats * BEAT_SEC;
+        CHORD_EVENTS.push({ t: tCursor, dur, freqs: notes.map((n) => midiToFreq(noteToMidi(n))) });
+        tCursor += dur;
+      }
+
+      // =========================================================================
+      // 2. Web Audio API 오르골/신디사이저 캐롤 플레이어
+      // =========================================================================
+      class WebCarolPlayer {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.playing = false;
+          this.startTime = performance.now() / 1000;
+          this.nextMelodyIdx = 0;
+          this.nextChordIdx = 0;
+          this.loopOffset = 0;
+          this.schedulerId = null;
+        }
+
+        ensureContext() {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+            this.master = this.ctx.createGain();
+            this.master.gain.value = 0.55;
+            this.master.connect(this.ctx.destination);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        playBell(freq, when, dur) {
+          if (!this.ctx || freq <= 0) return;
+          const ctx = this.ctx;
+          const out = ctx.createGain();
+          out.gain.setValueAtTime(0.0001, when);
+          out.gain.linearRampToValueAtTime(0.24, when + 0.008);
+          out.gain.exponentialRampToValueAtTime(0.0008, when + Math.min(dur * 1.45, dur + 0.45));
+          out.connect(this.master);
+
+          // 기본음 + 따뜻한 오르골 배음
+          const harmonics = [
+            [1.0, 1.0],
+            [2.0, 0.36],
+            [3.0, 0.14],
+            [1.002, 0.18],
+          ];
+          for (const [mult, amp] of harmonics) {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq * mult, when);
+            g.gain.value = amp;
+            osc.connect(g);
+            g.connect(out);
+            osc.start(when);
+            osc.stop(when + dur + 0.5);
+          }
+        }
+
+        playChord(freqs, when, dur) {
+          if (!this.ctx) return;
+          const ctx = this.ctx;
+          const out = ctx.createGain();
+          out.gain.setValueAtTime(0.0001, when);
+          out.gain.linearRampToValueAtTime(0.075, when + 0.09);
+          out.gain.setValueAtTime(0.065, when + Math.max(0.1, dur - 0.14));
+          out.gain.exponentialRampToValueAtTime(0.0008, when + dur + 0.08);
+          out.connect(this.master);
+
+          for (const f of freqs) {
+            const osc = ctx.createOscillator();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, when);
+            osc.connect(out);
+            osc.start(when);
+            osc.stop(when + dur + 0.1);
+          }
+        }
+
+        startAudio(currentMusicTime = 0) {
+          this.ensureContext();
+          this.playing = true;
+          this.audioStartCtx = this.ctx.currentTime - currentMusicTime;
+          this.loopOffset = 0;
+
+          // 현재 시각 이후 음표 인덱스 찾기
+          this.nextMelodyIdx = MELODY_EVENTS.findIndex((e) => e.t >= currentMusicTime);
+          if (this.nextMelodyIdx < 0) this.nextMelodyIdx = 0;
+          this.nextChordIdx = CHORD_EVENTS.findIndex((e) => e.t >= currentMusicTime);
+          if (this.nextChordIdx < 0) this.nextChordIdx = 0;
+
+          if (this.schedulerId) clearInterval(this.schedulerId);
+          this.schedulerId = setInterval(() => this._schedule(), 60);
+          this._schedule();
+        }
+
+        stopAudio() {
+          this.playing = false;
+          if (this.schedulerId) {
+            clearInterval(this.schedulerId);
+            this.schedulerId = null;
+          }
+        }
+
+        _schedule() {
+          if (!this.playing || !this.ctx) return;
+          const lookAhead = 0.25;
+          const now = this.ctx.currentTime;
+
+          while (true) {
+            const ev = MELODY_EVENTS[this.nextMelodyIdx];
+            const when = this.audioStartCtx + this.loopOffset + ev.t;
+            if (when > now + lookAhead) break;
+            if (when >= now - 0.05) {
+              this.playBell(ev.freq, Math.max(now, when), ev.dur);
+            }
+            this.nextMelodyIdx++;
+            if (this.nextMelodyIdx >= MELODY_EVENTS.length) {
+              this.nextMelodyIdx = 0;
+              this.loopOffset += DURATION;
+            }
+          }
+
+          while (true) {
+            const ev = CHORD_EVENTS[this.nextChordIdx];
+            const when = this.audioStartCtx + Math.floor(this.loopOffset / DURATION) * DURATION + ev.t;
+            if (when > now + lookAhead) break;
+            if (when >= now - 0.05) {
+              this.playChord(ev.freqs, Math.max(now, when), ev.dur);
+            }
+            this.nextChordIdx++;
+            if (this.nextChordIdx >= CHORD_EVENTS.length) {
+              this.nextChordIdx = 0;
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 3. 3D 원근감 크리스마스 거실 씬 + 88개 전구 + 벽난로 + 눈송이
+      // =========================================================================
+      const W = 128;
+      const H = 44;
+      const N_PIX = W * H;
+      const N_BULBS = 88;
+      const N_SNOW = 48;
+      const ASCII_RAMP = ' .:-=+*#%@';
+      const N_CHARS = ASCII_RAMP.length;
+
+      // 결정적 난수 (시드 고정)
+      let seed = 20251224;
+      function rand() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+
+      const baseBuf = new Float32Array(N_PIX * 3);
+      const frameBuf = new Float32Array(N_PIX * 3);
+      const fireboxMask = new Uint8Array(N_PIX);
+      const windowGlassMask = new Uint8Array(N_PIX);
+
+      function setPx(idx, r, g, b) {
+        const o = idx * 3;
+        baseBuf[o] = r;
+        baseBuf[o + 1] = g;
+        baseBuf[o + 2] = b;
+      }
+
+      function buildStaticScene() {
+        const floorY = 0.72;
+        const ceilY = 0.08;
+
+        const stockingSpecs = [
+          [0.065, 210, 36, 40],
+          [0.145, 34, 138, 58],
+          [0.225, 210, 36, 40],
+        ];
+
+        const berries = [];
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          berries.push([0.145 + 0.052 * Math.cos(ang), 0.27 + 0.08 * Math.sin(ang)]);
+        }
+
+        const tiers = [
+          [0.14, 0.31, 0.012, 0.085],
+          [0.25, 0.46, 0.035, 0.135],
+          [0.39, 0.60, 0.060, 0.180],
+          [0.52, 0.75, 0.085, 0.220],
+        ];
+
+        const gifts = [
+          [0.35, 0.42, 0.76, 0.85, [205, 38, 46], [248, 212, 72]],
+          [0.43, 0.48, 0.78, 0.86, [38, 108, 198], [235, 240, 250]],
+          [0.50, 0.57, 0.76, 0.86, [36, 152, 72], [228, 48, 52]],
+          [0.58, 0.64, 0.79, 0.86, [158, 58, 178], [250, 218, 82]],
+        ];
+
+        for (let y = 0; y < H; y++) {
+          const v = y / (H - 1);
+          for (let x = 0; x < W; x++) {
+            const u = x / (W - 1);
+            const idx = y * W + x;
+
+            // 1) 뒷벽 (따뜻한 버건디-브라운 줄무늬 벽지)
+            const stripe = 0.5 + 0.5 * Math.sin(u * Math.PI * 48);
+            let r = 46 + 7 * stripe;
+            let g = 24 + 4 * stripe;
+            let b = 22 + 3 * stripe;
+
+            // 천장 & 몰딩
+            if (v < ceilY) {
+              r = 28; g = 20; b = 18;
+            }
+            if (v >= ceilY - 0.015 && v <= ceilY + 0.012) {
+              r = 72; g = 52; b = 38;
+            }
+
+            // 좌/우 원근 벽면 음영
+            const wallFrac = Math.max(0, Math.min(1, (floorY - v) / (floorY - ceilY)));
+            const leftDiag = u < 0.10 * (1 - wallFrac * 0.45);
+            const rightDiag = u > 1 - 0.08 * (1 - wallFrac * 0.45);
+            if ((leftDiag || rightDiag) && v >= ceilY && v < floorY) {
+              r *= 0.76; g *= 0.76; b *= 0.76;
+            }
+
+            // 걸레받이
+            if (v >= floorY - 0.03 && v < floorY) {
+              r = 64; g = 42; b = 28;
+            }
+
+            // 원근 나무 마루 바닥
+            if (v >= floorY) {
+              const depth = Math.max(0.01, Math.min(1, (v - floorY) / (1 - floorY)));
+              const plankU = (u - 0.5) / (depth + 0.18);
+              const seam = Math.abs(Math.sin(plankU * 9.5)) < 0.06 || Math.abs(Math.sin(Math.sqrt(depth) * 26)) < 0.08;
+              const grain = 0.5 + 0.5 * Math.sin(plankU * 42 + depth * 12);
+              const shade = (0.65 + 0.35 * depth) * (seam ? 0.55 : 1.0);
+              r = (66 + 18 * grain) * shade;
+              g = (38 + 10 * grain) * shade;
+              b = (22 + 6 * grain) * shade;
+            }
+
+            // 2) 중앙 타원형 러그
+            const rugDist = Math.pow((u - 0.50) / 0.28, 2) + Math.pow((v - 0.86) / 0.11, 2);
+            if (rugDist <= 1.0) {
+              if (rugDist > 0.78) {
+                r = 175; g = 138; b = 62;
+              } else if (Math.sin(u * 90) * Math.cos(v * 70) > 0.25) {
+                r = 138; g = 38; b = 38;
+              } else {
+                r = 118; g = 26; b = 32;
+              }
+            }
+
+            // 3) 좌측: 벽돌 벽난로 + 리스 + 양말
+            if (u >= 0.03 && u <= 0.26 && v >= 0.12 && v <= 0.76) {
+              const bRow = Math.floor(v * 34);
+              const bCol = Math.floor(u * 26 + (bRow % 2) * 0.5);
+              const mortar = (v * 34 - bRow) < 0.14 || (u * 26 + (bRow % 2) * 0.5 - bCol) < 0.10;
+              const bVar = ((bRow * 17 + bCol * 31) % 7) * 4;
+              if (mortar) {
+                r = 52; g = 44; b = 38;
+              } else {
+                r = 126 + bVar; g = 52 + bVar * 0.5; b = 38 + bVar * 0.4;
+              }
+            }
+
+            // 맨틀 선반
+            if (u >= 0.015 && u <= 0.275 && v >= 0.42 && v <= 0.475) {
+              if (v <= 0.435) { r = 128; g = 82; b = 48; }
+              else { r = 96; g = 58; b = 32; }
+            }
+
+            // 아치형 화실
+            const adx = (u - 0.145) / 0.075;
+            const ady = (v - 0.59) / 0.075;
+            const inFirebox = (u >= 0.07 && u <= 0.22 && v >= 0.59 && v <= 0.75) || (adx * adx + ady * ady <= 1.0 && v <= 0.59);
+            if (inFirebox) {
+              fireboxMask[idx] = 1;
+              r = 18; g = 10; b = 8;
+              if (v >= 0.70 && v <= 0.745 && u >= 0.09 && u <= 0.20) {
+                r = 62; g = 32; b = 18; // 장작
+              }
+            }
+
+            // 리스 (화환)
+            const wrR = Math.hypot((u - 0.145) / 0.068, (v - 0.27) / 0.105);
+            if (wrR >= 0.52 && wrR <= 1.02) {
+              r = 28; g = 112; b = 42;
+            }
+            for (const [bx, by] of berries) {
+              const d = (u - bx) * (u - bx) + Math.pow((v - by) * 0.65, 2);
+              if (d < 0.00018) { r = 225; g = 36; b = 36; }
+            }
+            if (u >= 0.125 && u <= 0.165 && v >= 0.355 && v <= 0.395) {
+              r = 215; g = 30; b = 35; // 리본
+            }
+
+            // 양말 3개
+            for (const [sx, sr, sg, sb] of stockingSpecs) {
+              const cuff = Math.abs(u - sx) <= 0.016 && v >= 0.475 && v <= 0.50;
+              const leg = Math.abs(u - sx) <= 0.013 && v >= 0.50 && v <= 0.56;
+              const foot = u >= sx - 0.013 && u <= sx + 0.025 && v >= 0.54 && v <= 0.57;
+              if (leg || foot) { r = sr; g = sg; b = sb; }
+              if (cuff) { r = 235; g = 232; b = 224; }
+            }
+
+            // 4) 우측: 창문 + 밤하늘 + 달 + 안락의자 + 스탠드 조명
+            const winOuter = u >= 0.72 && u <= 0.94 && v >= 0.14 && v <= 0.54;
+            const winInner = u >= 0.738 && u <= 0.922 && v >= 0.165 && v <= 0.515;
+            const muntin = Math.abs(u - 0.83) < 0.008 || Math.abs(v - 0.34) < 0.012;
+            const winGlass = winInner && !muntin;
+            if (winGlass) {
+              windowGlassMask[idx] = 1;
+              const skyT = Math.max(0, Math.min(1, (v - 0.165) / 0.35));
+              r = 8 + 12 * skyT;
+              g = 14 + 22 * skyT;
+              b = 38 + 40 * skyT;
+
+              // 초승달
+              const moon = Math.pow((u - 0.88) / 0.020, 2) + Math.pow((v - 0.22) / 0.036, 2) <= 1.0;
+              const moonCut = Math.pow((u - 0.89) / 0.018, 2) + Math.pow((v - 0.21) / 0.032, 2) <= 1.0;
+              if (moon && !moonCut) {
+                r = 245; g = 238; b = 188;
+              }
+            } else if (winOuter) {
+              r = 92; g = 62; b = 40;
+            }
+            if (u >= 0.735 && u <= 0.925 && v >= 0.50 && v <= 0.52) {
+              r = 215; g = 228; b = 245; // 창틀 눈
+            }
+
+            // 안락의자
+            if (u >= 0.72 && u <= 0.84 && v >= 0.53 && v <= 0.74) { r = 128; g = 38; b = 38; }
+            if (u >= 0.70 && u <= 0.86 && v >= 0.67 && v <= 0.78) { r = 148; g = 48; b = 44; }
+            if (((u >= 0.69 && u <= 0.73) || (u >= 0.83 && u <= 0.87)) && v >= 0.61 && v <= 0.77) { r = 108; g = 30; b = 30; }
+            if (((u >= 0.71 && u <= 0.73) || (u >= 0.83 && u <= 0.85)) && v >= 0.78 && v <= 0.83) { r = 66; g = 40; b = 24; }
+
+            // 스탠드 조명
+            const pole = Math.abs(u - 0.90) <= 0.006 && v >= 0.50 && v <= 0.82;
+            const standBase = Math.abs(u - 0.90) <= 0.032 && v >= 0.81 && v <= 0.835;
+            if (pole || standBase) { r = 156; g = 128; b = 68; }
+            const shadeW = 0.022 + 0.028 * Math.max(0, Math.min(1, (v - 0.41) / 0.11));
+            if (Math.abs(u - 0.90) <= shadeW && v >= 0.41 && v <= 0.515) {
+              r = 255; g = 224; b = 148;
+            }
+
+            // 5) 중앙: 크리스마스 트리 + 선물 상자
+            if (u >= 0.465 && u <= 0.515 && v >= 0.71 && v <= 0.82) {
+              r = 78; g = 46; b = 24; // 기둥
+            }
+            for (const [y0, y1, w0, w1] of tiers) {
+              if (v >= y0 && v <= y1) {
+                const tProg = (v - y0) / (y1 - y0);
+                const halfW = w0 + (w1 - w0) * tProg;
+                const jagged = 0.012 * Math.sin((u - 0.49) * 85) * tProg;
+                if (Math.abs(u - 0.49) <= halfW + jagged) {
+                  const needle = 0.65 + 0.35 * Math.sin(u * 130 + v * 65);
+                  const dShade = 1.0 - 0.35 * (Math.abs(u - 0.49) / Math.max(halfW, 0.01));
+                  r = (14 + 16 * needle) * dShade;
+                  g = (68 + 48 * needle) * dShade;
+                  b = (26 + 18 * needle) * dShade;
+                }
+              }
+            }
+
+            // 선물 상자
+            for (const [x0, x1, y0, y1, boxC, ribC] of gifts) {
+              if (u >= x0 && u <= x1 && v >= y0 && v <= y1) {
+                const mx = (x0 + x1) * 0.5;
+                const my = (y0 + y1) * 0.5;
+                const isRib = Math.abs(u - mx) < 0.008 || Math.abs(v - my) < 0.014;
+                const c = isRib ? ribC : boxC;
+                r = c[0]; g = c[1]; b = c[2];
+              }
+            }
+
+            setPx(idx, r, g, b);
+          }
+        }
+      }
+
+      // 88개 꼬마전구 초기화
+      const BULB_PALETTE = [
+        [255, 218, 95],   // 골드
+        [255, 68, 72],    // 루비 레드
+        [82, 235, 132],   // 에메랄드
+        [95, 195, 255],   // 아이스 블루
+        [255, 150, 65],   // 앰버
+      ];
+
+      const bulbs = [];
+      for (let i = 0; i < N_BULBS; i++) {
+        const frac = (i + 0.5) / N_BULBS;
+        const vy = 0.18 + frac * 0.54;
+        const maxHalfW = 0.025 + frac * 0.175;
+        const swirl = Math.sin(frac * 7.5 * Math.PI * 2);
+        const vx = 0.49 + swirl * maxHalfW * 0.88 + (rand() - 0.5) * 0.012;
+        bulbs.push({
+          x: Math.max(2, Math.min(W - 3, Math.round(vx * (W - 1)))),
+          y: Math.max(2, Math.min(H - 3, Math.round(vy * (H - 1)))),
+          col: BULB_PALETTE[i % BULB_PALETTE.length],
+          phase: rand() * Math.PI * 2,
+          tOn: i < NOTE_T.length ? NOTE_T[i] : 0.2 + i * 0.25,
+        });
+      }
+
+      // 눈송이 초기화
+      const snow = [];
+      for (let i = 0; i < N_SNOW; i++) {
+        snow.push({
+          u: 0.735 + rand() * 0.19,
+          v: 0.165 + rand() * 0.35,
+          spd: 0.06 + rand() * 0.08,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+
+      const STAR_X = Math.round(W * 0.49);
+      const STAR_Y = Math.round(H * 0.12);
+
+      function splatCross(x, y, r, g, b, radius) {
+        if (x >= 0 && x < W && y >= 0 && y < H) {
+          const o = (y * W + x) * 3;
+          frameBuf[o] += r * 1.15;
+          frameBuf[o + 1] += g * 1.15;
+          frameBuf[o + 2] += b * 1.15;
+        }
+        for (let d = 1; d <= radius; d++) {
+          const wArm = 0.42 / d;
+          const pts = [[x - d, y], [x + d, y], [x, y - d], [x, y + d]];
+          for (const [px, py] of pts) {
+            if (px >= 0 && px < W && py >= 0 && py < H) {
+              const o = (py * W + px) * 3;
+              frameBuf[o] += r * wArm;
+              frameBuf[o + 1] += g * wArm;
+              frameBuf[o + 2] += b * wArm;
+            }
+          }
+        }
+      }
+
+      function findNoteIndex(tMusic) {
+        let lo = 0;
+        let hi = NOTE_T.length - 1;
+        let ans = -1;
+        while (lo <= hi) {
+          const mid = (lo + hi) >> 1;
+          if (NOTE_T[mid] <= tMusic) {
+            ans = mid;
+            lo = mid + 1;
+          } else {
+            hi = mid - 1;
+          }
+        }
+        return ans;
+      }
+
+      // =========================================================================
+      // 4. Canvas 렌더러 & 30fps 루프
+      // =========================================================================
+      const canvas = document.getElementById('screen');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const statusMetrics = document.getElementById('statusMetrics');
+      const btnAudio = document.getElementById('btnAudio');
+      const btnRestart = document.getElementById('btnRestart');
+      const btnAllOn = document.getElementById('btnAllOn');
+
+      const CELL_W = 10;
+      const CELL_H = 18;
+      canvas.width = W * CELL_W;
+      canvas.height = H * CELL_H;
+      ctx.font = `bold ${CELL_H - 2}px ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace`;
+      ctx.textBaseline = 'top';
+
+      buildStaticScene();
+
+      const player = new WebCarolPlayer();
+      let startWall = performance.now() / 1000;
+      let forceAllOn = false;
+      let lastFrameTime = performance.now();
+      let fpsSmooth = 30.0;
+
+      btnAudio.addEventListener('click', () => {
+        if (!player.playing) {
+          const tMusic = (performance.now() / 1000 - startWall) % DURATION;
+          player.startAudio(tMusic);
+          btnAudio.textContent = '🔇 캐롤 음소거';
+        } else {
+          player.stopAudio();
+          btnAudio.textContent = '♫ 캐롤 재생 (Jingle Bells)';
+        }
+      });
+
+      btnRestart.addEventListener('click', () => {
+        forceAllOn = false;
+        startWall = performance.now() / 1000;
+        if (player.playing) {
+          player.startAudio(0);
+        }
+      });
+
+      btnAllOn.addEventListener('click', () => {
+        forceAllOn = !forceAllOn;
+        btnAllOn.textContent = forceAllOn ? '✦ 순차 점등 모드' : '✦ 전구 88개 켜기';
+      });
+
+      function render(nowMs) {
+        requestAnimationFrame(render);
+
+        // 30fps 제한
+        const dtMs = nowMs - lastFrameTime;
+        if (dtMs < 31) return;
+        lastFrameTime = nowMs;
+        fpsSmooth = 0.85 * fpsSmooth + 0.15 * Math.min(60, 1000 / Math.max(1, dtMs));
+
+        const tTotal = nowMs / 1000 - startWall;
+        const tMusic = tTotal % DURATION;
+        const noteIdx = findNoteIndex(tMusic);
+
+        frameBuf.set(baseBuf);
+
+        // 1) 벽난로 불꽃 + 간접광 + 스탠드 조명 빛 번짐
+        const firePulse = 0.78 + 0.14 * Math.sin(tTotal * 7.3) + 0.08 * Math.sin(tTotal * 13.1);
+        const firePct = Math.round(Math.max(0, Math.min(100, firePulse * 100)));
+
+        for (let y = 0; y < H; y++) {
+          const v = y / (H - 1);
+          const fy = (0.74 - v) / 0.18;
+          for (let x = 0; x < W; x++) {
+            const u = x / (W - 1);
+            const idx = y * W + x;
+            const o = idx * 3;
+
+            if (fireboxMask[idx]) {
+              const fx = (u - 0.145) / 0.065;
+              const turb = 0.22 * Math.sin(v * 42 - tTotal * 14 + u * 25) + 0.14 * Math.cos(u * 65 + tTotal * 9.5);
+              const fShape = (1 - fy * 0.95) * firePulse - Math.abs(fx + turb * 0.45) * 0.85;
+              const fVal = Math.max(0, Math.min(1, fShape * 1.45));
+              if (fVal > 0.08) {
+                frameBuf[o] = Math.min(255, 185 + 110 * fVal);
+                frameBuf[o + 1] = Math.min(255, 55 + 195 * Math.pow(fVal, 1.4));
+                frameBuf[o + 2] = Math.min(255, 12 + 130 * Math.pow(fVal, 2.6));
+              }
+            }
+
+            // 벽난로 간접광
+            const df = Math.pow((u - 0.145) / 0.34, 2) + Math.pow((v - 0.68) / 0.36, 2);
+            if (df < 2.2) {
+              const glow = Math.exp(-df * 2.2) * 0.36 * firePulse;
+              frameBuf[o] += glow * 135;
+              frameBuf[o + 1] += glow * 58;
+              frameBuf[o + 2] += glow * 14;
+            }
+
+            // 우측 스탠드 조명 글로우
+            const dl = Math.pow((u - 0.90) / 0.16, 2) + Math.pow((v - 0.47) / 0.22, 2);
+            if (dl < 2.0) {
+              const lg = Math.exp(-dl * 2.4) * 0.32;
+              frameBuf[o] += lg * 140;
+              frameBuf[o + 1] += lg * 102;
+              frameBuf[o + 2] += lg * 42;
+            }
+          }
+        }
+
+        // 2) 창밖 눈송이
+        for (let i = 0; i < N_SNOW; i++) {
+          const s = snow[i];
+          const cv = 0.165 + ((s.v - 0.165 + s.spd * tTotal) % 0.35);
+          const cu = s.u + 0.008 * Math.sin(tTotal * 2.1 + s.phase);
+          const sx = Math.max(0, Math.min(W - 1, Math.floor(cu * (W - 1))));
+          const sy = Math.max(0, Math.min(H - 1, Math.floor(cv * (H - 1))));
+          const idx = sy * W + sx;
+          if (windowGlassMask[idx]) {
+            const o = idx * 3;
+            frameBuf[o] = 235;
+            frameBuf[o + 1] = 244;
+            frameBuf[o + 2] = 255;
+          }
+        }
+
+        // 3) 트리 꼭대기 별
+        const starPulse = 0.85 + 0.25 * Math.sin(tTotal * 4.2);
+        splatCross(STAR_X, STAR_Y, 255 * starPulse, 232 * starPulse, 110 * starPulse, 2);
+
+        // 4) 캐롤 동기화 88개 전구 (T_ON, exp 스파크, sin 파동, NOTE_G 리듬, 십자 Halo)
+        const curGroup = noteIdx >= 0 ? NOTE_G[noteIdx] : -1;
+        const beatDt = noteIdx >= 0 ? Math.max(0, tMusic - NOTE_T[noteIdx]) : 9.9;
+        const beatEnv = Math.exp(-beatDt * 6.5);
+
+        let litCount = 0;
+        for (let i = 0; i < N_BULBS; i++) {
+          const b = bulbs[i];
+          if (!forceAllOn && tTotal < b.tOn) continue;
+          litCount++;
+          const dt = forceAllOn ? 5.0 : Math.max(0, tTotal - b.tOn);
+          const spark = 1.65 * Math.exp(-dt * 4.5);
+          const shimmer = 0.72 + 0.28 * Math.sin(tTotal * 3.4 + b.phase);
+          const beatBoost = (curGroup >= 0 && (i % 4) === curGroup) ? 0.90 * beatEnv : 0;
+          const intensity = shimmer + spark + beatBoost;
+          splatCross(b.x, b.y, b.col[0] * intensity, b.col[1] * intensity, b.col[2] * intensity, 1);
+        }
+
+        // 5) Canvas 아스키 컬러 렌더링
+        ctx.fillStyle = '#060405';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let y = 0; y < H; y++) {
+          const py = y * CELL_H;
+          for (let x = 0; x < W; x++) {
+            const o = (y * W + x) * 3;
+            const r = frameBuf[o] > 255 ? 255 : frameBuf[o] < 0 ? 0 : frameBuf[o] | 0;
+            const g = frameBuf[o + 1] > 255 ? 255 : frameBuf[o + 1] < 0 ? 0 : frameBuf[o + 1] | 0;
+            const b = frameBuf[o + 2] > 255 ? 255 : frameBuf[o + 2] < 0 ? 0 : frameBuf[o + 2] | 0;
+
+            const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+            const ci = Math.min(N_CHARS - 1, Math.max(0, (lum * (N_CHARS - 1)) | 0));
+            if (ci === 0) continue;
+
+            ctx.fillStyle = `rgb(${r},${g},${b})`;
+            ctx.fillText(ASCII_RAMP[ci], x * CELL_W, py);
+          }
+        }
+
+        // 상태바 갱신
+        const audioLabel = player.playing ? '♫ Jingle Bells' : '♪ Silent Sync';
+        statusMetrics.innerHTML =
+          `<span>bulbs ${litCount}/${N_BULBS}</span>` +
+          `<span>fire ${firePct}%</span>` +
+          `<span>snow ${N_SNOW}</span>` +
+          `<span>${audioLabel}</span>` +
+          `<span>${fpsSmooth.toFixed(1)} fps</span>`;
+      }
+
+      requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
