@@ -5,15 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>🎄 Christmas Eve Living Room — Medley ASCII & Acoustic Visualizer</title>
   <style>
+    @font-face {
+      font-family: 'DungGeunMo';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
     :root {
-      --bg: #050306;
-      --glass: rgba(14, 10, 13, 0.78);
-      --border: rgba(242, 198, 125, 0.22);
-      --gold: #fae2b0;
-      --gold-soft: #d5b482;
-      --muted: #9f8a80;
-      --crimson: #b8332c;
-      --crimson-hi: #df4e40;
+      --paper: #F2ECE1;
+      --grid: #D97E54;
+      --navy: #1D4E68;
+      --navy-hi: #3B7A9E;
+      --navy-lo: #102E3E;
+      --crimson: #C84332;
+      --crimson-hi: #E56B5B;
+      --crimson-lo: #8C271B;
+      --amber: #F5B041;
+      --ink: #231F20;
+      --tape: rgba(216, 210, 197, 0.85);
     }
 
     * {
@@ -21,45 +32,85 @@
       margin: 0;
       padding: 0;
       -webkit-tap-highlight-color: transparent;
+      image-rendering: pixelated;
     }
 
     html, body {
       width: 100%;
       height: 100%;
-      background: radial-gradient(ellipse at 50% 35%, #170d11 0%, #060307 72%, #020103 100%);
-      color: var(--gold);
-      font-family: ui-monospace, "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to right, rgba(217, 126, 84, 0.26) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(217, 126, 84, 0.26) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      font-family: 'DungGeunMo', ui-monospace, "JetBrains Mono", "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
       overflow: hidden;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
+      position: relative;
+    }
+
+    /* 미세한 아날로그 종이 노이즈 레이어 (3~5%) */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     }
 
     .shell {
+      position: relative;
+      z-index: 1;
       width: 100%;
       max-width: 1360px;
       height: 100%;
       display: flex;
       flex-direction: column;
-      padding: 8px 10px 10px;
-      gap: 7px;
+      padding: 10px 12px 12px;
+      gap: 10px;
     }
 
+    /* 상단 붐박스 데크 HUD */
     .hud {
-      background: var(--glass);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 6px 14px;
-      font-size: clamp(10px, 1.45vw, 12px);
+      position: relative;
+      background: var(--navy);
+      color: var(--paper);
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      padding: 7px 14px;
+      font-size: clamp(11px, 1.45vw, 13px);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 6px 14px;
       user-select: none;
-      backdrop-filter: blur(10px);
+      box-shadow:
+        inset 2px 2px 0 var(--navy-hi),
+        inset -2px -2px 0 var(--navy-lo),
+        4px 4px 0 var(--ink);
     }
+
+    /* 마스킹 테이프 장식 */
+    .hud::before,
+    .hud::after {
+      content: "";
+      position: absolute;
+      width: 34px;
+      height: 10px;
+      background: var(--tape);
+      border: 1px solid rgba(35, 31, 32, 0.35);
+      top: -6px;
+      pointer-events: none;
+    }
+    .hud::before { left: 16px; transform: rotate(-4deg); }
+    .hud::after { right: 16px; transform: rotate(3deg); }
 
     .hud-left {
       display: flex;
@@ -68,13 +119,25 @@
       letter-spacing: 0.04em;
     }
 
+    .brand-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--paper);
+      text-shadow: 2px 2px 0 var(--ink);
+    }
+
+    /* LCD 주파수 디스플레이형 곡명 표시 */
     .song-pill {
-      font-size: 0.9em;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: rgba(242, 198, 125, 0.12);
-      border: 1px solid rgba(242, 198, 125, 0.28);
-      color: #ffe9be;
+      font-size: 0.92em;
+      padding: 3px 10px;
+      border-radius: 0;
+      background: var(--ink);
+      border: 2px solid var(--navy-lo);
+      color: var(--amber);
+      text-shadow: 0 0 6px rgba(245, 176, 65, 0.55);
+      box-shadow: inset 2px 2px 0 #120f10, inset -1px -1px 0 #3a3435;
+      letter-spacing: 0.03em;
     }
 
     .hud-right {
@@ -82,7 +145,7 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 8px 14px;
-      color: var(--gold-soft);
+      color: var(--paper);
     }
 
     .bulb-meter {
@@ -92,50 +155,64 @@
     }
 
     .bulb-track {
-      width: 64px;
-      height: 5px;
-      border-radius: 999px;
-      background: rgba(255, 220, 160, 0.14);
+      width: 68px;
+      height: 8px;
+      border-radius: 0;
+      background: var(--ink);
+      border: 1px solid var(--navy-hi);
       overflow: hidden;
+      padding: 1px;
     }
 
     .bulb-fill {
       height: 100%;
       width: 0%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, #ff9d47, #ffe28a);
-      transition: width 0.2s ease;
+      border-radius: 0;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--amber) 0px,
+        var(--amber) 4px,
+        var(--crimson) 4px,
+        var(--crimson) 6px
+      );
+      transition: width 0.2s steps(6);
     }
 
     .spec-bars {
       display: inline-flex;
       align-items: flex-end;
       gap: 2px;
-      height: 13px;
-      width: 44px;
+      height: 15px;
+      width: 48px;
+      padding: 2px 3px;
+      background: var(--ink);
+      border: 1px solid var(--navy-lo);
     }
 
     .spec-bars i {
       display: block;
       width: 2.5px;
       height: 2px;
-      border-radius: 2px;
-      background: linear-gradient(180deg, #fff1c2, #e58a42);
-      transition: height 0.05s linear;
+      border-radius: 0;
+      background: var(--amber);
+      transition: height 0.05s steps(4);
     }
 
+    /* 메인 캔버스 프레임 (붐박스 카세트 창) */
     .stage {
       position: relative;
       flex: 1;
       min-height: 0;
-      background: #040204;
-      border: 1px solid var(--border);
-      border-radius: 12px;
+      background: #0b080a;
+      border: 3px solid var(--ink);
+      border-radius: 0;
       overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), inset 0 0 48px rgba(255, 160, 80, 0.06);
+      box-shadow:
+        inset 0 0 0 2px #362e30,
+        6px 6px 0 var(--ink);
     }
 
     canvas {
@@ -145,17 +222,18 @@
       object-fit: contain;
     }
 
+    /* 시작 오버레이 (레트로 카세트 팝업 카드) */
     .overlay-start {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 50% 48%, rgba(18, 9, 12, 0.42), rgba(4, 2, 5, 0.82));
+      background: rgba(35, 31, 32, 0.72);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 14px;
+      gap: 16px;
       cursor: pointer;
-      transition: opacity 0.6s ease;
+      transition: opacity 0.45s ease;
       z-index: 5;
       text-align: center;
       padding: 20px;
@@ -166,87 +244,236 @@
       pointer-events: none;
     }
 
+    .overlay-card {
+      position: relative;
+      background: var(--paper);
+      background-image:
+        linear-gradient(to right, rgba(217, 126, 84, 0.2) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(217, 126, 84, 0.2) 1px, transparent 1px);
+      background-size: 16px 16px;
+      border: 3px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+      padding: 24px 28px;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .overlay-card::before,
+    .overlay-card::after {
+      content: "";
+      position: absolute;
+      width: 44px;
+      height: 12px;
+      background: var(--tape);
+      border: 1px solid rgba(35, 31, 32, 0.35);
+      top: -7px;
+    }
+    .overlay-card::before { left: 20px; transform: rotate(-6deg); }
+    .overlay-card::after { right: 20px; transform: rotate(5deg); }
+
     .overlay-title {
-      font-size: clamp(16px, 3.2vw, 24px);
+      font-size: clamp(16px, 3vw, 22px);
       font-weight: 700;
-      letter-spacing: 0.08em;
-      color: #fff0cc;
-      text-shadow: 0 0 24px rgba(255, 195, 100, 0.45);
+      letter-spacing: 0.06em;
+      background: var(--ink);
+      color: var(--amber);
+      padding: 6px 14px;
+      border: 2px solid var(--ink);
+      text-shadow: 0 0 8px rgba(245, 176, 65, 0.45);
     }
 
     .overlay-btn {
-      background: linear-gradient(135deg, var(--crimson-hi), var(--crimson));
-      border: 1px solid rgba(255, 224, 168, 0.6);
-      color: #fff8eb;
+      position: relative;
+      background: var(--crimson);
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      color: var(--paper);
       font-family: inherit;
-      font-size: clamp(13px, 2.8vw, 16px);
+      font-size: clamp(13px, 2.6vw, 16px);
       font-weight: 700;
-      padding: 13px 30px;
-      border-radius: 999px;
-      box-shadow: 0 0 36px rgba(224, 82, 56, 0.45), 0 10px 26px rgba(0, 0, 0, 0.55);
+      padding: 13px 26px;
+      box-shadow:
+        inset 2px 2px 0 var(--crimson-hi),
+        inset -2px -2px 0 var(--crimson-lo),
+        4px 4px 0 var(--ink);
       cursor: pointer;
       letter-spacing: 0.04em;
-      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      transition: transform 0.08s steps(2), box-shadow 0.08s steps(2), background 0.12s steps(2);
     }
 
     .overlay-btn:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 0 46px rgba(235, 102, 68, 0.6), 0 12px 30px rgba(0, 0, 0, 0.6);
+      background: var(--navy);
+      color: var(--amber);
+      box-shadow:
+        inset 2px 2px 0 var(--navy-hi),
+        inset -2px -2px 0 var(--navy-lo),
+        4px 4px 0 var(--ink);
+    }
+
+    .overlay-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow:
+        inset 2px 2px 0 var(--crimson-lo),
+        inset -2px -2px 0 var(--crimson-hi),
+        1px 1px 0 var(--ink);
     }
 
     .overlay-sub {
-      font-size: clamp(11px, 2vw, 13px);
-      color: #e6cbb0;
-      opacity: 0.92;
-      max-width: 520px;
-      line-height: 1.5;
+      font-size: clamp(11px, 1.9vw, 13px);
+      color: var(--ink);
+      line-height: 1.6;
     }
 
+    /* 하단 물리 카세트 데크 컨트롤 바 */
     .controls {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: center;
-      gap: 7px;
-      transition: opacity 0.45s ease;
+      gap: 10px;
+      padding: 2px 0 4px;
+      transition: opacity 0.35s ease;
     }
 
     .controls.dimmed {
-      opacity: 0.36;
+      opacity: 0.55;
     }
 
     .controls:hover {
       opacity: 1;
     }
 
+    @keyframes pixelSnowFall {
+      0%   { background-position: 0 0, 8px -4px; }
+      100% { background-position: 0 12px, 8px 8px; }
+    }
+
+    @keyframes reelSpin {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    @keyframes eqBounce {
+      0%   { content: "▁▃▅"; }
+      25%  { content: "▃▆▂"; }
+      50%  { content: "▆▂▇"; }
+      75%  { content: "▂▅▃"; }
+      100% { content: "▁▃▅"; }
+    }
+
+    /* A. 픽셀 아트 버튼 (Default / Hover / Active) */
     button.ctrl {
+      position: relative;
       appearance: none;
-      border: 1px solid var(--border);
-      background: var(--glass);
-      color: var(--gold);
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      background-color: var(--navy);
+      background-image:
+        radial-gradient(1px 1px at 14% 25%, rgba(255, 255, 255, 0.55) 100%, transparent 0),
+        radial-gradient(1px 1px at 82% 65%, rgba(245, 176, 65, 0.65) 100%, transparent 0);
+      background-size: 24px 12px;
+      color: var(--paper);
       font-family: inherit;
-      font-size: clamp(11px, 2.2vw, 12.5px);
-      padding: 7px 14px;
-      border-radius: 999px;
-      cursor: pointer;
-      backdrop-filter: blur(8px);
-      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
-    }
-
-    button.ctrl:active {
-      transform: scale(0.96);
-    }
-
-    button.ctrl.primary {
-      background: linear-gradient(135deg, #d14436, #9f2622);
-      border-color: rgba(255, 208, 148, 0.5);
-      color: #fff8eb;
+      font-size: clamp(11px, 2vw, 13px);
       font-weight: 700;
-      box-shadow: 0 0 18px rgba(215, 72, 54, 0.35);
+      letter-spacing: 0.03em;
+      padding: 9px 16px;
+      cursor: pointer;
+      box-shadow:
+        inset 2px 2px 0 var(--navy-hi),
+        inset -2px -2px 0 var(--navy-lo),
+        4px 4px 0 var(--ink);
+      transition: transform 0.08s steps(2), box-shadow 0.08s steps(2), background-color 0.1s steps(2);
+      animation: pixelSnowFall 2.4s steps(4) infinite;
+    }
+
+    button.ctrl::before,
+    button.ctrl::after {
+      display: inline-block;
+      opacity: 0;
+      width: 0;
+      overflow: hidden;
+      vertical-align: middle;
+      color: var(--amber);
+      transition: opacity 0.1s steps(2), width 0.1s steps(2);
+    }
+
+    button.ctrl::before {
+      content: "❄ ";
+    }
+
+    button.ctrl::after {
+      content: " ❄";
     }
 
     button.ctrl:hover {
-      border-color: rgba(255, 218, 155, 0.5);
+      background-color: var(--crimson);
+      color: var(--paper);
+      box-shadow:
+        inset 2px 2px 0 var(--crimson-hi),
+        inset -2px -2px 0 var(--crimson-lo),
+        4px 4px 0 var(--ink);
+    }
+
+    button.ctrl:hover::before,
+    button.ctrl:hover::after {
+      opacity: 1;
+      width: 1.3em;
+    }
+
+    button.ctrl:active {
+      transform: translate(3px, 3px);
+      box-shadow:
+        inset 2px 2px 0 var(--crimson-lo),
+        inset -2px -2px 0 var(--crimson-hi),
+        1px 1px 0 var(--ink);
+    }
+
+    /* 메인 CTA 버튼 (크림슨 레드 + LCD 골드 포인트 + 이퀄라이저) */
+    button.ctrl.primary {
+      background-color: var(--crimson);
+      color: var(--paper);
+      box-shadow:
+        inset 2px 2px 0 var(--crimson-hi),
+        inset -2px -2px 0 var(--crimson-lo),
+        4px 4px 0 var(--ink);
+    }
+
+    button.ctrl.primary::before {
+      content: "(@) ";
+      opacity: 1;
+      width: auto;
+      margin-right: 4px;
+      color: var(--amber);
+      animation: reelSpin 1.6s steps(4) infinite;
+    }
+
+    button.ctrl.primary:hover {
+      background-color: var(--ink);
+      color: var(--amber);
+      box-shadow:
+        inset 2px 2px 0 #423c3e,
+        inset -2px -2px 0 #0f0d0e,
+        4px 4px 0 var(--crimson);
+    }
+
+    button.ctrl.primary:hover::after {
+      content: " ▁▃▅";
+      opacity: 1;
+      width: auto;
+      margin-left: 4px;
+      animation: eqBounce 0.6s steps(1) infinite;
+    }
+
+    button.ctrl.primary:active {
+      transform: translate(3px, 3px);
+      box-shadow:
+        inset 2px 2px 0 #0f0d0e,
+        inset -2px -2px 0 #423c3e,
+        1px 1px 0 var(--ink);
     }
   </style>
 </head>
@@ -254,8 +481,8 @@
   <div class="shell" id="shell">
     <header class="hud">
       <div class="hud-left">
-        <span>🎄 <strong>CHRISTMAS EVE</strong></span>
-        <span class="song-pill" id="songPill">♪ Silent Night → Jingle Bells</span>
+        <span class="brand-tag">🎄 <strong>CHRISTMAS EVE</strong></span>
+        <span class="song-pill" id="songPill">♪ Silent Night → Vánoce přicházejí → Jingle Bells</span>
       </div>
       <div class="hud-right">
         <span class="bulb-meter">
@@ -272,11 +499,13 @@
     <main class="stage" id="stage">
       <canvas id="screen" aria-label="Christmas Eve Living Room Medley Visualizer"></canvas>
       <div class="overlay-start" id="overlayStart">
-        <div class="overlay-title">CHRISTMAS EVE LIVING ROOM</div>
-        <button class="overlay-btn" id="btnOverlayPlay">▶ 캐롤 메들리와 함께 거실 불 켜기</button>
-        <div class="overlay-sub">
-          벽난로 점화 → 촛불 &amp; 스탠드 → <strong>고요한 밤 거룩한 밤</strong>에서 <strong>징글벨</strong>로 이어지는<br />
-          어쿠스틱 하프·오르골·오케스트라 메들리와 88개 전구 1:1 싱크 점등
+        <div class="overlay-card">
+          <div class="overlay-title">✦ CHRISTMAS EVE LIVING ROOM ✦</div>
+          <button class="overlay-btn" id="btnOverlayPlay">▶ 캐롤 메들리와 함께 거실 불 켜기</button>
+          <div class="overlay-sub">
+            벽난로 점화 → 촛불 &amp; 스탠드 → <strong>고요한 밤</strong> → <strong>Vánoce, Vánoce přicházejí</strong> → <strong>징글벨</strong><br />
+            어쿠스틱 하프·오르골·오케스트라 메들리와 88개 전구 1:1 싱크 점등
+          </div>
         </div>
       </div>
     </main>
@@ -404,10 +633,93 @@
           ct += d;
         }
         curT = Math.max(mt, ct);
+        const VANOCE_START = curT;
+
+        // ------------------------------------------------------------------
+        // [PART 2] Vánoce, Vánoce přicházejí (체코 캐롤, C Major / G Major, 4/4, 120 BPM)
+        // ------------------------------------------------------------------
+        const vnBeat = 60.0 / 120.0;
+        const vnChorusM = [
+          // Vá-no-ce, Vá-no-ce při-chá-ze-jí, zpí-vej-me přá-te-lé
+          ['G4', 0.5], ['C5', 0.5], ['E5', 1], ['G4', 0.5], ['C5', 0.5], ['E5', 1],
+          ['D5', 0.5], ['E5', 0.5], ['F5', 0.5], ['D5', 0.5], ['B4', 2],
+          ['B4', 0.5], ['C5', 0.5], ['D5', 1], ['F5', 0.5], ['E5', 0.5], ['D5', 1],
+          ['E5', 2], ['C5', 1], ['R', 0.5], ['G4', 0.5],
+          // po ro-ce Vá-no-ce, Vá-no-ce při-chá-ze-jí, šťast-né a ve-se-lé
+          ['G4', 0.5], ['C5', 0.5], ['E5', 1], ['G4', 0.5], ['C5', 0.5], ['E5', 1],
+          ['D5', 0.5], ['E5', 0.5], ['F5', 0.5], ['D5', 0.5], ['B4', 2],
+          ['B4', 0.5], ['C5', 0.5], ['D5', 1], ['G5', 0.5], ['F5', 0.5], ['D5', 1],
+          ['C5', 3], ['R', 1],
+        ];
+
+        const vnChorusC = [
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 4], [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 4], [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+        ];
+
+        const vnVerseM = [
+          // Proč si dě-da ří-ci ne-dá, tlu-če o stůl v před-sí-ni
+          ['D5', 0.5], ['B4', 0.5], ['D5', 0.5], ['B4', 0.5], ['G4', 1], ['B4', 1],
+          ['A4', 0.5], ['C5', 0.5], ['A4', 0.5], ['F#4', 0.5], ['D4', 2],
+          ['D5', 0.5], ['C5', 0.5], ['A4', 0.5], ['F#4', 0.5], ['A4', 1], ['C5', 1],
+          ['B4', 2], ['G4', 2],
+          // a pak bě-da mar-ně hle-dá kap-ra pod skří-ní
+          ['D5', 0.5], ['B4', 0.5], ['D5', 0.5], ['B4', 0.5], ['G4', 1], ['B4', 1],
+          ['A4', 0.5], ['C5', 0.5], ['A4', 0.5], ['F#4', 0.5], ['D4', 2],
+          ['D5', 0.5], ['C5', 0.5], ['A4', 0.5], ['F#4', 0.5], ['A4', 1], ['D5', 1],
+          ['G4', 2], ['G4', 1], ['F4', 1],
+        ];
+
+        const vnVerseC = [
+          [['G3', 'B3', 'D4', 'G4'], 'G2', 4], [['D3', 'A3', 'C4', 'F#4'], 'D2', 4],
+          [['D3', 'A3', 'C4', 'F#4'], 'D2', 4], [['G3', 'B3', 'D4', 'G4'], 'G2', 4],
+          [['G3', 'B3', 'D4', 'G4'], 'G2', 4], [['D3', 'A3', 'C4', 'F#4'], 'D2', 4],
+          [['D3', 'A3', 'C4', 'F#4'], 'D2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+        ];
+
+        const vnAllM = [...vnChorusM, ...vnVerseM, ...vnChorusM];
+        const vnAllC = [...vnChorusC, ...vnVerseC, ...vnChorusC];
+
+        mt = curT;
+        for (let i = 0; i < vnAllM.length; i++) {
+          const [n, b] = vnAllM[i];
+          const d = b * vnBeat;
+          const m = toMidi(n);
+          if (m > 0) {
+            NOTE_T.push(mt);
+            NOTE_G.push(m % 4);
+            MELODY_EV.push({
+              t: mt,
+              dur: d,
+              freq: m2f(m),
+              midi: m,
+              part: 'vanoce',
+              vel: 0.90 + 0.08 * Math.sin(i * 0.6),
+            });
+          }
+          mt += d;
+        }
+        ct = curT;
+        for (let i = 0; i < vnAllC.length; i++) {
+          const [notes, bass, b] = vnAllC[i];
+          const d = b * vnBeat;
+          CHORD_EV.push({
+            t: ct,
+            dur: d,
+            freqs: notes.map((x) => m2f(toMidi(x))),
+            bass: m2f(toMidi(bass)),
+            part: 'vanoce',
+            sleigh: true,
+          });
+          ct += d;
+        }
+        curT = Math.max(mt, ct);
         const JINGLE_START = curT;
 
         // ------------------------------------------------------------------
-        // [PART 2] 징글벨 (Jingle Bells, C Major, 4/4, 128 BPM) — 풀 오케스트라 클라이맥스
+        // [PART 3] 징글벨 (Jingle Bells, C Major, 4/4, 128 BPM) — 풀 오케스트라 클라이맥스
         // ------------------------------------------------------------------
         const jbBeat = 60.0 / 128.0;
         const jbChorusM = [
@@ -514,6 +826,7 @@
         return {
           duration: Math.max(mt, ct) + 1.2,
           silentStart: SILENT_START,
+          vanoceStart: VANOCE_START,
           jingleStart: JINGLE_START,
         };
       }
@@ -2064,9 +2377,11 @@
         const curSong =
           tMusic < SCORE.silentStart
             ? '♫ Intro (Harp)'
-            : tMusic < SCORE.jingleStart
+            : tMusic < SCORE.vanoceStart
               ? '♫ 고요한 밤 거룩한 밤'
-              : '♫ 징글벨 (Jingle Bells)';
+              : tMusic < SCORE.jingleStart
+                ? '♫ Vánoce, Vánoce přicházejí'
+                : '♫ 징글벨 (Jingle Bells)';
         songPill.textContent = audio.playing ? curSong : '♪ ' + curSong.slice(2);
         txtBulbs.textContent = `bulbs ${String(litCount).padStart(2, '0')}/${N_BULBS}`;
         bulbFill.style.width = `${(litCount / N_BULBS) * 100}%`;
