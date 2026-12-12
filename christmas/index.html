@@ -419,6 +419,21 @@
       font-size: 12px;
     }
 
+    .label-short { display: none; }
+
+    @media (max-width: 640px) {
+      .label-full { display: none; }
+      .label-short { display: inline; }
+      .controls-dock button.ctrl.primary::before,
+      .controls-dock button.ctrl.primary:hover::after {
+        display: none;
+      }
+      .controls-dock button.ctrl {
+        padding: 6px 9px;
+        font-size: 11px;
+      }
+    }
+
     @keyframes pixelSnowFall {
       0%   { background-position: 0 0, 8px -4px; }
       100% { background-position: 0 12px, 8px 8px; }
@@ -593,7 +608,7 @@
           <button id="btnFull" class="ctrl">⛶ 전체화면</button>
         </div>
         <div class="controls-dock">
-          <button id="btnAudio" class="ctrl primary">♫ 메들리 재생</button>
+          <button id="btnAudio" class="ctrl primary"><span class="label-full">♫ 메들리 재생</span><span class="label-short">🔇 OFF</span></button>
           <button id="btnSettings" class="ctrl" type="button" title="설정" aria-label="설정" aria-expanded="false">⚙</button>
         </div>
       </div>
@@ -2118,13 +2133,19 @@
       window.addEventListener('pointermove', wakeControls, { passive: true });
       window.addEventListener('touchstart', wakeControls, { passive: true });
 
+      function setAudioLabel(playing) {
+        btnAudio.innerHTML = playing
+          ? '<span class="label-full">🔇 메들리 음소거</span><span class="label-short">🔊 ON</span>'
+          : '<span class="label-full">♫ 메들리 재생</span><span class="label-short">🔇 OFF</span>';
+      }
+
       function startExperience() {
         overlayStart.classList.add('hidden');
         clockT = 0;
         forceAllOn = false;
         btnAllOn.textContent = '★ 전구 88개 켜기';
         audio.start(0);
-        btnAudio.textContent = '🔇 메들리 음소거';
+        setAudioLabel(true);
         wakeControls();
       }
 
@@ -2139,10 +2160,10 @@
         if (!audio.playing) {
           const tMusic = clockT % DURATION;
           audio.start(tMusic);
-          btnAudio.textContent = '🔇 메들리 음소거';
+          setAudioLabel(true);
         } else {
           audio.stop();
-          btnAudio.textContent = '♫ 메들리 재생';
+          setAudioLabel(false);
         }
         wakeControls();
       });
@@ -2170,7 +2191,7 @@
         const nextIdx = (curIdx + delta + TRACK_STARTS.length) % TRACK_STARTS.length;
         clockT = TRACK_STARTS[nextIdx];
         audio.start(clockT);
-        btnAudio.textContent = '🔇 메들리 음소거';
+        setAudioLabel(true);
         wakeControls();
       }
 
