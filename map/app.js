@@ -1,0 +1,414 @@
+import { COUNTRIES } from './countries.js';
+
+const WORLD_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
+const MAX_LIVES = 5;
+const ARROWS = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'];
+
+const el = {
+  svg: document.getElementById('map-svg'),
+  loading: document.getElementById('loading'),
+  input: document.getElementById('guess-input'),
+  submit: document.getElementById('submit-btn'),
+  suggestions: document.getElementById('suggestions'),
+  guesses: document.getElementById('guesses'),
+  hearts: document.getElementById('hearts'),
+  score: document.getElementById('score'),
+  streak: document.getElementById('streak'),
+  hintContinent: document.getElementById('hint-continent'),
+  hintCapital: document.getElementById('hint-capital'),
+  hintFlag: document.getElementById('hint-flag'),
+  resultBox: document.getElementById('result-box'),
+  resultTitle: document.getElementById('result-title'),
+  resultMeta: document.getElementById('result-meta'),
+  nextBtn: document.getElementById('next-btn'),
+  skipBtn: document.getElementById('skip-btn'),
+  focusBtn: document.getElementById('focus-btn'),
+  resetZoomBtn: document.getElementById('reset-zoom-btn'),
+  diffBtns: document.querySelectorAll('.diff-btn'),
+};
+
+let svg, g, labelsG, projection, pathGen, zoom;
+let width = 960, height = 560;
+let features = [];
+let neighborsByIndex = [];
+let playable = []; // { id, index, feature, centroid, ko, en, continent, capital, flag, aliases }
+let byId = new Map();
+
+let state = {
+  difficulty: 'easy',
+  target: null,
+  lives: MAX_LIVES,
+  guesses: [],
+  finished: false,
+  score: 0,
+  streak: 0,
+  activeSuggestion: -1,
+  filtered: [],
+};
+
+function calcBearing([lon1, lat1], [lon2, lat2]) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const dLon = toRad(lon2 - lon1);
+  const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+  const x =
+    Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
+    Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+  const deg = ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+  return ARROWS[Math.round(deg / 45) % 8];
+}
+
+function calcDistanceKm(c1, c2) {
+  return Math.round(d3.geoDistance(c1, c2) * 6371);
+}
+
+function focusOnTarget(animated = true) {
+  if (!state.target) return;
+  const [[x0, y0], [x1, y1]] = pathGen.bounds(state.target.feature);
+  const dx = Math.max(x1 - x0, 12);
+  const dy = Math.max(y1 - y0, 12);
+  // 경도 180도 걸친 국가(러시아, 미국 등)는 bounds가 과도하게 넓으므로 중심 기준 적정 줌 사용
+  let k, tx, ty;
+  if (dx > width * 0.75) {
+    const [cx, cy] = projection(state.target.centroid);
+    k = 2.2;
+    tx = width / 2 - k * cx;
+    ty = height / 2 - k * cy;
+  } else {
+    k = Math.max(1.8, Math.min(7, 0.35 / Math.max(dx / width, dy / height)));
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2;
+    tx = width / 2 - k * cx;
+    ty = height / 2 - k * cy;
+  }
+  const transform = d3.zoomIdentity.translate(tx, ty).scale(k);
+  if (animated) {
+    svg.transition().duration(650).call(zoom.transform, transform);
+  } else {
+    svg.call(zoom.transform, transform);
+  }
+}
+
+function resetZoom() {
+  svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
+}
+
+function renderMapState() {
+  const t = state.target;
+  if (!t) return;
+
+  const neighborIds = new Set(
+    (neighborsByIndex[t.index] || [])
+      .map((idx) => features[idx]?.id)
+      .filter((id) => byId.has(id))
+  );
+  const guessedIds = new Set(state.guesses.map((g) => g.country.id));
+
+  g.selectAll('path.country')
+    .attr('class', (d) => {
+      if (d.id === t.id) return state.finished ? 'country solved' : 'country target';
+      if (guessedIds.has(d.id)) return 'country guessed';
+      if (neighborIds.has(d.id)) return 'country neighbor';
+      return 'country';
+    });
+
+  labelsG.selectAll('*').remove();
+
+  // 문제 국가 ? 마커 (또는 정답 공개 시 국가명)
+  const [tx, ty] = projection(t.centroid);
+  if (Number.isFinite(tx) && Number.isFinite(ty)) {
+    labelsG
+      .append('text')
+      .attr('class', state.finished ? 'map-label' : 'target-mark')
+      .attr('x', tx)
+      .attr('y', ty)
+      .text(state.finished ? `${t.flag} ${t.ko}` : '?');
+  }
+
+  // 난이도별 주변국 라벨
+  if (state.difficulty !== 'hard') {
+    let neighborList = [...neighborIds].map((id) => byId.get(id)).filter(Boolean);
+    if (state.difficulty === 'normal') {
+      neighborList = neighborList.slice(0, 2);
+    }
+    for (const nb of neighborList) {
+      const [nx, ny] = projection(nb.centroid);
+      if (!Number.isFinite(nx) || !Number.isFinite(ny)) continue;
+      labelsG
+        .append('text')
+        .attr('class', 'map-label')
+        .attr('x', nx)
+        .attr('y', ny)
+        .text(nb.ko);
+    }
+  }
+}
+
+function updateHints() {
+  const t = state.target;
+  const wrongCount = state.guesses.filter((g) => !g.correct).length;
+
+  const showContinent = state.difficulty === 'easy' || wrongCount >= 1 || state.finished;
+  const showCapital = wrongCount >= 1 || state.finished;
+  const showFlag = wrongCount >= 2 || state.finished;
+
+  el.hintContinent.textContent = showContinent ? t.continent : '1차 오답 시 공개';
+  el.hintContinent.className = showContinent ? '' : 'hint-locked';
+
+  el.hintCapital.textContent = showCapital ? t.capital : '1차 오답 시 공개';
+  el.hintCapital.className = showCapital ? '' : 'hint-locked';
+
+  el.hintFlag.textContent = showFlag ? t.flag : '2차 오답 시 공개';
+  el.hintFlag.className = showFlag ? '' : 'hint-locked';
+}
+
+function updateHearts() {
+  el.hearts.textContent = '❤️'.repeat(state.lives) + '🖤'.repeat(MAX_LIVES - state.lives);
+}
+
+function renderGuesses() {
+  el.guesses.innerHTML = '';
+  for (const item of state.guesses) {
+    const row = document.createElement('div');
+    row.className = `guess-row${item.correct ? ' correct' : ''}`;
+    row.innerHTML = `
+      <span>${item.country.flag} ${item.country.ko}</span>
+      <span class="dist">${item.correct ? '정답!' : `${item.distance.toLocaleString()} km`}</span>
+      <span>${item.correct ? '🎉' : item.arrow}</span>
+    `;
+    el.guesses.appendChild(row);
+  }
+}
+
+function finishRound(won) {
+  state.finished = true;
+  el.input.disabled = true;
+  el.submit.disabled = true;
+  el.skipBtn.disabled = true;
+  closeSuggestions();
+
+  if (won) {
+    const diffMult = state.difficulty === 'hard' ? 3 : state.difficulty === 'normal' ? 2 : 1;
+    state.score += state.lives * 20 * diffMult;
+    state.streak += 1;
+  } else {
+    state.streak = 0;
+  }
+  el.score.textContent = state.score;
+  el.streak.textContent = state.streak;
+
+  const t = state.target;
+  el.resultBox.className = `result-box show ${won ? 'win' : 'lose'}`;
+  el.resultTitle.textContent = won
+    ? `🎉 정답! ${t.flag} ${t.ko} (${t.en})`
+    : `정답은 ${t.flag} ${t.ko} (${t.en})`;
+  el.resultMeta.textContent = `대륙: ${t.continent} · 수도: ${t.capital}`;
+
+  updateHints();
+  renderMapState();
+}
+
+function submitGuess(country) {
+  if (state.finished || !country) return;
+  if (state.guesses.some((g) => g.country.id === country.id)) return;
+
+  const isCorrect = country.id === state.target.id;
+  const distance = isCorrect ? 0 : calcDistanceKm(country.centroid, state.target.centroid);
+  const arrow = isCorrect ? '🎉' : calcBearing(country.centroid, state.target.centroid);
+
+  state.guesses.unshift({ country, correct: isCorrect, distance, arrow });
+  if (!isCorrect) state.lives -= 1;
+
+  el.input.value = '';
+  closeSuggestions();
+  updateHearts();
+  renderGuesses();
+  updateHints();
+  renderMapState();
+
+  if (isCorrect) {
+    finishRound(true);
+  } else if (state.lives <= 0) {
+    finishRound(false);
+  }
+}
+
+function startNewRound() {
+  const pool = playable.filter((c) => c.id !== state.target?.id);
+  state.target = pool[Math.floor(Math.random() * pool.length)];
+  state.lives = MAX_LIVES;
+  state.guesses = [];
+  state.finished = false;
+
+  el.input.value = '';
+  el.input.disabled = false;
+  el.submit.disabled = false;
+  el.skipBtn.disabled = false;
+  el.resultBox.className = 'result-box';
+
+  updateHearts();
+  renderGuesses();
+  updateHints();
+  renderMapState();
+  focusOnTarget(true);
+  el.input.focus();
+}
+
+function findMatches(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) return [];
+  return playable
+    .filter(
+      (c) =>
+        c.ko.toLowerCase().includes(q) ||
+        c.en.toLowerCase().includes(q) ||
+        c.aliases.some((a) => a.toLowerCase().includes(q))
+    )
+    .slice(0, 8);
+}
+
+function closeSuggestions() {
+  el.suggestions.classList.remove('open');
+  el.suggestions.innerHTML = '';
+  state.activeSuggestion = -1;
+  state.filtered = [];
+}
+
+function renderSuggestions(list) {
+  state.filtered = list;
+  state.activeSuggestion = list.length ? 0 : -1;
+  if (!list.length) {
+    closeSuggestions();
+    return;
+  }
+  el.suggestions.innerHTML = '';
+  list.forEach((c, idx) => {
+    const div = document.createElement('div');
+    div.className = `suggestion-item${idx === 0 ? ' active' : ''}`;
+    div.innerHTML = `<span>${c.flag} ${c.ko}</span><span class="suggestion-en">${c.en}</span>`;
+    div.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      submitGuess(c);
+    });
+    el.suggestions.appendChild(div);
+  });
+  el.suggestions.classList.add('open');
+}
+
+function handleSubmitText() {
+  const q = el.input.value.trim().toLowerCase();
+  if (!q) return;
+  const exact = playable.find(
+    (c) =>
+      c.ko.toLowerCase() === q ||
+      c.en.toLowerCase() === q ||
+      c.aliases.some((a) => a.toLowerCase() === q)
+  );
+  if (exact) {
+    submitGuess(exact);
+  } else if (state.filtered.length > 0) {
+    const pick = state.filtered[Math.max(0, state.activeSuggestion)];
+    submitGuess(pick);
+  }
+}
+
+async function init() {
+  try {
+    const world = await d3.json(WORLD_URL);
+    const geom = world.objects.countries;
+    features = topojson.feature(world, geom).features;
+    neighborsByIndex = topojson.neighbors(geom.geometries);
+
+    features.forEach((feature, index) => {
+      const id = String(feature.id).padStart(3, '0');
+      feature.id = id;
+      const meta = COUNTRIES[id];
+      if (!meta) return;
+      const [ko, en, continent, capital, flag, aliases = []] = meta;
+      const item = {
+        id,
+        index,
+        feature,
+        centroid: d3.geoCentroid(feature),
+        ko,
+        en,
+        continent,
+        capital,
+        flag,
+        aliases,
+      };
+      playable.push(item);
+      byId.set(id, item);
+    });
+
+    svg = d3.select('#map-svg').attr('viewBox', `0 0 ${width} ${height}`);
+    projection = d3.geoNaturalEarth1().fitSize([width, height], { type: 'Sphere' });
+    pathGen = d3.geoPath(projection);
+
+    const rootG = svg.append('g');
+    g = rootG.append('g');
+    labelsG = rootG.append('g');
+
+    g.selectAll('path.country')
+      .data(features)
+      .join('path')
+      .attr('class', 'country')
+      .attr('d', pathGen);
+
+    zoom = d3
+      .zoom()
+      .scaleExtent([1, 12])
+      .on('zoom', (event) => {
+        rootG.attr('transform', event.transform);
+        const inv = 1 / Math.sqrt(event.transform.k);
+        labelsG.selectAll('.map-label').style('font-size', `${10 * inv}px`);
+        labelsG.selectAll('.target-mark').style('font-size', `${14 * inv}px`);
+      });
+
+    svg.call(zoom);
+    el.loading.style.display = 'none';
+    startNewRound();
+  } catch (err) {
+    el.loading.textContent = '지도 데이터를 불러오지 못했습니다. 새로고침해 주세요.';
+    console.error(err);
+  }
+}
+
+el.input.addEventListener('input', () => renderSuggestions(findMatches(el.input.value)));
+el.input.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowDown' && state.filtered.length) {
+    e.preventDefault();
+    state.activeSuggestion = (state.activeSuggestion + 1) % state.filtered.length;
+    [...el.suggestions.children].forEach((node, i) =>
+      node.classList.toggle('active', i === state.activeSuggestion)
+    );
+  } else if (e.key === 'ArrowUp' && state.filtered.length) {
+    e.preventDefault();
+    state.activeSuggestion = (state.activeSuggestion - 1 + state.filtered.length) % state.filtered.length;
+    [...el.suggestions.children].forEach((node, i) =>
+      node.classList.toggle('active', i === state.activeSuggestion)
+    );
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    handleSubmitText();
+  } else if (e.key === 'Escape') {
+    closeSuggestions();
+  }
+});
+el.input.addEventListener('blur', () => setTimeout(closeSuggestions, 120));
+el.submit.addEventListener('click', handleSubmitText);
+el.nextBtn.addEventListener('click', startNewRound);
+el.skipBtn.addEventListener('click', () => finishRound(false));
+el.focusBtn.addEventListener('click', () => focusOnTarget(true));
+el.resetZoomBtn.addEventListener('click', resetZoom);
+
+el.diffBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    el.diffBtns.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.difficulty = btn.dataset.diff;
+    updateHints();
+    renderMapState();
+  });
+});
+
+init();

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Borders — 지리 퀴즈</title>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #111a2e;
+      --border: #1e2d4d;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --target: #f59e0b;
+      --neighbor: #243656;
+      --land: #18253d;
+      --correct: #22c55e;
+      --wrong: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 12px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .brand a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .brand a:hover { color: var(--text); border-color: var(--accent); }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .diff-group {
+      display: inline-flex;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .diff-btn {
+      background: transparent;
+      color: var(--muted);
+      border: none;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .diff-btn.active {
+      background: var(--accent);
+      color: #082f49;
+    }
+    .stats {
+      display: flex;
+      gap: 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .stats strong { color: var(--text); }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 16px;
+      padding: 16px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+      .map-card { min-height: 360px; }
+    }
+    .map-card {
+      position: relative;
+      background: #08101d;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      min-height: 520px;
+    }
+    #map-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    #map-svg:active { cursor: grabbing; }
+    .country {
+      fill: var(--land);
+      stroke: #0b1220;
+      stroke-width: 0.5;
+      transition: fill 0.2s;
+    }
+    .country.neighbor { fill: var(--neighbor); }
+    .country.target {
+      fill: var(--target);
+      stroke: #fef3c7;
+      stroke-width: 1.1;
+    }
+    .country.guessed { fill: #334155; }
+    .country.solved { fill: var(--correct); }
+    .map-label {
+      fill: #cbd5e1;
+      font-size: 10px;
+      font-weight: 600;
+      text-anchor: middle;
+      pointer-events: none;
+      paint-order: stroke;
+      stroke: #08101d;
+      stroke-width: 3px;
+      stroke-linejoin: round;
+    }
+    .target-mark {
+      fill: #0b1220;
+      font-size: 14px;
+      font-weight: 800;
+      text-anchor: middle;
+      dominant-baseline: central;
+      pointer-events: none;
+    }
+    .map-toolbar {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      display: flex;
+      gap: 6px;
+    }
+    .icon-btn {
+      background: rgba(17, 26, 46, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+    .loading {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .lives {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.9rem;
+    }
+    .hearts { letter-spacing: 2px; font-size: 1rem; }
+    .search-wrap { position: relative; }
+    .search-row { display: flex; gap: 8px; }
+    #guess-input {
+      flex: 1;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    #guess-input:focus { border-color: var(--accent); }
+    .primary-btn {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .primary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .suggestions {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 4px);
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 20;
+      display: none;
+    }
+    .suggestions.open { display: block; }
+    .suggestion-item {
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.9rem;
+      border-bottom: 1px solid rgba(30, 45, 77, 0.5);
+    }
+    .suggestion-item:last-child { border-bottom: none; }
+    .suggestion-item:hover, .suggestion-item.active { background: #1e293b; }
+    .suggestion-en { color: var(--muted); font-size: 0.8rem; }
+    .hints {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+    }
+    .hint-title {
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .hint-item { display: flex; justify-content: space-between; gap: 8px; }
+    .hint-locked { color: #475569; }
+    .guesses {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      overflow-y: auto;
+      min-height: 120px;
+    }
+    .guess-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 0.86rem;
+    }
+    .guess-row.correct { border-color: var(--correct); background: rgba(34, 197, 94, 0.12); }
+    .dist { color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .result-box {
+      display: none;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      flex-direction: column;
+      gap: 8px;
+    }
+    .result-box.show { display: flex; }
+    .result-box.win { border-color: var(--correct); }
+    .result-box.lose { border-color: var(--wrong); }
+    .result-title { font-weight: 700; font-size: 1rem; }
+    .result-meta { color: var(--muted); font-size: 0.85rem; }
+    .actions-row { display: flex; gap: 8px; }
+    .ghost-btn {
+      flex: 1;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .ghost-btn:hover { color: var(--text); border-color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🌍 Borders</span>
+      <a href="/">← 홈</a>
+    </div>
+    <div class="controls">
+      <div class="diff-group" role="group" aria-label="난이도">
+        <button class="diff-btn active" data-diff="easy">쉬움</button>
+        <button class="diff-btn" data-diff="normal">보통</button>
+        <button class="diff-btn" data-diff="hard">어려움</button>
+      </div>
+      <div class="stats">
+        <span>점수 <strong id="score">0</strong></span>
+        <span>연속 <strong id="streak">0</strong>🔥</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="map-card">
+      <svg id="map-svg"></svg>
+      <div class="map-toolbar">
+        <button class="icon-btn" id="focus-btn" title="문제 국가로 포커스">🎯 포커스</button>
+        <button class="icon-btn" id="reset-zoom-btn" title="세계 지도 전체 보기">🗺️ 전체</button>
+      </div>
+      <div class="loading" id="loading">세계 지도 데이터를 불러오는 중...</div>
+    </section>
+
+    <aside class="side-panel">
+      <div class="lives">
+        <span>남은 기회</span>
+        <span class="hearts" id="hearts">❤️❤️❤️❤️❤️</span>
+      </div>
+
+      <div class="search-wrap">
+        <div class="search-row">
+          <input id="guess-input" type="text" placeholder="국가명 입력 (한글/영문)" autocomplete="off" disabled />
+          <button class="primary-btn" id="submit-btn" disabled>제출</button>
+        </div>
+        <div class="suggestions" id="suggestions"></div>
+      </div>
+
+      <div class="hints">
+        <div class="hint-title">단계별 힌트</div>
+        <div class="hint-item"><span>대륙</span><span id="hint-continent" class="hint-locked">잠김</span></div>
+        <div class="hint-item"><span>수도</span><span id="hint-capital" class="hint-locked">1차 오답 시 공개</span></div>
+        <div class="hint-item"><span>국기</span><span id="hint-flag" class="hint-locked">2차 오답 시 공개</span></div>
+      </div>
+
+      <div class="guesses" id="guesses"></div>
+
+      <div class="result-box" id="result-box">
+        <div class="result-title" id="result-title"></div>
+        <div class="result-meta" id="result-meta"></div>
+        <button class="primary-btn" id="next-btn">다음 문제 →</button>
+      </div>
+
+      <div class="actions-row">
+        <button class="ghost-btn" id="skip-btn" disabled>포기하고 정답 보기</button>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
