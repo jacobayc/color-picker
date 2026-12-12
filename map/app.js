@@ -76,7 +76,7 @@ function focusOnTarget(animated = true) {
     tx = width / 2 - k * cx;
     ty = height / 2 - k * cy;
   } else {
-    k = Math.max(1.8, Math.min(7, 0.35 / Math.max(dx / width, dy / height)));
+    k = Math.max(2.0, Math.min(18, 0.26 / Math.max(dx / width, dy / height)));
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2;
     tx = width / 2 - k * cx;
@@ -115,6 +115,11 @@ function renderMapState() {
 
   labelsG.selectAll('*').remove();
 
+  const placed = [];
+  const currentK = d3.zoomTransform(svg.node()).k || 1;
+  const labelFont = Math.max(2.5, 11 / Math.pow(currentK, 0.78));
+  const markFont = Math.max(4, 15 / Math.pow(currentK, 0.72));
+
   // 문제 국가 ? 마커 (또는 정답 공개 시 국가명)
   const [tx, ty] = projection(t.centroid);
   if (Number.isFinite(tx) && Number.isFinite(ty)) {
@@ -123,23 +128,47 @@ function renderMapState() {
       .attr('class', state.finished ? 'map-label' : 'target-mark')
       .attr('x', tx)
       .attr('y', ty)
+      .style('font-size', `${state.finished ? labelFont : markFont}px`)
       .text(state.finished ? `${t.flag} ${t.ko}` : '?');
+    placed.push({ x: tx, y: ty, w: 18 / Math.pow(currentK, 0.6), h: 12 / Math.pow(currentK, 0.6) });
   }
 
-  // 난이도별 주변국 라벨
+  // 난이도별 주변국 라벨 (겹침 방지 오프셋 적용)
   if (state.difficulty !== 'hard') {
     let neighborList = [...neighborIds].map((id) => byId.get(id)).filter(Boolean);
     if (state.difficulty === 'normal') {
       neighborList = neighborList.slice(0, 2);
     }
+    const stepY = Math.max(2.2, 11 / Math.pow(currentK, 0.75));
     for (const nb of neighborList) {
-      const [nx, ny] = projection(nb.centroid);
-      if (!Number.isFinite(nx) || !Number.isFinite(ny)) continue;
+      const [nx, rawNy] = projection(nb.centroid);
+      if (!Number.isFinite(nx) || !Number.isFinite(rawNy)) continue;
+      const w = (nb.ko.length * 6.5) / Math.pow(currentK, 0.75);
+      const h = stepY;
+      let ny = rawNy;
+      const overlaps = (y) =>
+        placed.some((p) => Math.abs(nx - p.x) < (w + p.w) * 0.55 && Math.abs(y - p.y) < (h + p.h) * 0.6);
+
+      if (overlaps(ny)) {
+        for (let i = 1; i <= 6; i++) {
+          const dir = ny >= ty ? 1 : -1;
+          if (!overlaps(rawNy + dir * stepY * i)) {
+            ny = rawNy + dir * stepY * i;
+            break;
+          }
+          if (!overlaps(rawNy - dir * stepY * i)) {
+            ny = rawNy - dir * stepY * i;
+            break;
+          }
+        }
+      }
+      placed.push({ x: nx, y: ny, w, h });
       labelsG
         .append('text')
         .attr('class', 'map-label')
         .attr('x', nx)
         .attr('y', ny)
+        .style('font-size', `${labelFont}px`)
         .text(nb.ko);
     }
   }
@@ -370,12 +399,17 @@ async function init() {
 
     zoom = d3
       .zoom()
-      .scaleExtent([1, 12])
+      .scaleExtent([1, 28])
       .on('zoom', (event) => {
         rootG.attr('transform', event.transform);
-        const inv = 1 / Math.sqrt(event.transform.k);
-        labelsG.selectAll('.map-label').style('font-size', `${10 * inv}px`);
-        labelsG.selectAll('.target-mark').style('font-size', `${14 * inv}px`);
+        const k = event.transform.k;
+        const labelFont = Math.max(2.5, 11 / Math.pow(k, 0.78));
+        const markFont = Math.max(4, 15 / Math.pow(k, 0.72));
+        labelsG.selectAll('.map-label').style('font-size', `${labelFont}px`);
+        labelsG.selectAll('.target-mark').style('font-size', `${markFont}px`);
+      })
+      .on('end', () => {
+        if (state.target) renderMapState();
       });
 
     svg.call(zoom);
