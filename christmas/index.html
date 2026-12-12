@@ -68,12 +68,12 @@
       position: relative;
       z-index: 1;
       width: 100%;
-      max-width: 1360px;
+      max-width: 1440px;
       height: 100%;
       display: flex;
       flex-direction: column;
-      padding: 10px 12px 12px;
-      gap: 10px;
+      padding: 6px 8px 8px;
+      gap: 6px;
     }
 
     /* 상단 붐박스 데크 HUD */
@@ -361,23 +361,62 @@
       line-height: 1.6;
     }
 
-    /* 하단 물리 카세트 데크 컨트롤 바 */
+    /* 우하단 컴팩트 플로팅 컨트롤 + 설정 팝오버 */
     .controls {
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      z-index: 15;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 2px 0 4px;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
       transition: opacity 0.35s ease;
     }
 
-    .controls.dimmed {
-      opacity: 0.55;
+    .controls.dimmed:not(.open) {
+      opacity: 0.45;
     }
 
-    .controls:hover {
+    .controls:hover,
+    .controls.open {
       opacity: 1;
+    }
+
+    .controls-dock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .settings-popover {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px;
+      background: rgba(20, 31, 48, 0.94);
+      border: 2px solid var(--ink);
+      box-shadow:
+        inset 2px 2px 0 var(--navy-hi),
+        inset -2px -2px 0 var(--navy-lo),
+        4px 4px 0 var(--ink);
+      min-width: 175px;
+    }
+
+    .controls.open .settings-popover {
+      display: flex;
+    }
+
+    .settings-popover button.ctrl {
+      width: 100%;
+      text-align: left;
+      padding: 7px 11px;
+      font-size: 12px;
+    }
+
+    .controls-dock button.ctrl {
+      padding: 7px 11px;
+      font-size: 12px;
     }
 
     @keyframes pixelSnowFall {
@@ -546,15 +585,19 @@
           </div>
         </div>
       </div>
+      <div class="controls" id="controlsBar">
+        <div class="settings-popover" id="settingsPopover" role="menu" aria-label="제어 설정">
+          <button id="btnRestart" class="ctrl">↺ 점등 처음부터</button>
+          <button id="btnMode" class="ctrl">✦ 픽셀+아스키</button>
+          <button id="btnAllOn" class="ctrl">★ 전구 88개 켜기</button>
+          <button id="btnFull" class="ctrl">⛶ 전체화면</button>
+        </div>
+        <div class="controls-dock">
+          <button id="btnAudio" class="ctrl primary">♫ 메들리 재생</button>
+          <button id="btnSettings" class="ctrl" type="button" title="설정" aria-label="설정" aria-expanded="false">⚙</button>
+        </div>
+      </div>
     </main>
-
-    <footer class="controls" id="controlsBar">
-      <button id="btnAudio" class="ctrl primary">♫ 메들리 재생</button>
-      <button id="btnRestart" class="ctrl">↺ 점등 처음부터</button>
-      <button id="btnMode" class="ctrl">✦ 픽셀+아스키</button>
-      <button id="btnAllOn" class="ctrl">★ 전구 88개 켜기</button>
-      <button id="btnFull" class="ctrl">⛶ 전체화면</button>
-    </footer>
   </div>
 
   <script>
@@ -2464,6 +2507,24 @@
           const v = bars ? bars[i] : (audio.playing ? 18 : 12 + Math.sin(tTotal * 3 + i) * 8);
           specEls[i].style.height = `${Math.max(2, Math.min(13, (v / 255) * 13))}px`;
         }
+      }
+
+      const btnSettings = document.getElementById('btnSettings');
+      if (btnSettings) {
+        const setSettingsOpen = (open) => {
+          controlsBar.classList.toggle('open', open);
+          btnSettings.setAttribute('aria-expanded', String(open));
+        };
+        btnSettings.addEventListener('click', (e) => {
+          e.stopPropagation();
+          setSettingsOpen(!controlsBar.classList.contains('open'));
+        });
+        document.addEventListener('click', (e) => {
+          if (!controlsBar.contains(e.target)) setSettingsOpen(false);
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') setSettingsOpen(false);
+        });
       }
 
       rafId = requestAnimationFrame(render);
