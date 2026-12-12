@@ -135,36 +135,40 @@ function renderMapState() {
     placed.push({ x: tx, y: ty, w: 18 / Math.pow(currentK, 0.6), h: 12 / Math.pow(currentK, 0.6) });
   }
 
-  const stepY = Math.max(2.2, 11 / Math.pow(currentK, 0.75));
-  const placeLabel = (country, cls) => {
-    const [nx, rawNy] = projection(country.centroid);
-    if (!Number.isFinite(nx) || !Number.isFinite(rawNy)) return;
-    const w = (country.ko.length * 6.5) / Math.pow(currentK, 0.75);
-    const h = stepY;
-    let ny = rawNy;
-    const overlaps = (y) =>
-      placed.some((p) => Math.abs(nx - p.x) < (w + p.w) * 0.55 && Math.abs(y - p.y) < (h + p.h) * 0.6);
-
-    if (overlaps(ny)) {
-      for (let i = 1; i <= 6; i++) {
-        const dir = ny >= ty ? 1 : -1;
-        if (!overlaps(rawNy + dir * stepY * i)) {
-          ny = rawNy + dir * stepY * i;
-          break;
-        }
-        if (!overlaps(rawNy - dir * stepY * i)) {
-          ny = rawNy - dir * stepY * i;
-          break;
+  function getInnerPointAndBounds(feature) {
+    let targetGeom = feature;
+    if (feature.geometry?.type === 'MultiPolygon') {
+      let bestArea = -1;
+      for (const coords of feature.geometry.coordinates) {
+        const poly = { type: 'Polygon', coordinates: coords };
+        const a = pathGen.area(poly);
+        if (a > bestArea) {
+          bestArea = a;
+          targetGeom = poly;
         }
       }
     }
-    placed.push({ x: nx, y: ny, w, h });
+    const center = pathGen.centroid(targetGeom);
+    const [[x0, y0], [x1, y1]] = pathGen.bounds(targetGeom);
+    return { cx: center[0], cy: center[1], bw: Math.max(1, x1 - x0), bh: Math.max(1, y1 - y0) };
+  }
+
+  const placeLabel = (country, cls) => {
+    const { cx, cy, bw, bh } = getInnerPointAndBounds(country.feature);
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
+    const maxByWidth = (bw * 0.85) / Math.max(country.ko.length, 1);
+    const maxByHeight = bh * 0.55;
+    const fittedFont = Math.max(1.1, Math.min(labelFont, maxByWidth, maxByHeight));
+    const strokeW = Math.max(0.4, fittedFont * 0.25);
+
     labelsG
       .append('text')
       .attr('class', cls)
-      .attr('x', nx)
-      .attr('y', ny)
-      .style('font-size', `${labelFont}px`)
+      .attr('x', cx)
+      .attr('y', cy)
+      .attr('dominant-baseline', 'central')
+      .style('font-size', `${fittedFont}px`)
+      .style('stroke-width', `${strokeW}px`)
       .text(country.ko);
   };
 
@@ -462,11 +466,6 @@ async function init() {
       .scaleExtent([1, 28])
       .on('zoom', (event) => {
         rootG.attr('transform', event.transform);
-        const k = event.transform.k;
-        const labelFont = Math.max(2.5, 11 / Math.pow(k, 0.78));
-        const markFont = Math.max(4, 15 / Math.pow(k, 0.72));
-        labelsG.selectAll('.map-label').style('font-size', `${labelFont}px`);
-        labelsG.selectAll('.target-mark').style('font-size', `${markFont}px`);
       })
       .on('end', () => {
         if (state.target) renderMapState();
