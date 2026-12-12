@@ -338,6 +338,47 @@
       cursor: pointer;
     }
     .ghost-btn:hover { color: var(--text); border-color: var(--muted); }
+    .flag-btn {
+      background: transparent;
+      border: 1px dashed var(--border);
+      border-radius: 8px;
+      padding: 2px 10px;
+      font-size: 1.5rem;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .flag-btn:hover { border-color: var(--accent); }
+    .flag-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      place-items: center;
+      z-index: 50;
+      padding: 20px;
+    }
+    .flag-modal.open { display: grid; }
+    .flag-modal-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px 36px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .flag-modal-emoji {
+      font-size: clamp(6rem, 24vw, 9rem);
+      line-height: 1;
+      user-select: none;
+    }
+    .flag-modal-tip {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
   </style>
 </head>
 <body>
@@ -404,6 +445,13 @@
       </div>
     </aside>
   </main>
+
+  <div class="flag-modal" id="flag-modal" role="dialog" aria-modal="true" aria-label="국기 크게 보기">
+    <div class="flag-modal-card">
+      <div class="flag-modal-emoji" id="flag-modal-emoji"></div>
+      <div class="flag-modal-tip">터치하거나 클릭하면 닫힙니다</div>
+    </div>
+  </div>
 
   <script type="module" src="./app.js"></script>
 </body>

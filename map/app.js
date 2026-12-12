@@ -25,6 +25,8 @@ const el = {
   focusBtn: document.getElementById('focus-btn'),
   resetZoomBtn: document.getElementById('reset-zoom-btn'),
   themeBtn: document.getElementById('theme-btn'),
+  flagModal: document.getElementById('flag-modal'),
+  flagModalEmoji: document.getElementById('flag-modal-emoji'),
   diffBtns: document.querySelectorAll('.diff-btn'),
 };
 
@@ -188,8 +190,17 @@ function updateHints() {
   el.hintCapital.textContent = showCapital ? t.capital : '1차 오답 시 공개';
   el.hintCapital.className = showCapital ? '' : 'hint-locked';
 
-  el.hintFlag.textContent = showFlag ? t.flag : '2차 오답 시 공개';
-  el.hintFlag.className = showFlag ? '' : 'hint-locked';
+  if (showFlag) {
+    el.hintFlag.className = '';
+    el.hintFlag.innerHTML = `<button type="button" class="flag-btn" title="클릭하여 국기 크게 보기">${t.flag} 🔍</button>`;
+    el.hintFlag.querySelector('.flag-btn').addEventListener('click', () => {
+      el.flagModalEmoji.textContent = t.flag;
+      el.flagModal.classList.add('open');
+    });
+  } else {
+    el.hintFlag.textContent = '2차 오답 시 공개';
+    el.hintFlag.className = 'hint-locked';
+  }
 }
 
 function updateHearts() {
@@ -504,6 +515,13 @@ function applyTheme(theme) {
 el.themeBtn.addEventListener('click', () => {
   const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   applyTheme(next);
+});
+
+el.flagModal.addEventListener('click', () => {
+  el.flagModal.classList.remove('open');
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') el.flagModal.classList.remove('open');
 });
 
 applyTheme(localStorage.getItem('borders-theme') || 'light');
