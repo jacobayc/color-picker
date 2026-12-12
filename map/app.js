@@ -296,16 +296,49 @@ function startNewRound() {
   el.input.focus();
 }
 
+const CHOSUNG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+
+function toChosung(str) {
+  let out = '';
+  for (const ch of str) {
+    if (ch === ' ') continue;
+    const code = ch.charCodeAt(0);
+    if (code >= 0xac00 && code <= 0xd7a3) {
+      out += CHOSUNG[Math.floor((code - 0xac00) / 588)];
+    } else {
+      out += ch.toLowerCase();
+    }
+  }
+  return out;
+}
+
+function isChosungQuery(q) {
+  return /^[ㄱ-ㅎ\s]+$/.test(q);
+}
+
 function findMatches(query) {
   const q = query.trim().toLowerCase();
   if (!q) return [];
+  const qNoSpace = q.replace(/\s+/g, '');
+  const chosungMode = isChosungQuery(q);
+
   return playable
-    .filter(
-      (c) =>
+    .filter((c) => {
+      if (
         c.ko.toLowerCase().includes(q) ||
         c.en.toLowerCase().includes(q) ||
         c.aliases.some((a) => a.toLowerCase().includes(q))
-    )
+      ) {
+        return true;
+      }
+      if (chosungMode) {
+        return (
+          c.koChosung.includes(qNoSpace) ||
+          c.aliasChosungs.some((ac) => ac.includes(qNoSpace))
+        );
+      }
+      return false;
+    })
     .slice(0, 8);
 }
 
@@ -378,6 +411,8 @@ async function init() {
         capital,
         flag,
         aliases,
+        koChosung: toChosung(ko),
+        aliasChosungs: aliases.map(toChosung),
       };
       playable.push(item);
       byId.set(id, item);
