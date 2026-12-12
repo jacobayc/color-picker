@@ -135,43 +135,57 @@ function renderMapState() {
     placed.push({ x: tx, y: ty, w: 18 / Math.pow(currentK, 0.6), h: 12 / Math.pow(currentK, 0.6) });
   }
 
-  // 난이도별 주변국 라벨 (겹침 방지 오프셋 적용)
+  const stepY = Math.max(2.2, 11 / Math.pow(currentK, 0.75));
+  const placeLabel = (country, cls) => {
+    const [nx, rawNy] = projection(country.centroid);
+    if (!Number.isFinite(nx) || !Number.isFinite(rawNy)) return;
+    const w = (country.ko.length * 6.5) / Math.pow(currentK, 0.75);
+    const h = stepY;
+    let ny = rawNy;
+    const overlaps = (y) =>
+      placed.some((p) => Math.abs(nx - p.x) < (w + p.w) * 0.55 && Math.abs(y - p.y) < (h + p.h) * 0.6);
+
+    if (overlaps(ny)) {
+      for (let i = 1; i <= 6; i++) {
+        const dir = ny >= ty ? 1 : -1;
+        if (!overlaps(rawNy + dir * stepY * i)) {
+          ny = rawNy + dir * stepY * i;
+          break;
+        }
+        if (!overlaps(rawNy - dir * stepY * i)) {
+          ny = rawNy - dir * stepY * i;
+          break;
+        }
+      }
+    }
+    placed.push({ x: nx, y: ny, w, h });
+    labelsG
+      .append('text')
+      .attr('class', cls)
+      .attr('x', nx)
+      .attr('y', ny)
+      .style('font-size', `${labelFont}px`)
+      .text(country.ko);
+  };
+
+  // 오답 제출한 국가 이름 표시 (모든 난이도)
+  for (const item of state.guesses) {
+    if (!item.correct) {
+      placeLabel(item.country, 'map-label guessed-label');
+    }
+  }
+
+  // 난이도별 주변국 라벨 (이미 오답으로 표시된 국가는 제외)
   if (state.difficulty !== 'hard') {
-    let neighborList = [...neighborIds].map((id) => byId.get(id)).filter(Boolean);
+    let neighborList = [...neighborIds]
+      .filter((id) => !guessedIds.has(id))
+      .map((id) => byId.get(id))
+      .filter(Boolean);
     if (state.difficulty === 'normal') {
       neighborList = neighborList.slice(0, 2);
     }
-    const stepY = Math.max(2.2, 11 / Math.pow(currentK, 0.75));
     for (const nb of neighborList) {
-      const [nx, rawNy] = projection(nb.centroid);
-      if (!Number.isFinite(nx) || !Number.isFinite(rawNy)) continue;
-      const w = (nb.ko.length * 6.5) / Math.pow(currentK, 0.75);
-      const h = stepY;
-      let ny = rawNy;
-      const overlaps = (y) =>
-        placed.some((p) => Math.abs(nx - p.x) < (w + p.w) * 0.55 && Math.abs(y - p.y) < (h + p.h) * 0.6);
-
-      if (overlaps(ny)) {
-        for (let i = 1; i <= 6; i++) {
-          const dir = ny >= ty ? 1 : -1;
-          if (!overlaps(rawNy + dir * stepY * i)) {
-            ny = rawNy + dir * stepY * i;
-            break;
-          }
-          if (!overlaps(rawNy - dir * stepY * i)) {
-            ny = rawNy - dir * stepY * i;
-            break;
-          }
-        }
-      }
-      placed.push({ x: nx, y: ny, w, h });
-      labelsG
-        .append('text')
-        .attr('class', 'map-label')
-        .attr('x', nx)
-        .attr('y', ny)
-        .style('font-size', `${labelFont}px`)
-        .text(nb.ko);
+      placeLabel(nb, 'map-label');
     }
   }
 }

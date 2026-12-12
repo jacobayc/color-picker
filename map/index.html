@@ -21,7 +21,8 @@
       --neighbor: #cbd5e1;
       --target: #f59e0b;
       --target-stroke: #78350f;
-      --guessed: #94a3b8;
+      --guessed: #fca5a5;
+      --guessed-stroke: #dc2626;
       --label-fill: #0f172a;
       --label-stroke: #ffffff;
       --surface-hover: #e2e8f0;
@@ -42,7 +43,8 @@
       --neighbor: #243656;
       --target: #f59e0b;
       --target-stroke: #fef3c7;
-      --guessed: #334155;
+      --guessed: #991b1b;
+      --guessed-stroke: #f87171;
       --label-fill: #e2e8f0;
       --label-stroke: #08101d;
       --surface-hover: #1e293b;
@@ -160,7 +162,11 @@
       stroke: var(--target-stroke);
       stroke-width: 1.1;
     }
-    .country.guessed { fill: var(--guessed); }
+    .country.guessed {
+      fill: var(--guessed);
+      stroke: var(--guessed-stroke);
+      stroke-width: 1;
+    }
     .country.solved { fill: var(--correct); }
     .map-label {
       fill: var(--label-fill);
@@ -172,6 +178,9 @@
       stroke: var(--label-stroke);
       stroke-width: 3px;
       stroke-linejoin: round;
+    }
+    .map-label.guessed-label {
+      fill: var(--wrong);
     }
     .target-mark {
       fill: #0f172a;
