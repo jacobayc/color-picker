@@ -24,6 +24,7 @@ const el = {
   skipBtn: document.getElementById('skip-btn'),
   focusBtn: document.getElementById('focus-btn'),
   resetZoomBtn: document.getElementById('reset-zoom-btn'),
+  themeBtn: document.getElementById('theme-btn'),
   diffBtns: document.querySelectorAll('.diff-btn'),
 };
 
@@ -37,6 +38,7 @@ let byId = new Map();
 let state = {
   difficulty: 'easy',
   target: null,
+  deck: [],
   lives: MAX_LIVES,
   guesses: [],
   finished: false,
@@ -99,7 +101,7 @@ function renderMapState() {
   const neighborIds = new Set(
     (neighborsByIndex[t.index] || [])
       .map((idx) => features[idx]?.id)
-      .filter((id) => byId.has(id))
+      .filter((id) => id && id !== t.id && byId.has(id))
   );
   const guessedIds = new Set(state.guesses.map((g) => g.country.id));
 
@@ -232,9 +234,21 @@ function submitGuess(country) {
   }
 }
 
+function refillDeck() {
+  const arr = [...playable];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  if (state.target && arr.length > 1 && arr[arr.length - 1].id === state.target.id) {
+    [arr[0], arr[arr.length - 1]] = [arr[arr.length - 1], arr[0]];
+  }
+  state.deck = arr;
+}
+
 function startNewRound() {
-  const pool = playable.filter((c) => c.id !== state.target?.id);
-  state.target = pool[Math.floor(Math.random() * pool.length)];
+  if (state.deck.length === 0) refillDeck();
+  state.target = state.deck.pop();
   state.lives = MAX_LIVES;
   state.guesses = [];
   state.finished = false;
@@ -322,7 +336,7 @@ async function init() {
       const id = String(feature.id).padStart(3, '0');
       feature.id = id;
       const meta = COUNTRIES[id];
-      if (!meta) return;
+      if (!meta || byId.has(id)) return;
       const [ko, en, continent, capital, flag, aliases = []] = meta;
       const item = {
         id,
@@ -411,4 +425,17 @@ el.diffBtns.forEach((btn) => {
   });
 });
 
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+  el.themeBtn.textContent = isDark ? '☀️ 라이트' : '🌙 다크';
+  localStorage.setItem('borders-theme', isDark ? 'dark' : 'light');
+}
+
+el.themeBtn.addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+});
+
+applyTheme(localStorage.getItem('borders-theme') || 'light');
 init();

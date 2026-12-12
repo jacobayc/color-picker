@@ -8,15 +8,44 @@
   <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
   <style>
     :root {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-text: #ffffff;
+      --ocean: #dbeafe;
+      --land: #f8fafc;
+      --land-stroke: #94a3b8;
+      --neighbor: #cbd5e1;
+      --target: #f59e0b;
+      --target-stroke: #78350f;
+      --guessed: #94a3b8;
+      --label-fill: #0f172a;
+      --label-stroke: #ffffff;
+      --surface-hover: #e2e8f0;
+      --correct: #16a34a;
+      --wrong: #dc2626;
+    }
+    [data-theme="dark"] {
       --bg: #0b1220;
       --panel: #111a2e;
       --border: #1e2d4d;
       --text: #e2e8f0;
       --muted: #94a3b8;
       --accent: #38bdf8;
-      --target: #f59e0b;
-      --neighbor: #243656;
+      --accent-text: #082f49;
+      --ocean: #08101d;
       --land: #18253d;
+      --land-stroke: #0b1220;
+      --neighbor: #243656;
+      --target: #f59e0b;
+      --target-stroke: #fef3c7;
+      --guessed: #334155;
+      --label-fill: #e2e8f0;
+      --label-stroke: #08101d;
+      --surface-hover: #1e293b;
       --correct: #22c55e;
       --wrong: #ef4444;
     }
@@ -81,7 +110,7 @@
     }
     .diff-btn.active {
       background: var(--accent);
-      color: #082f49;
+      color: var(--accent-text);
     }
     .stats {
       display: flex;
@@ -106,7 +135,7 @@
     }
     .map-card {
       position: relative;
-      background: #08101d;
+      background: var(--ocean);
       border: 1px solid var(--border);
       border-radius: 14px;
       overflow: hidden;
@@ -121,31 +150,31 @@
     #map-svg:active { cursor: grabbing; }
     .country {
       fill: var(--land);
-      stroke: #0b1220;
+      stroke: var(--land-stroke);
       stroke-width: 0.5;
       transition: fill 0.2s;
     }
     .country.neighbor { fill: var(--neighbor); }
     .country.target {
       fill: var(--target);
-      stroke: #fef3c7;
+      stroke: var(--target-stroke);
       stroke-width: 1.1;
     }
-    .country.guessed { fill: #334155; }
+    .country.guessed { fill: var(--guessed); }
     .country.solved { fill: var(--correct); }
     .map-label {
-      fill: #cbd5e1;
+      fill: var(--label-fill);
       font-size: 10px;
-      font-weight: 600;
+      font-weight: 700;
       text-anchor: middle;
       pointer-events: none;
       paint-order: stroke;
-      stroke: #08101d;
+      stroke: var(--label-stroke);
       stroke-width: 3px;
       stroke-linejoin: round;
     }
     .target-mark {
-      fill: #0b1220;
+      fill: #0f172a;
       font-size: 14px;
       font-weight: 800;
       text-anchor: middle;
@@ -160,7 +189,7 @@
       gap: 6px;
     }
     .icon-btn {
-      background: rgba(17, 26, 46, 0.9);
+      background: var(--panel);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -208,7 +237,7 @@
     #guess-input:focus { border-color: var(--accent); }
     .primary-btn {
       background: var(--accent);
-      color: #082f49;
+      color: var(--accent-text);
       border: none;
       border-radius: 10px;
       padding: 10px 14px;
@@ -223,13 +252,14 @@
       left: 0;
       right: 0;
       top: calc(100% + 4px);
-      background: #0f172a;
+      background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 10px;
       max-height: 220px;
       overflow-y: auto;
       z-index: 20;
       display: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
     }
     .suggestions.open { display: block; }
     .suggestion-item {
@@ -238,10 +268,10 @@
       display: flex;
       justify-content: space-between;
       font-size: 0.9rem;
-      border-bottom: 1px solid rgba(30, 45, 77, 0.5);
+      border-bottom: 1px solid var(--border);
     }
     .suggestion-item:last-child { border-bottom: none; }
-    .suggestion-item:hover, .suggestion-item.active { background: #1e293b; }
+    .suggestion-item:hover, .suggestion-item.active { background: var(--surface-hover); }
     .suggestion-en { color: var(--muted); font-size: 0.8rem; }
     .hints {
       display: flex;
@@ -322,6 +352,7 @@
         <button class="diff-btn" data-diff="normal">보통</button>
         <button class="diff-btn" data-diff="hard">어려움</button>
       </div>
+      <button class="icon-btn" id="theme-btn" title="밝은/어두운 테마 전환">🌙 다크</button>
       <div class="stats">
         <span>점수 <strong id="score">0</strong></span>
         <span>연속 <strong id="streak">0</strong>🔥</span>
