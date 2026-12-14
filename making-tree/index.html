@@ -82,6 +82,13 @@
         </svg>
       </button>
 
+      <button id="btn-messages" class="pill-btn" type="button" title="트리에 담긴 메시지 모아보기">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span class="hide-sm" data-i18n="messagesBtn">메시지</span>
+      </button>
+
       <button id="btn-postcard" class="pill-btn" type="button" title="포스트카드 이미지 저장">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -139,7 +146,7 @@
       <strong id="shared-title-display" class="shared-title"></strong>
     </div>
     <div class="shared-banner-actions">
-      <button id="btn-shared-wishes" class="pill-btn" type="button" data-i18n="viewWishes">소원 보기</button>
+      <button id="btn-shared-wishes" class="pill-btn" type="button" data-i18n="viewWishes">메시지 보기</button>
       <button id="btn-remix-tree" class="pill-btn pill-btn-warm" type="button" data-i18n="makeMyOwn">나도 꾸며보기</button>
     </div>
   </aside>
@@ -216,7 +223,7 @@
       <!-- Placement Mode + Primary CTA -->
       <div class="cta-block">
         <button id="btn-make-wish" class="primary-cta" type="button" data-i18n="ctaWish">
-          소원 담아 달기
+          메시지 담아 달기
         </button>
 
         <div class="secondary-actions">
@@ -243,7 +250,7 @@
     <span id="tree-hint-text" data-i18n="treeHintDefault">트리를 드래그해 돌려보거나 오너먼트를 달아보세요</span>
   </div>
 
-  <!-- Selected Ornament Floating Popover (Inspect / Read Wish / Delete) -->
+  <!-- Selected Ornament Floating Popover (Inspect / Read Message / Delete) -->
   <div id="ornament-inspector" class="ornament-inspector hidden" role="dialog" aria-label="오너먼트 정보">
     <div class="inspector-meta" id="inspector-meta"></div>
     <p class="inspector-wish" id="inspector-wish"></p>
@@ -253,12 +260,12 @@
     </div>
   </div>
 
-  <!-- Wish Input Modal -->
+  <!-- Message Input Modal -->
   <div id="wish-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wish-modal-title">
     <div class="modal-card">
-      <h2 id="wish-modal-title" class="modal-title" data-i18n="wishModalTitle">오너먼트에 소원을 담아보세요</h2>
+      <h2 id="wish-modal-title" class="modal-title" data-i18n="wishModalTitle">오너먼트에 메시지를 남겨보세요</h2>
       <p class="modal-subtitle" data-i18n="wishModalSub">비워두어도 바로 트리에 예쁘게 달 수 있어요.</p>
-      <textarea id="wish-input" class="wish-textarea" maxlength="80" rows="3" placeholder="올겨울 꼭 이루어졌으면 하는 작은 소원..."></textarea>
+      <textarea id="wish-input" class="wish-textarea" maxlength="80" rows="3" placeholder="올겨울 남기고 싶은 따뜻한 한마디..."></textarea>
       <div class="wish-char-count"><span id="wish-chars">0</span> / 80</div>
       <div class="modal-actions">
         <button id="btn-wish-cancel" class="modal-btn-secondary" type="button" data-i18n="cancel">취소</button>
@@ -273,7 +280,7 @@
       <h2 id="share-modal-title" class="modal-title" data-i18n="shareModalTitle">나만의 겨울 트리 공유하기</h2>
       <p class="modal-subtitle" data-i18n="shareModalSub">트리에 제목을 붙이면 링크를 연 사람에게 함께 보여집니다.</p>
       <label class="field-label" for="tree-title-input" data-i18n="treeTitleLabel">트리 이름</label>
-      <input id="tree-title-input" class="text-input" type="text" maxlength="36" placeholder="예: 2026 겨울의 작은 소원들" />
+      <input id="tree-title-input" class="text-input" type="text" maxlength="36" placeholder="예: 2026 겨울의 따뜻한 기록" />
       <label class="field-label" for="share-url-output" data-i18n="shareLinkLabel">공유 링크</label>
       <div class="copy-row">
         <input id="share-url-output" class="text-input url-input" type="text" readonly />
@@ -285,10 +292,10 @@
     </div>
   </div>
 
-  <!-- Wishes List Modal (for viewing all wishes on a tree) -->
+  <!-- Messages List Modal (for viewing all messages on a tree) -->
   <div id="wishes-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wishes-modal-title">
     <div class="modal-card modal-card-wide">
-      <h2 id="wishes-modal-title" class="modal-title" data-i18n="wishesListTitle">트리에 담긴 소원들</h2>
+      <h2 id="wishes-modal-title" class="modal-title" data-i18n="wishesListTitle">트리에 담긴 메시지</h2>
       <ul id="wishes-list" class="wishes-list"></ul>
       <div class="modal-actions">
         <button id="btn-wishes-close" class="modal-btn-secondary" type="button" data-i18n="close">닫기</button>
