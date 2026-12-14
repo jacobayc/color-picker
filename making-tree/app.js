@@ -1083,12 +1083,47 @@ function setupCanvasInteractions() {
 
   dom.treeCanvas.addEventListener('pointerup', (e) => {
     // Ignore drags (orbiting)
-    if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 6) return;
+    if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 8) return;
 
     setPointerFromEvent(e);
     raycaster.setFromCamera(pointerNDC, camera);
 
-    // 1. Manual placement mode
+    // 1. Always check existing ornaments FIRST so tapping an ornament shows its wish
+    const ornHits = raycaster.intersectObjects(ornamentGroup.children, true);
+    let tappedOrn = null;
+    if (ornHits.length > 0) {
+      const hitId = ornHits[0].object.userData.ornamentId;
+      tappedOrn = state.ornaments.find((o) => o.id === hitId) || null;
+    }
+
+    // Mobile-friendly 26px screen-space fallback for small ornaments
+    if (!tappedOrn && state.ornaments.length > 0) {
+      const rect = dom.treeCanvas.getBoundingClientRect();
+      const tapX = e.clientX - rect.left;
+      const tapY = e.clientY - rect.top;
+      const proj = new THREE.Vector3();
+      let bestDist = 26;
+      for (const orn of state.ornaments) {
+        orn.mesh.getWorldPosition(proj);
+        proj.project(camera);
+        if (proj.z > 1) continue;
+        const sx = (proj.x * 0.5 + 0.5) * rect.width;
+        const sy = (-proj.y * 0.5 + 0.5) * rect.height;
+        const d = Math.hypot(sx - tapX, sy - tapY);
+        if (d < bestDist) {
+          bestDist = d;
+          tappedOrn = orn;
+        }
+      }
+    }
+
+    if (tappedOrn) {
+      openOrnamentInspector(tappedOrn);
+      audio.playTick(740, 0.04);
+      return;
+    }
+
+    // 2. Manual placement mode on empty tree branches
     if (state.manualPlacement && !state.sharedViewMode) {
       const hits = raycaster.intersectObject(treeCollider, false);
       if (hits.length > 0) {
@@ -1101,18 +1136,7 @@ function setupCanvasInteractions() {
       return;
     }
 
-    // 2. Clicking an existing ornament to inspect its wish or remove it
-    const ornHits = raycaster.intersectObjects(ornamentGroup.children, true);
-    if (ornHits.length > 0) {
-      const hitId = ornHits[0].object.userData.ornamentId;
-      const found = state.ornaments.find((o) => o.id === hitId);
-      if (found) {
-        openOrnamentInspector(found);
-        audio.playTick(740, 0.04);
-      }
-    } else {
-      closeOrnamentInspector();
-    }
+    closeOrnamentInspector();
   });
 }
 
