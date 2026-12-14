@@ -1824,12 +1824,48 @@ function bindEvents() {
 }
 
 /* ============================================================================
- * 12. Animation Loop
+ * 12. Animation Loop & Battery / Background Lifecycle
  * ========================================================================== */
 const clock = new THREE.Clock();
+let rafId = null;
+let isTabHidden = document.hidden;
+
+function startLoop() {
+  if (rafId !== null || isTabHidden) return;
+  clock.getDelta(); // reset delta after background pause
+  rafId = requestAnimationFrame(animate);
+}
+
+function stopLoop() {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  isTabHidden = document.hidden;
+  if (isTabHidden) {
+    stopLoop();
+    audio.pauseForBackground();
+  } else {
+    audio.resumeFromBackground();
+    startLoop();
+  }
+});
+
+window.addEventListener('pagehide', () => {
+  isTabHidden = true;
+  stopLoop();
+  audio.pauseForBackground();
+});
 
 function animate() {
-  requestAnimationFrame(animate);
+  if (isTabHidden) {
+    rafId = null;
+    return;
+  }
+  rafId = requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
   const elapsed = clock.getElapsedTime();
 
@@ -1908,8 +1944,11 @@ function animate() {
 
   composer.render();
 
-  // Render live 3D ornament preview
-  if (previewRenderer && previewOrnament && !state.sharedViewMode) {
+  // Render live 3D ornament preview only when actually visible (saves mobile GPU/battery)
+  const previewVisible =
+    !state.sharedViewMode &&
+    (window.innerWidth > 860 || dom.studioPanel.classList.contains('drawer-open'));
+  if (previewRenderer && previewOrnament && previewVisible) {
     if (!previewDragging) {
       previewRotY += dt * 0.45;
     }
@@ -1942,7 +1981,7 @@ async function bootstrap() {
     dom.loadingVeil.classList.add('fade-out');
   });
 
-  animate();
+  startLoop();
 }
 
 bootstrap();

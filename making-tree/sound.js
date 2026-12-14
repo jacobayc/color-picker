@@ -196,6 +196,27 @@ export class WinterAudio {
     return this.enabled;
   }
 
+  pauseForBackground() {
+    if (!this.enabled) return;
+    if (this.schedulerTimer) {
+      clearInterval(this.schedulerTimer);
+      this.schedulerTimer = null;
+    }
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
+  resumeFromBackground() {
+    if (!this.enabled || !this.ctx) return;
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (!this.schedulerTimer) {
+      this._startCarolLoop();
+    }
+  }
+
   _startCarolLoop() {
     if (!this.ctx || this.schedulerTimer) return;
     this._setupMasterBus();
