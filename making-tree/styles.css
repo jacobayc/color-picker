@@ -206,6 +206,8 @@ body {
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
 }
@@ -1018,13 +1020,28 @@ body {
 @media (max-width: 860px) {
   .top-bar {
     top: 12px;
-    left: 14px;
-    right: 14px;
-    justify-content: space-between;
+    left: 12px;
+    right: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
   }
 
   .brand-mobile {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand-title {
+    font-size: 17px;
+  }
+
+  .top-actions {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-wrap: nowrap;
   }
 
   .hide-sm {
@@ -1033,12 +1050,21 @@ body {
 
   .pill-btn {
     height: 34px;
-    padding: 0 11px;
+    padding: 0 10px;
     font-size: 12px;
+    gap: 4px;
   }
 
-  .pill-btn.icon-only {
+  .pill-btn.icon-only,
+  #btn-postcard {
     width: 34px;
+    padding: 0;
+  }
+
+  .lang-btn {
+    min-width: 38px;
+    padding: 0 8px;
+    font-size: 11.5px;
   }
 
   .studio-panel {
@@ -1106,7 +1132,7 @@ body {
   }
 
   .shared-banner {
-    top: 56px;
+    top: 86px;
     left: 12px;
     right: 12px;
     flex-direction: column;
@@ -1115,7 +1141,7 @@ body {
   }
 
   .glass-popover {
-    top: 54px;
+    top: 86px;
     right: 12px;
     width: calc(100% - 24px);
     max-width: 300px;
@@ -1126,5 +1152,25 @@ body {
     right: 14px;
     width: auto;
     bottom: 66px;
+  }
+}
+
+@media (max-width: 400px) {
+  #btn-share span {
+    display: none;
+  }
+
+  #btn-share {
+    width: 34px;
+    padding: 0;
+  }
+
+  .top-actions {
+    gap: 5px;
+  }
+
+  .pill-btn {
+    padding: 0 9px;
+    font-size: 11.5px;
   }
 }
