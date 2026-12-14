@@ -1041,11 +1041,81 @@ function removeOrnamentById(id) {
   updateOrnamentControlsUI();
 }
 
+const STORAGE_KEY = 'winter_tree_atelier_v1';
+let isHydrating = false;
+
+function saveLocalTree() {
+  if (state.sharedViewMode || isHydrating) return;
+  try {
+    const data = {
+      v: 1,
+      lang: state.lang,
+      treeTitle: state.treeTitle,
+      lightMode: state.lightMode,
+      lightColor: state.lightColor,
+      snowEnabled: state.snowEnabled,
+      ornaments: state.ornaments.map((o) => ({
+        spec: o.spec,
+        theta: o.theta,
+        yNorm: o.yNorm,
+        rOff: o.rOff,
+        wish: o.wish,
+      })),
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignore storage quota or private-mode restrictions
+  }
+}
+
+function loadLocalTree() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return false;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return false;
+
+    isHydrating = true;
+    if (data.lang === 'ko' || data.lang === 'en') state.lang = data.lang;
+    if (typeof data.treeTitle === 'string') state.treeTitle = data.treeTitle;
+    if (LIGHT_MODES.includes(data.lightMode)) state.lightMode = data.lightMode;
+    if (LIGHT_PALETTES.some((p) => p.id === data.lightColor)) state.lightColor = data.lightColor;
+    if (typeof data.snowEnabled === 'boolean') state.snowEnabled = data.snowEnabled;
+
+    if (Array.isArray(data.ornaments)) {
+      for (const item of data.ornaments.slice(0, MAX_ORNAMENTS)) {
+        if (!item || !item.spec) continue;
+        addOrnamentToTree({
+          spec: {
+            shape: SHAPES.some((s) => s.id === item.spec.shape) ? item.spec.shape : 'ball',
+            finish: FINISHES.some((f) => f.id === item.spec.finish) ? item.spec.finish : 'glossy',
+            colour: COLOURS.some((c) => c.id === item.spec.colour) ? item.spec.colour : 'ribbon',
+            pattern: PATTERNS.some((p) => p.id === item.spec.pattern) ? item.spec.pattern : 'stripes',
+            patternColour: COLOURS.some((c) => c.id === item.spec.patternColour) ? item.spec.patternColour : 'cookie',
+          },
+          theta: Number(item.theta) || 0,
+          yNorm: THREE.MathUtils.clamp(Number(item.yNorm) || 0.5, 0.08, 0.9),
+          rOff: Number(item.rOff) || 0,
+          wish: typeof item.wish === 'string' ? item.wish : '',
+          animate: false,
+        });
+      }
+    }
+    isHydrating = false;
+    applyLanguage();
+    return true;
+  } catch {
+    isHydrating = false;
+    return false;
+  }
+}
+
 function updateOrnamentControlsUI() {
   dom.ornamentCount.textContent = String(state.ornaments.length);
   const hasAny = state.ornaments.length > 0;
   dom.btnUndo.disabled = !hasAny;
   dom.btnClear.disabled = !hasAny;
+  saveLocalTree();
 }
 
 /* ============================================================================
@@ -1552,6 +1622,7 @@ function syncLightingUI() {
   dom.btnSnowToggle.setAttribute('aria-checked', String(state.snowEnabled));
   dom.btnRotateToggle.classList.toggle('active', state.autoRotate);
   dom.btnRotateToggle.setAttribute('aria-checked', String(state.autoRotate));
+  saveLocalTree();
 }
 
 function applyLanguage() {
@@ -1976,7 +2047,10 @@ async function bootstrap() {
   bindEvents();
   applyLanguage();
 
-  await tryLoadSharedTreeFromHash();
+  const loadedShared = await tryLoadSharedTreeFromHash();
+  if (!loadedShared) {
+    loadLocalTree();
+  }
   if (snowPoints) snowPoints.visible = state.snowEnabled;
 
   // Fade out loading veil once first frame is ready
