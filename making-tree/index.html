@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Winter Tree Atelier — 나만의 겨울 트리 만들기</title>
+  <meta name="description" content="유리, 글리터, 벨벳 오너먼트를 직접 디자인해 나만의 3D 크리스마스 트리를 꾸미고, 따뜻한 불빛과 함께 링크로 공유해보세요." />
+  <meta property="og:title" content="Winter Tree Atelier — 나만의 겨울 트리 만들기" />
+  <meta property="og:description" content="나만의 오너먼트를 만들고 소원을 담아 트리를 장식해보세요." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0b1526" />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230c182c'/%3E%3Cpolygon points='32,8 14,34 22,34 11,52 53,52 42,34 50,34' fill='%231d523a'/%3E%3Ccircle cx='32' cy='10' r='4' fill='%23ffd984'/%3E%3Ccircle cx='27' cy='28' r='3' fill='%23d43338'/%3E%3Ccircle cx='38' cy='38' r='3.5' fill='%23f3e5c3'/%3E%3Ccircle cx='24' cy='45' r='3' fill='%23ffd984'/%3E%3C/svg%3E" />
+
+  <!-- Fonts: Cormorant Garamond (Display), Gowun Batang (Korean Serif), Pretendard (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Gowun+Batang:wght@400;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Full-viewport 3D Winter Tree Canvas -->
+  <main id="scene-container" aria-label="3D Christmas Tree Canvas">
+    <canvas id="tree-canvas"></canvas>
+    <div id="placement-reticle" class="placement-reticle hidden" aria-hidden="true"></div>
+  </main>
+
+  <!-- Subtle Initial Loading Veil -->
+  <div id="loading-veil" class="loading-veil" role="status" aria-live="polite">
+    <div class="loading-inner">
+      <div class="loading-star" aria-hidden="true">✦</div>
+      <p class="loading-text" data-i18n="loading">겨울밤 트리에 불을 밝히는 중...</p>
+    </div>
+  </div>
+
+  <!-- WebGL Fallback Notice -->
+  <div id="webgl-fallback" class="webgl-fallback hidden" role="alert">
+    <div class="fallback-card">
+      <h1 data-i18n="fallbackTitle">3D 그래픽을 표시할 수 없습니다</h1>
+      <p data-i18n="fallbackDesc">브라우저의 WebGL 설정을 확인하거나 최신 브라우저로 접속해주세요.</p>
+    </div>
+  </div>
+
+  <!-- Top-Right Compact Utility & Lighting Bar -->
+  <header class="top-bar">
+    <div class="brand-mobile">
+      <h1 class="brand-title" data-i18n="brandTitle">겨울 트리 아틀리에</h1>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-light-up" class="pill-btn pill-btn-warm" type="button" title="점등 연출">
+        <span class="btn-icon" aria-hidden="true">✦</span>
+        <span data-i18n="lightUp">불 켜기</span>
+      </button>
+
+      <button id="btn-lighting-popover" class="pill-btn" type="button" aria-expanded="false" aria-controls="lighting-popover">
+        <span class="btn-icon" aria-hidden="true">☀</span>
+        <span data-i18n="lightingBtn">조명</span>
+      </button>
+
+      <button id="btn-sound" class="pill-btn icon-only" type="button" aria-pressed="false" title="사운드 켜기/끄기">
+        <svg id="icon-sound-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <svg id="icon-sound-on" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M11 5L6 9H2v6h4l5 4V5z"></path>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+
+      <button id="btn-postcard" class="pill-btn" type="button" title="포스트카드 이미지 저장">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="7 10 12 15 17 10"></polyline>
+          <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+        <span class="hide-sm" data-i18n="saveCard">카드 저장</span>
+      </button>
+
+      <button id="btn-share" class="pill-btn" type="button" title="URL 공유">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="18" cy="5" r="3"></circle>
+          <circle cx="6" cy="12" r="3"></circle>
+          <circle cx="18" cy="19" r="3"></circle>
+          <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+          <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+        </svg>
+        <span data-i18n="shareBtn">공유</span>
+      </button>
+
+      <button id="btn-lang" class="pill-btn lang-btn" type="button" aria-label="Switch Language">
+        <span id="lang-label">EN</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Lighting & Atmosphere Popover -->
+  <section id="lighting-popover" class="glass-popover hidden" aria-label="조명 및 분위기 설정">
+    <div class="popover-group">
+      <div class="popover-label" data-i18n="lightModeLabel">전구 점등 모드</div>
+      <div id="light-mode-chips" class="chip-grid"></div>
+    </div>
+    <div class="popover-group">
+      <div class="popover-label" data-i18n="lightColorLabel">전구 색온도</div>
+      <div id="light-color-swatches" class="mini-swatch-row"></div>
+    </div>
+    <div class="popover-group popover-row">
+      <span class="popover-label" data-i18n="snowToggleLabel">눈 내리기</span>
+      <button id="btn-snow-toggle" class="toggle-switch active" type="button" role="switch" aria-checked="true">
+        <span class="toggle-knob"></span>
+      </button>
+    </div>
+    <div class="popover-group popover-row">
+      <span class="popover-label" data-i18n="autoRotateLabel">천천히 회전</span>
+      <button id="btn-rotate-toggle" class="toggle-switch" type="button" role="switch" aria-checked="false">
+        <span class="toggle-knob"></span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Shared Tree Viewer Banner (shown when opened via #tree=...) -->
+  <aside id="shared-banner" class="shared-banner hidden" role="region" aria-label="공유된 트리 안내">
+    <div class="shared-banner-text">
+      <span class="shared-eyebrow" data-i18n="sharedEyebrow">누군가의 겨울 트리</span>
+      <strong id="shared-title-display" class="shared-title"></strong>
+    </div>
+    <div class="shared-banner-actions">
+      <button id="btn-shared-wishes" class="pill-btn" type="button" data-i18n="viewWishes">소원 보기</button>
+      <button id="btn-remix-tree" class="pill-btn pill-btn-warm" type="button" data-i18n="makeMyOwn">나도 꾸며보기</button>
+    </div>
+  </aside>
+
+  <!-- Left Floating Glassmorphism Ornament Customizer Panel -->
+  <aside id="studio-panel" class="studio-panel" aria-label="오너먼트 커스터마이저">
+    <!-- Mobile Drawer Handle -->
+    <button id="mobile-drawer-handle" class="drawer-handle" type="button" aria-label="패널 열기/닫기">
+      <span class="drawer-bar"></span>
+      <span class="drawer-hint" data-i18n="drawerHint">오너먼트 꾸미기</span>
+    </button>
+
+    <div class="studio-scroll">
+      <!-- Top Title Row -->
+      <div class="studio-header">
+        <h1 class="studio-title" data-i18n="studioTitle">겨울 트리 아틀리에</h1>
+        <div class="studio-counter">
+          <span id="ornament-count">0</span>
+          <span data-i18n="ornamentUnit">개 장식됨</span>
+        </div>
+      </div>
+
+      <!-- Live 3D Ornament Preview Box -->
+      <div class="preview-stage" id="preview-stage">
+        <canvas id="preview-canvas"></canvas>
+        <div class="preview-hint" data-i18n="dragToSpin">드래그하여 회전</div>
+      </div>
+
+      <!-- SHAPE -->
+      <div class="control-section">
+        <div class="control-header">
+          <span class="control-label" data-i18n="labelShape">SHAPE</span>
+          <span id="value-shape" class="control-value">클래식 볼</span>
+        </div>
+        <div id="grid-shape" class="option-row" role="radiogroup" aria-label="Ornament Shape"></div>
+      </div>
+
+      <!-- FINISH -->
+      <div class="control-section">
+        <div class="control-header">
+          <span class="control-label" data-i18n="labelFinish">FINISH</span>
+          <span id="value-finish" class="control-value">유광 유리</span>
+        </div>
+        <div id="grid-finish" class="option-row" role="radiogroup" aria-label="Ornament Finish"></div>
+      </div>
+
+      <!-- COLOUR -->
+      <div class="control-section">
+        <div class="control-header">
+          <span class="control-label" data-i18n="labelColour">COLOUR</span>
+          <span id="value-colour" class="control-value">리본 레드</span>
+        </div>
+        <div id="grid-colour" class="swatch-row" role="radiogroup" aria-label="Ornament Colour"></div>
+      </div>
+
+      <!-- PATTERN -->
+      <div class="control-section">
+        <div class="control-header">
+          <span class="control-label" data-i18n="labelPattern">PATTERN</span>
+          <span id="value-pattern" class="control-value">사선 스트라이프</span>
+        </div>
+        <div id="grid-pattern" class="option-row" role="radiogroup" aria-label="Ornament Pattern"></div>
+      </div>
+
+      <!-- PATTERN COLOUR -->
+      <div class="control-section">
+        <div class="control-header">
+          <span class="control-label" data-i18n="labelPatternColour">PATTERN COLOUR</span>
+          <span id="value-pattern-colour" class="control-value">슈가 쿠키</span>
+        </div>
+        <div id="grid-pattern-colour" class="swatch-row" role="radiogroup" aria-label="Pattern Colour"></div>
+      </div>
+
+      <!-- Placement Mode + Primary CTA -->
+      <div class="cta-block">
+        <button id="btn-make-wish" class="primary-cta" type="button" data-i18n="ctaWish">
+          소원 담아 달기
+        </button>
+
+        <div class="secondary-actions">
+          <button id="btn-place-manual" class="ghost-btn" type="button" aria-pressed="false">
+            <span class="dot-indicator" aria-hidden="true"></span>
+            <span data-i18n="placeManual">트리에서 직접 위치 고르기</span>
+          </button>
+          <div class="mini-tools">
+            <button id="btn-undo" class="icon-text-btn" type="button" disabled title="되돌리기">
+              <span data-i18n="undo">되돌리기</span>
+            </button>
+            <span class="divider">·</span>
+            <button id="btn-clear" class="icon-text-btn" type="button" disabled title="모두 비우기">
+              <span data-i18n="clearAll">비우기</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Subtle Bottom-Right Tree Hint -->
+  <div id="tree-hint-bar" class="tree-hint-bar" aria-live="polite">
+    <span id="tree-hint-text" data-i18n="treeHintDefault">트리를 드래그해 돌려보거나 오너먼트를 달아보세요</span>
+  </div>
+
+  <!-- Selected Ornament Floating Popover (Inspect / Read Wish / Delete) -->
+  <div id="ornament-inspector" class="ornament-inspector hidden" role="dialog" aria-label="오너먼트 정보">
+    <div class="inspector-meta" id="inspector-meta"></div>
+    <p class="inspector-wish" id="inspector-wish"></p>
+    <div class="inspector-actions">
+      <button id="btn-delete-ornament" class="inspector-del" type="button" data-i18n="removeOrnament">이 오너먼트 떼기</button>
+      <button id="btn-close-inspector" class="inspector-close" type="button" data-i18n="close">닫기</button>
+    </div>
+  </div>
+
+  <!-- Wish Input Modal -->
+  <div id="wish-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wish-modal-title">
+    <div class="modal-card">
+      <h2 id="wish-modal-title" class="modal-title" data-i18n="wishModalTitle">오너먼트에 소원을 담아보세요</h2>
+      <p class="modal-subtitle" data-i18n="wishModalSub">비워두어도 바로 트리에 예쁘게 달 수 있어요.</p>
+      <textarea id="wish-input" class="wish-textarea" maxlength="80" rows="3" placeholder="올겨울 꼭 이루어졌으면 하는 작은 소원..."></textarea>
+      <div class="wish-char-count"><span id="wish-chars">0</span> / 80</div>
+      <div class="modal-actions">
+        <button id="btn-wish-cancel" class="modal-btn-secondary" type="button" data-i18n="cancel">취소</button>
+        <button id="btn-wish-confirm" class="modal-btn-primary" type="button" data-i18n="hangOnTree">트리에 달기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Share URL Modal -->
+  <div id="share-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-card">
+      <h2 id="share-modal-title" class="modal-title" data-i18n="shareModalTitle">나만의 겨울 트리 공유하기</h2>
+      <p class="modal-subtitle" data-i18n="shareModalSub">트리에 제목을 붙이면 링크를 연 사람에게 함께 보여집니다.</p>
+      <label class="field-label" for="tree-title-input" data-i18n="treeTitleLabel">트리 이름</label>
+      <input id="tree-title-input" class="text-input" type="text" maxlength="36" placeholder="예: 2026 겨울의 작은 소원들" />
+      <label class="field-label" for="share-url-output" data-i18n="shareLinkLabel">공유 링크</label>
+      <div class="copy-row">
+        <input id="share-url-output" class="text-input url-input" type="text" readonly />
+        <button id="btn-copy-url" class="modal-btn-primary copy-btn" type="button" data-i18n="copyLink">복사</button>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-share-close" class="modal-btn-secondary" type="button" data-i18n="close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wishes List Modal (for viewing all wishes on a tree) -->
+  <div id="wishes-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="wishes-modal-title">
+    <div class="modal-card modal-card-wide">
+      <h2 id="wishes-modal-title" class="modal-title" data-i18n="wishesListTitle">트리에 담긴 소원들</h2>
+      <ul id="wishes-list" class="wishes-list"></ul>
+      <div class="modal-actions">
+        <button id="btn-wishes-close" class="modal-btn-secondary" type="button" data-i18n="close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
