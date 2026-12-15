@@ -25,6 +25,7 @@ import {
   createStarfield,
 } from './atmosphere.js';
 import { MountainCameraController } from './camera.js';
+import { createFirstPersonHiker } from './hiker.js';
 
 const canvas = document.getElementById('mountain-canvas');
 const loadingVeil = document.getElementById('loading-veil');
@@ -48,10 +49,11 @@ const hikeRestartBtn = document.getElementById('hike-restart');
 const hikeCloseBtn = document.getElementById('hike-close');
 
 const btnAutoHike = document.getElementById('btn-auto-hike');
-const btnCampWalk = document.getElementById('btn-camp-walk');
 const btnDroneTour = document.getElementById('btn-drone-tour');
-const walkPad = document.getElementById('walk-pad');
-const dronePad = document.getElementById('drone-pad');
+const navPad = document.getElementById('nav-pad');
+const joystickEl = document.getElementById('mobile-joystick');
+const joystickBase = document.getElementById('joystick-base');
+const joystickKnob = document.getElementById('joystick-knob');
 
 let renderer;
 try {
@@ -92,8 +94,8 @@ const scene = new THREE.Scene();
 const initialPreset = TIME_PRESETS.sunrise;
 scene.fog = new THREE.FogExp2(initialPreset.fogColor.clone(), initialPreset.fogDensity);
 
-// Camera (far = 7000 for expanded 3.2km ranges + 4.4km sky/stars)
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.35, 7000);
+// Camera (near = 0.16 for close 1st-person boots/poles; far = 7000 for expanded ranges + sky/stars)
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.16, 7000);
 
 // Postprocessing pipeline
 const composer = new EffectComposer(renderer);
@@ -159,9 +161,12 @@ const innerTerrain = buildInnerTerrain(textures.snow);
 const outerTerrain = buildOuterTerrain(textures.snow);
 scene.add(innerTerrain, outerTerrain);
 
-// Assets
+// Assets & 1st-Person Hiker Gear
 const assets = buildMountainAssets(textures);
 scene.add(assets.group);
+
+const hiker = createFirstPersonHiker();
+scene.add(hiker.group);
 
 // Atmosphere, Sky, Starfield, Sea of Clouds, East Sea, Dawn/Night City Lights & Particles
 const skyDome = createSkyDome(initialPreset);
@@ -245,8 +250,7 @@ function syncModeButtons(mode) {
   modeButtons.forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.mode === mode);
   });
-  walkPad.classList.toggle('hidden', mode !== 'look360');
-  dronePad.classList.toggle('hidden', mode !== 'drone');
+  navPad.classList.toggle('hidden', mode !== 'drone');
 }
 
 function syncHikeBar(state) {
@@ -279,6 +283,12 @@ const camCtrl = new MountainCameraController(camera, canvas, {
   onModeChange: syncModeButtons,
   onHikeStateChange: syncHikeBar,
   onDroneTourChange: syncDroneTourButton,
+});
+
+// Prevent Space/Arrow keys from re-triggering recently clicked HUD buttons
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (btn) btn.blur();
 });
 
 viewButtons.forEach((btn) => {
@@ -315,12 +325,7 @@ hikeFullCourseBtn.addEventListener('click', () => {
 hikeRestartBtn.addEventListener('click', () => camCtrl.startAutoHike(camCtrl.autoHike.segment));
 hikeCloseBtn.addEventListener('click', () => camCtrl.stopAutoHike());
 
-// On-Screen Nav Pad (Manual Camp Walk, Hold Walk/Fly, Drone Tour)
-btnCampWalk.addEventListener('click', () => {
-  viewButtons.forEach((b) => b.classList.remove('active'));
-  camCtrl.goToView('campWalk');
-});
-
+// Drone Elevation & Tour Pad
 btnDroneTour.addEventListener('click', () => {
   viewButtons.forEach((b) => b.classList.remove('active'));
   camCtrl.toggleDroneTour();
@@ -342,6 +347,87 @@ document.querySelectorAll('#nav-pad .nav-btn[data-vkey]').forEach((btn) => {
   btn.addEventListener('pointerleave', release);
   btn.addEventListener('pointercancel', release);
 });
+
+// Mobile / Touch Virtual Joystick (Bottom-Left)
+if (joystickEl && joystickBase && joystickKnob) {
+  window.addEventListener(
+    'touchstart',
+    () => {
+      document.body.classList.add('has-touch');
+    },
+    { passive: true, once: true }
+  );
+
+  let joyPointerId = null;
+  let joyCenterX = 0;
+  let joyCenterY = 0;
+  let joyMaxR = 32;
+
+  const updateJoystickFromPoint = (clientX, clientY) => {
+    let dx = clientX - joyCenterX;
+    let dy = clientY - joyCenterY;
+    const dist = Math.hypot(dx, dy);
+    if (dist > joyMaxR && dist > 0) {
+      dx = (dx / dist) * joyMaxR;
+      dy = (dy / dist) * joyMaxR;
+    }
+
+    joystickKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
+
+    const normDist = Math.min(1, dist / joyMaxR);
+    if (normDist < 0.12) {
+      camCtrl.setJoystickInput(0, 0);
+      return;
+    }
+
+    const scaled = Math.pow((normDist - 0.12) / 0.88, 1.3);
+    const inv = dist > 0 ? scaled / dist : 0;
+    const nx = dx * inv;
+    const ny = -dy * inv; // Drag up = forward (+Y)
+    camCtrl.setJoystickInput(nx, ny);
+  };
+
+  const resetJoystick = () => {
+    joyPointerId = null;
+    joystickEl.classList.remove('active');
+    joystickKnob.style.transform = 'translate3d(0, 0, 0)';
+    camCtrl.setJoystickInput(0, 0);
+  };
+
+  joystickEl.addEventListener('pointerdown', (e) => {
+    if (joyPointerId !== null) return;
+    e.stopPropagation();
+    e.preventDefault();
+    joyPointerId = e.pointerId;
+    if (joystickEl.setPointerCapture) {
+      try {
+        joystickEl.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore capture failures on synthetic pointers
+      }
+    }
+    const rect = joystickBase.getBoundingClientRect();
+    joyCenterX = rect.left + rect.width * 0.5;
+    joyCenterY = rect.top + rect.height * 0.5;
+    joyMaxR = Math.max(24, rect.width * 0.34);
+    joystickEl.classList.add('active');
+    updateJoystickFromPoint(e.clientX, e.clientY);
+  });
+
+  joystickEl.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    e.stopPropagation();
+    updateJoystickFromPoint(e.clientX, e.clientY);
+  });
+
+  const endJoystick = (e) => {
+    if (e.pointerId !== joyPointerId) return;
+    resetJoystick();
+  };
+  joystickEl.addEventListener('pointerup', endJoystick);
+  joystickEl.addEventListener('pointercancel', endJoystick);
+  window.addEventListener('blur', resetJoystick);
+}
 
 // Time-of-Day Interpolation
 let activeTimeKey = 'sunrise';
@@ -634,6 +720,7 @@ function animate() {
 
   updateTimeTransition(dt);
   camCtrl.update(dt);
+  hiker.update(camCtrl.getHikerState(), dt);
 
   // Camera-following 2m-snapped directional shadow frustum across the entire 450m corridor
   const snapX = Math.round(camera.position.x / 2) * 2;

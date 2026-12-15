@@ -16,7 +16,7 @@ function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
 
-function floorHeightAt(x, z) {
+export function floorHeightAt(x, z) {
   let ground = getHeight(x, z);
   const halfW = SAEBONG_DECK.width * 0.5 + 0.15;
   const halfD = SAEBONG_DECK.depth * 0.5 + 0.15;
@@ -33,6 +33,10 @@ function floorHeightAt(x, z) {
 function forwardFromAngles(yaw, pitch, out = new THREE.Vector3()) {
   const cp = Math.cos(pitch);
   return out.set(cp * Math.sin(yaw), Math.sin(pitch), -cp * Math.cos(yaw)).normalize();
+}
+
+function dronePosFromLook(target, dist, yaw, pitch) {
+  return target.clone().addScaledVector(forwardFromAngles(yaw, pitch), -dist);
 }
 
 function shortestAngleTarget(current, target) {
@@ -66,34 +70,24 @@ export const VIEW_PRESETS = {
   },
   valley: {
     mode: 'drone',
-    target: new THREE.Vector3(108, 24, 92),
-    dist: 126,
+    pos: dronePosFromLook(new THREE.Vector3(108, 24, 92), 126, deg(94), deg(-34)),
     yaw: deg(94),
     pitch: deg(-34),
     fov: 56,
   },
   drone: {
     mode: 'drone',
-    target: new THREE.Vector3(0, 82, -85),
-    dist: 240,
+    pos: dronePosFromLook(new THREE.Vector3(0, 82, -85), 240, deg(24), deg(-20)),
     yaw: deg(24),
     pitch: deg(-20),
     fov: 52,
   },
   camp: {
     mode: 'drone',
-    target: new THREE.Vector3(-4.5, floorHeightAt(-4.5, 16.5) + 1.25, 16.5),
-    dist: 20,
+    pos: dronePosFromLook(new THREE.Vector3(-4.5, floorHeightAt(-4.5, 16.5) + 1.25, 16.5), 20, deg(32), deg(-18)),
     yaw: deg(32),
     pitch: deg(-18),
     fov: 46,
-  },
-  campWalk: {
-    mode: 'look360',
-    pos: new THREE.Vector3(-1.8, floorHeightAt(-1.8, 28.0) + 1.68, 28.0),
-    yaw: deg(2),
-    pitch: deg(2),
-    fov: 60,
   },
 };
 
@@ -115,18 +109,18 @@ export class MountainCameraController {
     this.pitch = VIEW_PRESETS.summit.pitch;
     this.fov = VIEW_PRESETS.summit.fov;
     this.pos = VIEW_PRESETS.summit.pos.clone();
-    this.target = this.pos.clone().addScaledVector(forwardFromAngles(this.yaw, this.pitch), 36);
-    this.dist = 36;
 
     this.goalYaw = this.yaw;
     this.goalPitch = this.pitch;
     this.goalFov = this.fov;
     this.goalPos = this.pos.clone();
-    this.goalTarget = this.target.clone();
-    this.goalDist = this.dist;
+
+    this.bodyYaw = this.yaw;
+    this.walkBlend = 0;
 
     this.keys = new Set();
-    this.virtualInput = { forward: false, backward: false, up: false, down: false };
+    this.virtualInput = { up: false, down: false };
+    this.joystickInput = { x: 0, y: 0 };
     this.pointers = new Map();
     this.dragMode = null;
     this.lastX = 0;
@@ -180,6 +174,9 @@ export class MountainCameraController {
     this._right = new THREE.Vector3();
     this._up = new THREE.Vector3();
     this._worldUp = new THREE.Vector3(0, 1, 0);
+    this._lookGoal = new THREE.Vector3();
+    this._centerFocus = new THREE.Vector3(4, 80, -85);
+    this._toCenter = new THREE.Vector3();
     this._lastEmittedHikeKey = '';
 
     this._bindEvents();
@@ -223,18 +220,19 @@ export class MountainCameraController {
 
         if (this.autoHike.active && !this.autoHike.arrived) {
           this.autoHike.lookYawOffset -= dx * 0.0042;
-          this.autoHike.lookPitchOffset = clamp(this.autoHike.lookPitchOffset + dy * 0.0040, deg(-80), deg(78));
+          this.autoHike.lookPitchOffset = clamp(this.autoHike.lookPitchOffset + dy * 0.0040, deg(-85), deg(78));
         } else if (this.droneTour.active) {
           this.droneTour.lookYawOffset -= dx * 0.0042;
           this.droneTour.lookPitchOffset = clamp(this.droneTour.lookPitchOffset + dy * 0.0040, deg(-55), deg(65));
         } else if (this.mode === 'look360') {
           this.goalYaw -= dx * 0.0042;
-          this.goalPitch = clamp(this.goalPitch + dy * 0.0040, deg(-82), deg(80));
+          this.goalPitch = clamp(this.goalPitch + dy * 0.0040, deg(-85), deg(80));
         } else if (this.dragMode === 'pan') {
-          this._panTarget(dx, dy);
+          this._panPosition(dx, dy);
         } else {
-          this.goalYaw += dx * 0.0048;
-          this.goalPitch = clamp(this.goalPitch - dy * 0.0044, deg(-85), deg(28));
+          // Intuitive direct look rotation in free-fly drone mode
+          this.goalYaw -= dx * 0.0042;
+          this.goalPitch = clamp(this.goalPitch + dy * 0.0040, deg(-85), deg(50));
         }
       } else if (this.pointers.size === 2) {
         const pts = [...this.pointers.values()];
@@ -249,8 +247,11 @@ export class MountainCameraController {
         this.lastY = cy;
 
         if (this.mode === 'drone' && !this.droneTour.active) {
-          this.goalDist = clamp(this.goalDist * (1 - dd * 0.004), 6, 650);
-          this._panTarget(dx, dy);
+          const agl = Math.max(8, this.goalPos.y - floorHeightAt(this.goalPos.x, this.goalPos.z));
+          const step = dd * clamp(agl * 0.006, 0.12, 1.4);
+          forwardFromAngles(this.goalYaw, this.goalPitch, this._fwd);
+          this.goalPos.addScaledVector(this._fwd, step);
+          this._panPosition(dx, dy);
         } else {
           this.goalFov = clamp(this.goalFov - dd * 0.08, 24, 72);
         }
@@ -278,9 +279,14 @@ export class MountainCameraController {
         this.flight = null;
         if (this.mode === 'look360' || this.droneTour.active) {
           this.goalFov = clamp(this.goalFov + e.deltaY * 0.025, 24, 72);
-        } else {
-          const factor = Math.exp(e.deltaY * 0.0011);
-          this.goalDist = clamp(this.goalDist * factor, 6, 650);
+        } else if (e.deltaY !== 0) {
+          // Scroll up flies forward along gaze; scroll down backs up
+          const agl = Math.max(8, this.goalPos.y - floorHeightAt(this.goalPos.x, this.goalPos.z));
+          const mag = clamp(agl * 0.16, 4.5, 42) * Math.min(2.0, Math.abs(e.deltaY) / 100);
+          const dir = -Math.sign(e.deltaY);
+          forwardFromAngles(this.goalYaw, this.goalPitch, this._fwd);
+          this.goalPos.addScaledVector(this._fwd, dir * mag);
+          this._clampDroneBounds();
         }
       },
       { passive: false }
@@ -288,10 +294,18 @@ export class MountainCameraController {
 
     window.addEventListener('keydown', (e) => {
       if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
       this.keys.add(e.code);
-      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+      if (
+        ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)
+      ) {
         this.flight = null;
         if (this.autoHike.active) this.stopAutoHike();
+        if (this.droneTour.active) this.stopDroneTour();
+      } else if (this.mode === 'drone' && ['KeyQ', 'KeyE', 'KeyC', 'Space'].includes(e.code)) {
+        this.flight = null;
         if (this.droneTour.active) this.stopDroneTour();
       }
     });
@@ -302,10 +316,10 @@ export class MountainCameraController {
 
     window.addEventListener('blur', () => {
       this.keys.clear();
-      this.virtualInput.forward = false;
-      this.virtualInput.backward = false;
       this.virtualInput.up = false;
       this.virtualInput.down = false;
+      this.joystickInput.x = 0;
+      this.joystickInput.y = 0;
     });
   }
 
@@ -314,26 +328,39 @@ export class MountainCameraController {
       this.virtualInput[action] = Boolean(active);
       if (active) {
         this.flight = null;
-        if (this.autoHike.active) this.stopAutoHike();
         if (this.droneTour.active) this.stopDroneTour();
       }
     }
   }
 
-  _panTarget(dx, dy) {
+  setJoystickInput(x, y) {
+    const cx = clamp(x, -1, 1);
+    const cy = clamp(y, -1, 1);
+    this.joystickInput.x = cx;
+    this.joystickInput.y = cy;
+    if (Math.hypot(cx, cy) > 0.06) {
+      this.flight = null;
+      if (this.autoHike.active) this.stopAutoHike();
+      if (this.droneTour.active) this.stopDroneTour();
+    }
+  }
+
+  _panPosition(dx, dy) {
     forwardFromAngles(this.goalYaw, this.goalPitch, this._fwd);
     this._right.crossVectors(this._fwd, this._worldUp).normalize();
     this._up.crossVectors(this._right, this._fwd).normalize();
-    const panScale = this.goalDist * 0.0014;
-    this.goalTarget.addScaledVector(this._right, -dx * panScale);
-    this.goalTarget.addScaledVector(this._up, dy * panScale);
-    this._clampTargetBounds();
+    const agl = Math.max(8, this.goalPos.y - floorHeightAt(this.goalPos.x, this.goalPos.z));
+    const panScale = clamp(agl * 0.0022, 0.035, 0.75);
+    this.goalPos.addScaledVector(this._right, -dx * panScale);
+    this.goalPos.addScaledVector(this._up, dy * panScale);
+    this._clampDroneBounds();
   }
 
-  _clampTargetBounds() {
-    this.goalTarget.x = clamp(this.goalTarget.x, -1550, 1550);
-    this.goalTarget.z = clamp(this.goalTarget.z, -1550, 1550);
-    this.goalTarget.y = clamp(this.goalTarget.y, -90, 520);
+  _clampDroneBounds() {
+    this.goalPos.x = clamp(this.goalPos.x, -1600, 1600);
+    this.goalPos.z = clamp(this.goalPos.z, -1600, 1600);
+    const minY = floorHeightAt(this.goalPos.x, this.goalPos.z) + 2.5;
+    this.goalPos.y = clamp(this.goalPos.y, minY, 580);
   }
 
   setMode(newMode) {
@@ -342,28 +369,54 @@ export class MountainCameraController {
     if (this.autoHike.active) this.stopAutoHike();
     if (this.droneTour.active) this.stopDroneTour();
 
+    const startState = {
+      pos: this.pos.clone(),
+      yaw: this.yaw,
+      pitch: this.pitch,
+      fov: this.fov,
+    };
+
+    const endPos = this.pos.clone();
+    let endPitch;
+    let endFov;
+    let duration;
+
     if (newMode === 'drone') {
-      forwardFromAngles(this.yaw, this.pitch, this._fwd);
-      this.dist = clamp(this.dist || 42, 12, 140);
-      this.goalDist = this.dist;
-      this.target.copy(this.pos).addScaledVector(this._fwd, this.dist);
-      this.goalTarget.copy(this.target);
-      this.goalPitch = clamp(this.pitch, deg(-85), deg(28));
-      this.pitch = this.goalPitch;
-      this.goalFov = 52;
+      const hx = Math.sin(this.yaw);
+      const hz = -Math.cos(this.yaw);
+      endPos.x = clamp(this.pos.x - hx * 18, -1600, 1600);
+      endPos.z = clamp(this.pos.z - hz * 18, -1600, 1600);
+      const ground = floorHeightAt(endPos.x, endPos.z);
+      endPos.y = clamp(Math.max(this.pos.y + 22, ground + 24), ground + 2.5, 580);
+      endPitch = deg(-22);
+      endFov = 52;
+      duration = 0.65;
     } else {
-      const eye = this.camera.position.clone();
-      const minY = floorHeightAt(eye.x, eye.z) + 1.68;
-      eye.y = Math.max(eye.y, minY);
-      this.pos.copy(eye);
-      this.goalPos.copy(eye);
-      this.goalPitch = clamp(this.pitch, deg(-82), deg(80));
-      this.pitch = this.goalPitch;
-      this.goalFov = 58;
+      endPos.x = clamp(this.pos.x, -740, 740);
+      endPos.z = clamp(this.pos.z, -740, 740);
+      endPos.y = floorHeightAt(endPos.x, endPos.z) + 1.68;
+      endPitch = deg(0);
+      endFov = 58;
+      duration = 0.75;
+      this.bodyYaw = this.yaw;
+      this.walkBlend = 0;
     }
 
     this.mode = newMode;
     if (this.onModeChange) this.onModeChange(newMode);
+
+    this.flight = {
+      elapsed: 0,
+      duration,
+      startPos: startState.pos,
+      endPos,
+      startYaw: startState.yaw,
+      endYaw: startState.yaw,
+      startPitch: startState.pitch,
+      endPitch,
+      startFov: startState.fov,
+      endFov,
+    };
   }
 
   goToView(name) {
@@ -373,17 +426,8 @@ export class MountainCameraController {
     if (this.droneTour.active) this.stopDroneTour();
 
     const targetYaw = shortestAngleTarget(this.yaw, preset.yaw);
-    const currentFwd = forwardFromAngles(this.yaw, this.pitch);
-    const desiredDist = preset.dist || 32;
-    const startTarget =
-      this.mode === 'drone'
-        ? this.target.clone()
-        : this.camera.position.clone().addScaledVector(currentFwd, desiredDist);
-
     const startState = {
       pos: this.camera.position.clone(),
-      target: startTarget,
-      dist: this.mode === 'drone' ? this.dist : desiredDist,
       yaw: this.yaw,
       pitch: this.pitch,
       fov: this.fov,
@@ -393,27 +437,14 @@ export class MountainCameraController {
       this.mode = preset.mode;
       if (this.onModeChange) this.onModeChange(preset.mode);
     }
-
-    const endPos =
-      preset.mode === 'look360'
-        ? preset.pos.clone()
-        : preset.target.clone().addScaledVector(forwardFromAngles(targetYaw, preset.pitch), -preset.dist);
-
-    const endTarget =
-      preset.mode === 'drone'
-        ? preset.target.clone()
-        : preset.pos.clone().addScaledVector(forwardFromAngles(targetYaw, preset.pitch), 32);
+    this.bodyYaw = targetYaw;
+    this.walkBlend = 0;
 
     this.flight = {
       elapsed: 0,
       duration: 1.05,
-      mode: preset.mode,
       startPos: startState.pos,
-      endPos,
-      startTarget: startState.target,
-      endTarget,
-      startDist: startState.dist,
-      endDist: desiredDist,
+      endPos: preset.pos.clone(),
       startYaw: startState.yaw,
       endYaw: targetYaw,
       startPitch: startState.pitch,
@@ -450,6 +481,8 @@ export class MountainCameraController {
     this.autoHike.baseYaw = startYaw;
     this.stepPhase = 0;
     this.bobOffset = 0;
+    this.bodyYaw = startYaw;
+    this.walkBlend = 1;
 
     this.pos.copy(p0);
     this.goalPos.copy(p0);
@@ -549,8 +582,7 @@ export class MountainCameraController {
   stopDroneTour() {
     if (!this.droneTour.active) return;
     this.droneTour.active = false;
-    this.goalTarget.copy(this.target);
-    this.goalDist = this.dist;
+    this.goalPos.copy(this.pos);
     this.goalYaw = this.yaw;
     this.goalPitch = this.pitch;
     if (this.onDroneTourChange) this.onDroneTourChange(false);
@@ -577,22 +609,16 @@ export class MountainCameraController {
       const raw = clamp(f.elapsed / f.duration, 0, 1);
       const t = raw < 0.5 ? 4 * raw * raw * raw : 1 - Math.pow(-2 * raw + 2, 3) / 2;
 
+      this.pos.lerpVectors(f.startPos, f.endPos, t);
       this.yaw = THREE.MathUtils.lerp(f.startYaw, f.endYaw, t);
       this.pitch = THREE.MathUtils.lerp(f.startPitch, f.endPitch, t);
       this.fov = THREE.MathUtils.lerp(f.startFov, f.endFov, t);
+
+      this.goalPos.copy(this.pos);
       this.goalYaw = this.yaw;
       this.goalPitch = this.pitch;
       this.goalFov = this.fov;
-
-      if (f.mode === 'look360') {
-        this.pos.lerpVectors(f.startPos, f.endPos, t);
-        this.goalPos.copy(this.pos);
-      } else {
-        this.target.lerpVectors(f.startTarget, f.endTarget, t);
-        this.dist = THREE.MathUtils.lerp(f.startDist, f.endDist, t);
-        this.goalTarget.copy(this.target);
-        this.goalDist = this.dist;
-      }
+      this.bodyYaw = this.yaw;
 
       if (raw >= 1) this.flight = null;
       this.applyImmediate();
@@ -604,8 +630,9 @@ export class MountainCameraController {
       const curve = this.hikeCurves[this.autoHike.segment] || this.hikeCurves.summit;
       const totalLen = Math.max(1, curve.getLength());
       const stepDt = Math.min(dt, 0.12);
+      const activelyWalking = !this.autoHike.paused && !this.autoHike.arrived;
 
-      if (!this.autoHike.paused && !this.autoHike.arrived) {
+      if (activelyWalking) {
         const baseSpeed = this.autoHike.segment === 'full' ? 7.2 : 5.5;
         const speedMps = baseSpeed * this.autoHike.speedMult;
         this.autoHike.progress = clamp(this.autoHike.progress + (speedMps * stepDt) / totalLen, 0, 1);
@@ -636,7 +663,10 @@ export class MountainCameraController {
         const nextUnwrapped = shortestAngleTarget(this.autoHike.baseYaw, targetBaseYaw);
         this.autoHike.baseYaw = THREE.MathUtils.lerp(this.autoHike.baseYaw, nextUnwrapped, 1 - Math.exp(-6.0 * stepDt));
         this.goalYaw = this.autoHike.baseYaw + this.autoHike.lookYawOffset;
-        this.goalPitch = clamp(targetBasePitch + this.autoHike.lookPitchOffset, deg(-82), deg(80));
+        this.goalPitch = clamp(targetBasePitch + this.autoHike.lookPitchOffset, deg(-85), deg(80));
+
+        const targetBody = shortestAngleTarget(this.bodyYaw, this.autoHike.baseYaw);
+        this.bodyYaw = THREE.MathUtils.lerp(this.bodyYaw, targetBody, 1 - Math.exp(-8 * stepDt));
 
         if (this.autoHike.progress >= 1) {
           this.autoHike.arrived = true;
@@ -648,8 +678,10 @@ export class MountainCameraController {
       } else {
         // Paused or arrived: free 360° look around
         this.bobOffset = THREE.MathUtils.lerp(this.bobOffset, 0, damp);
+        this._updateIdleBodyYaw(safeDt);
       }
 
+      this.walkBlend = THREE.MathUtils.lerp(this.walkBlend, activelyWalking ? 1 : 0, 1 - Math.exp(-10 * safeDt));
       this.yaw = THREE.MathUtils.lerp(this.yaw, this.goalYaw, damp);
       this.pitch = THREE.MathUtils.lerp(this.pitch, this.goalPitch, damp);
       this.fov = THREE.MathUtils.lerp(this.fov, this.goalFov, damp);
@@ -664,9 +696,8 @@ export class MountainCameraController {
       const tourPos = this.droneTourCurve.getPointAt(this.droneTour.t);
       const tourTang = this.droneTourCurve.getTangentAt(this.droneTour.t);
 
-      const centerFocus = new THREE.Vector3(4, 80, -85);
-      const toCenter = centerFocus.clone().sub(tourPos).normalize();
-      const lookVec = toCenter.lerp(tourTang, 0.25).normalize();
+      this._toCenter.copy(this._centerFocus).sub(tourPos).normalize();
+      const lookVec = this._toCenter.lerp(tourTang, 0.25).normalize();
 
       const baseYaw = Math.atan2(lookVec.x, -lookVec.z);
       const basePitch = clamp(Math.asin(clamp(lookVec.y, -0.8, 0.5)), deg(-55), deg(15));
@@ -674,93 +705,142 @@ export class MountainCameraController {
       this.goalYaw = shortestAngleTarget(this.yaw, baseYaw + this.droneTour.lookYawOffset);
       this.goalPitch = clamp(basePitch + this.droneTour.lookPitchOffset, deg(-82), deg(32));
 
+      this.pos.copy(tourPos);
+      this.goalPos.copy(tourPos);
       this.yaw = THREE.MathUtils.lerp(this.yaw, this.goalYaw, 1 - Math.exp(-5.0 * tourDt));
       this.pitch = THREE.MathUtils.lerp(this.pitch, this.goalPitch, 1 - Math.exp(-5.0 * tourDt));
       this.fov = THREE.MathUtils.lerp(this.fov, this.goalFov, damp);
-
-      forwardFromAngles(this.yaw, this.pitch, this._fwd);
-      this.dist = 120;
-      this.goalDist = 120;
-      this.target.copy(tourPos).addScaledVector(this._fwd, this.dist);
-      this.goalTarget.copy(this.target);
+      this.walkBlend = 0;
 
       this.applyImmediate();
       return;
     }
 
-    // 3. Manual Movement (WASD / Arrows / Q / E + On-Screen Virtual Controls)
-    const fast = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight') ? 2.8 : 1.0;
-    const moveForward =
-      (this.keys.has('KeyW') || this.keys.has('ArrowUp') || this.virtualInput.forward ? 1 : 0) -
-      (this.keys.has('KeyS') || this.keys.has('ArrowDown') || this.virtualInput.backward ? 1 : 0);
-    const moveRight =
+    // 3. Manual Movement (WASD / Arrows / Q-E-Space-C + Mobile Joystick)
+    const isShift = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+    const keyFwd =
+      (this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0) -
+      (this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0);
+    const keyRight =
       (this.keys.has('KeyD') || this.keys.has('ArrowRight') ? 1 : 0) -
       (this.keys.has('KeyA') || this.keys.has('ArrowLeft') ? 1 : 0);
-    const moveUp =
-      (this.keys.has('KeyE') || this.virtualInput.up ? 1 : 0) -
-      (this.keys.has('KeyQ') || this.virtualInput.down ? 1 : 0);
 
-    if (moveForward !== 0 || moveRight !== 0 || moveUp !== 0) {
-      const horizFwd = new THREE.Vector3(Math.sin(this.goalYaw), 0, -Math.cos(this.goalYaw));
-      const horizRight = new THREE.Vector3(Math.cos(this.goalYaw), 0, Math.sin(this.goalYaw));
+    let moveForward = clamp(keyFwd + this.joystickInput.y, -1, 1);
+    let moveRight = clamp(keyRight + this.joystickInput.x, -1, 1);
+    const moveMag = Math.hypot(moveForward, moveRight);
+    if (moveMag > 1) {
+      moveForward /= moveMag;
+      moveRight /= moveMag;
+    }
+    const moveStrength = Math.min(1, moveMag);
+
+    const moveUp =
+      (this.keys.has('KeyE') || this.keys.has('Space') || this.virtualInput.up ? 1 : 0) -
+      (this.keys.has('KeyQ') || this.keys.has('KeyC') || this.virtualInput.down ? 1 : 0);
+
+    let isWalking = false;
+
+    if (moveStrength > 0.02 || moveUp !== 0) {
+      const horizFwdX = Math.sin(this.goalYaw);
+      const horizFwdZ = -Math.cos(this.goalYaw);
+      const horizRightX = Math.cos(this.goalYaw);
+      const horizRightZ = Math.sin(this.goalYaw);
+
+      const wx = horizFwdX * moveForward + horizRightX * moveRight;
+      const wz = horizFwdZ * moveForward + horizRightZ * moveRight;
 
       if (this.mode === 'look360') {
-        const speed = 8.5 * fast * safeDt;
-        this.goalPos.addScaledVector(horizFwd, moveForward * speed);
-        this.goalPos.addScaledVector(horizRight, moveRight * speed);
-        this.goalPos.x = clamp(this.goalPos.x, -750, 750);
-        this.goalPos.z = clamp(this.goalPos.z, -750, 750);
-        this.stepPhase += safeDt * 7.8 * (fast > 1 ? 1.5 : 1.0);
-        this.bobOffset = Math.sin(this.stepPhase) * 0.035;
-        this.goalPos.y = floorHeightAt(this.goalPos.x, this.goalPos.z) + 1.68 + this.bobOffset;
+        if (moveStrength > 0.02) {
+          isWalking = true;
+          const fastWalk = isShift ? 2.2 : 1.0;
+          const speed = 8.5 * fastWalk * safeDt;
+          this.goalPos.x = clamp(this.goalPos.x + wx * speed, -750, 750);
+          this.goalPos.z = clamp(this.goalPos.z + wz * speed, -750, 750);
+
+          this.stepPhase += safeDt * 7.8 * (isShift ? 1.5 : 1.0) * moveStrength;
+          this.bobOffset = Math.sin(this.stepPhase) * 0.035;
+          this.goalPos.y = floorHeightAt(this.goalPos.x, this.goalPos.z) + 1.68 + this.bobOffset;
+
+          // Steer boots naturally along stride direction (keep boots forward if backpedaling)
+          const dirSign = moveForward < -0.25 ? -1 : 1;
+          const walkYaw = Math.atan2(wx * dirSign, -wz * dirSign);
+          const targetBody = shortestAngleTarget(this.bodyYaw, walkYaw);
+          this.bodyYaw = THREE.MathUtils.lerp(this.bodyYaw, targetBody, 1 - Math.exp(-8.5 * safeDt));
+        }
       } else {
-        const speed = Math.min(380.0, Math.max(24.0, this.goalDist * 0.95)) * fast * safeDt;
-        this.goalTarget.addScaledVector(horizFwd, moveForward * speed);
-        this.goalTarget.addScaledVector(horizRight, moveRight * speed);
-        this.goalTarget.y += moveUp * speed * 0.78;
-        this._clampTargetBounds();
+        const agl = Math.max(0, this.goalPos.y - floorHeightAt(this.goalPos.x, this.goalPos.z));
+        const fastDrone = isShift ? 2.4 : 1.0;
+        const speed = Math.min(360, clamp(18 + agl * 0.65, 20, 165) * fastDrone);
+        this.goalPos.x += wx * speed * safeDt;
+        this.goalPos.z += wz * speed * safeDt;
+        this.goalPos.y += moveUp * speed * 0.72 * safeDt;
+        this._clampDroneBounds();
       }
     } else if (this.mode === 'look360') {
       this.bobOffset = THREE.MathUtils.lerp(this.bobOffset, 0, damp);
       this.goalPos.y = floorHeightAt(this.goalPos.x, this.goalPos.z) + 1.68;
+      this._updateIdleBodyYaw(safeDt);
     }
 
+    this.walkBlend = THREE.MathUtils.lerp(this.walkBlend, isWalking ? 1 : 0, 1 - Math.exp(-10 * safeDt));
     this.yaw = THREE.MathUtils.lerp(this.yaw, this.goalYaw, damp);
     this.pitch = THREE.MathUtils.lerp(this.pitch, this.goalPitch, damp);
     this.fov = THREE.MathUtils.lerp(this.fov, this.goalFov, damp);
 
+    this.pos.lerp(this.goalPos, damp);
     if (this.mode === 'look360') {
-      this.pos.lerp(this.goalPos, damp);
       const minY = floorHeightAt(this.pos.x, this.pos.z) + 1.55;
       if (this.pos.y < minY) this.pos.y = minY;
     } else {
-      this.target.lerp(this.goalTarget, damp);
-      this.dist = THREE.MathUtils.lerp(this.dist, this.goalDist, damp);
+      const minDroneY = floorHeightAt(this.pos.x, this.pos.z) + 2.5;
+      if (this.pos.y < minDroneY) this.pos.y = minDroneY;
     }
 
     this.applyImmediate();
   }
 
+  _updateIdleBodyYaw(dt) {
+    const target = shortestAngleTarget(this.bodyYaw, this.yaw);
+    const diff = target - this.bodyYaw;
+    if (this.pitch < deg(-38)) {
+      this.bodyYaw = THREE.MathUtils.lerp(this.bodyYaw, target, 1 - Math.exp(-5 * dt));
+    } else if (Math.abs(diff) > deg(32)) {
+      const goalBody = target - Math.sign(diff) * deg(32);
+      this.bodyYaw = THREE.MathUtils.lerp(this.bodyYaw, goalBody, 1 - Math.exp(-7 * dt));
+    }
+  }
+
   applyImmediate() {
     forwardFromAngles(this.yaw, this.pitch, this._fwd);
+    const minOff = this.mode === 'look360' ? 1.55 : 2.5;
+    const minY = floorHeightAt(this.pos.x, this.pos.z) + minOff;
+    if (this.pos.y < minY) this.pos.y = minY;
 
-    if (this.mode === 'look360') {
-      this.camera.position.copy(this.pos);
-      const lookTarget = this.camera.position.clone().add(this._fwd);
-      this.camera.lookAt(lookTarget);
-    } else {
-      this.camera.position.copy(this.target).addScaledVector(this._fwd, -this.dist);
-      const minEyeY = floorHeightAt(this.camera.position.x, this.camera.position.z) + 2.2;
-      if (this.camera.position.y < minEyeY) {
-        this.camera.position.y = minEyeY;
-      }
-      this.camera.lookAt(this.target);
-    }
+    this.camera.position.copy(this.pos);
+    this._lookGoal.copy(this.pos).add(this._fwd);
+    this.camera.lookAt(this._lookGoal);
 
     if (Math.abs(this.camera.fov - this.fov) > 0.02) {
       this.camera.fov = this.fov;
       this.camera.updateProjectionMatrix();
     }
+  }
+
+  getHikerState() {
+    const groundY = floorHeightAt(this.pos.x, this.pos.z);
+    const visible = this.mode === 'look360' && !this.flight && this.pos.y - groundY < 2.6;
+    return {
+      visible,
+      x: this.pos.x,
+      y: this.pos.y,
+      z: this.pos.z,
+      groundY,
+      bodyYaw: this.bodyYaw,
+      cameraYaw: this.yaw,
+      cameraPitch: this.pitch,
+      stepPhase: this.stepPhase,
+      walkBlend: this.walkBlend,
+    };
   }
 
   getTelemetry() {

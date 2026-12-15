@@ -660,6 +660,77 @@ body {
   opacity: 0.85;
 }
 
+/* Mobile / Touch Virtual Joystick (Bottom-Left) */
+.joystick-zone {
+  position: fixed;
+  left: 16px;
+  bottom: 72px;
+  z-index: 22;
+  display: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.joystick-base {
+  position: relative;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 18, 30, 0.44);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.joystick-zone.active .joystick-base {
+  background: rgba(18, 28, 45, 0.62);
+  border-color: rgba(245, 158, 11, 0.55);
+}
+
+.joy-dir {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(248, 250, 252, 0.34);
+  pointer-events: none;
+}
+
+.joy-n { top: 9px; left: 50%; transform: translateX(-50%); }
+.joy-s { bottom: 9px; left: 50%; transform: translateX(-50%); }
+.joy-w { left: 9px; top: 50%; transform: translateY(-50%); }
+.joy-e { right: 9px; top: 50%; transform: translateY(-50%); }
+
+.joystick-knob {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 32%, rgba(255, 255, 255, 0.92), rgba(203, 213, 225, 0.72));
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 6px 16px rgba(4, 9, 20, 0.45);
+  pointer-events: none;
+  transition: transform 0.12s ease-out, background 0.14s ease, box-shadow 0.14s ease;
+  will-change: transform;
+}
+
+.joystick-zone.active .joystick-knob {
+  transition: none;
+  background: radial-gradient(circle at 35% 32%, #fde68a, var(--accent));
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.48), 0 6px 16px rgba(4, 9, 20, 0.5);
+}
+
+@media (pointer: coarse), (hover: none), (max-width: 900px) {
+  .joystick-zone {
+    display: flex;
+  }
+}
+
+body.has-touch .joystick-zone {
+  display: flex;
+}
+
 /* Responsive Adjustments */
 @media (max-width: 1280px) {
   .compass-bar {
@@ -719,6 +790,18 @@ body {
   .compass-bar {
     display: none;
   }
+  .joystick-zone {
+    left: 14px;
+    bottom: 62px;
+  }
+  .joystick-base {
+    width: 98px;
+    height: 98px;
+  }
+  .joystick-knob {
+    width: 40px;
+    height: 40px;
+  }
   .nav-pad {
     bottom: 58px;
     right: 12px;
@@ -728,6 +811,6 @@ body {
     font-size: 11px;
   }
   .hike-bar {
-    bottom: 104px;
+    bottom: 172px;
   }
 }

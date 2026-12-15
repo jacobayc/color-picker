@@ -108,24 +108,24 @@
       </div>
       <dl class="help-list">
         <div class="help-row">
-          <dt>좌클릭 드래그</dt>
-          <dd>360° 시선 회전 (자동 등반 중 자유 시선)</dd>
+          <dt>드래그</dt>
+          <dd>360° 시선 회전 · 아래로 보면 등산화/스틱</dd>
+        </div>
+        <div class="help-row">
+          <dt>방향키 / WASD</dt>
+          <dd>1인칭 능선 걷기 · 드론 자유 비행 (Shift 가속)</dd>
+        </div>
+        <div class="help-row">
+          <dt>모바일 조이스틱</dt>
+          <dd>좌측 하단 스틱으로 자유 이동 · 비행</dd>
+        </div>
+        <div class="help-row">
+          <dt>휠 / Q·E·Space</dt>
+          <dd>드론 전·후 비행(휠) / 고도 상승·하강</dd>
         </div>
         <div class="help-row">
           <dt>우클릭 드래그</dt>
-          <dd>드론 수평·수직 이동 (Shift+드래그)</dd>
-        </div>
-        <div class="help-row">
-          <dt>마우스 휠 / 핀치</dt>
-          <dd>망원·광각 줌 / 드론 산맥 광역 줌</dd>
-        </div>
-        <div class="help-row">
-          <dt>W A S D / 방향키</dt>
-          <dd>능선 걷기 · 드론 비행 (Shift 가속)</dd>
-        </div>
-        <div class="help-row">
-          <dt>Q / E</dt>
-          <dd>드론 하강 · 상승 (계곡·고공 비행)</dd>
+          <dd>드론 평행 이동 (Shift+드래그)</dd>
         </div>
         <div class="help-row">
           <dt>H · T · N · F · Tab</dt>
@@ -137,6 +137,17 @@
         </div>
       </dl>
     </section>
+  </div>
+
+  <!-- Bottom-Left: Touch Virtual Joystick (Mobile / Coarse Pointer) -->
+  <div id="mobile-joystick" class="joystick-zone" aria-label="가상 이동 조이스틱">
+    <div id="joystick-base" class="joystick-base glass-panel">
+      <span class="joy-dir joy-n" aria-hidden="true"></span>
+      <span class="joy-dir joy-s" aria-hidden="true"></span>
+      <span class="joy-dir joy-w" aria-hidden="true"></span>
+      <span class="joy-dir joy-e" aria-hidden="true"></span>
+      <div id="joystick-knob" class="joystick-knob"></div>
+    </div>
   </div>
 
   <!-- Contextual Auto-Hike Progress Bar -->
@@ -157,17 +168,11 @@
     </div>
   </div>
 
-  <!-- Bottom-Right: Contextual On-Screen Walk / Drone Controls -->
-  <div id="nav-pad" class="nav-pad glass-panel" aria-label="이동 보조 컨트롤">
-    <div id="walk-pad" class="pad-row">
-      <button type="button" class="nav-btn" data-vkey="forward" title="앞으로 걷기 (W)">▲ 걷기</button>
-      <button type="button" class="nav-btn" data-vkey="backward" title="뒤로 걷기 (S)">▼ 뒤로</button>
-      <button type="button" id="btn-camp-walk" class="nav-btn nav-highlight" title="백패킹 박지 입구에서 직접 걷기">박지서 걷기</button>
-    </div>
-    <div id="drone-pad" class="pad-row hidden">
-      <button type="button" class="nav-btn" data-vkey="forward" title="드론 전진 (W)">▲ 전진</button>
-      <button type="button" class="nav-btn" data-vkey="up" title="고도 상승 (E)">상승</button>
-      <button type="button" class="nav-btn" data-vkey="down" title="고도 하강 (Q)">하강</button>
+  <!-- Bottom-Right: Drone Elevation & Tour Controls -->
+  <div id="nav-pad" class="nav-pad glass-panel hidden" aria-label="드론 고도 및 투어 컨트롤">
+    <div id="drone-pad" class="pad-row">
+      <button type="button" class="nav-btn" data-vkey="up" title="고도 상승 (E / Space)">▲ 상승</button>
+      <button type="button" class="nav-btn" data-vkey="down" title="고도 하강 (Q / C)">▼ 하강</button>
       <button type="button" id="btn-drone-tour" class="nav-btn nav-highlight" title="백두대간·대관령 산맥 자동 선회 (T)">산맥 투어</button>
     </div>
   </div>
