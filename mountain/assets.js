@@ -1087,8 +1087,8 @@ export function buildMountainAssets(textures) {
     if (Math.hypot(x - mapX, z - mapZ) < 3.6) return false;
     // Keep Saebong deck clear
     if (Math.hypot(x - SAEBONG_DECK.x, z - SAEBONG_DECK.z) < 7.5) return false;
-    // Keep backpacking parkji saddle open
-    if (z >= -40 && z <= 48 && Math.abs(x) < 28) return false;
+    // Keep expanded backpacking parkji meadow open
+    if (z >= -48 && z <= 56 && x > -46 && x < 26) return false;
     // Keep upper alpine turbine meadow & winter scrub trail corridor free of tall conifers
     if (z < -15 && Math.abs(x) < 42) return false;
     // CRITICAL: Keep Seonjaryeong 1,157m summit broad treeless plateau (r > 42m conifer-free!)
@@ -1147,15 +1147,15 @@ export function buildMountainAssets(textures) {
     addFirInstance(x, z, 0.85 + rng() * 0.75, nearFlag);
   }
 
-  // C. Deep outer Baekdudaegan valley & mountain flank forest fills (~650 background trees)
-  for (let i = 0; i < 760; i++) {
+  // C. Deep outer Baekdudaegan valley & mountain flank forest fills (~1,030 background trees)
+  for (let i = 0; i < 1140; i++) {
     const angle = rng() * Math.PI * 2;
-    const r = 135 + rng() * 330;
+    const r = 130 + rng() * 365;
     const x = Math.cos(angle) * r;
-    const z = -45 + Math.sin(angle) * r * 1.15;
+    const z = -45 + Math.sin(angle) * r * 1.18;
     if (!canPlaceFir(x, z, 6.0)) continue;
     const n = getNormal(x, z);
-    if (n.y < 0.46) continue;
+    if (n.y < 0.45) continue;
     addFirInstance(x, z, 1.05 + rng() * 0.85, false);
   }
 
@@ -1204,7 +1204,7 @@ export function buildMountainAssets(textures) {
   spawnFirTier(firFar, false);
 
   // ---------------------------------------------------------------------------
-  // 6. GNARLED HOARFROST DECIDUOUS TREES (~80 trees along frost ridge & road edges)
+  // 6. GNARLED HOARFROST DECIDUOUS TREES (~105 trees along frost ridge & road edges)
   // ---------------------------------------------------------------------------
   const barkGeos = [];
   const frostCardsA = [];
@@ -1289,25 +1289,26 @@ export function buildMountainAssets(textures) {
     }
   }
 
-  // Hero gnarled hoarfrost trees along image_2.png trail edges & ridge margins
+  // Hero gnarled hoarfrost trees along trail edges & widened parkji perimeter
   [
     [-8.5, 148.0, 1.32], [6.8, 140.0, 1.28],
     [13.8, 102.0, 1.24], [15.5, 92.0, 1.30],
     [-11.0, 74.0, 1.35], [10.8, 66.0, 1.25],
-    [-16.5, 52.0, 1.22], [17.8, 48.0, 1.20],
-    [-25.5, 22.0, 1.26], [23.8, 18.0, 1.22],
-    [-26.5, -14.0, 1.22], [23.2, -16.0, 1.18],
+    [-19.5, 58.0, 1.24], [17.8, 52.0, 1.20],
+    [-41.5, 24.0, 1.28], [23.8, 18.0, 1.22],
+    [-42.0, -16.0, 1.24], [23.2, -16.0, 1.18],
   ].forEach(([x, z, sc]) => addHoarfrostTree(x, z, sc, 2));
 
-  // Secondary hoarfrost oaks scattered along mid-altitude slopes
-  for (let i = 0; i < 68; i++) {
-    const z = -65 + rng() * 265;
-    const side = rng() > 0.5 ? 1 : -1;
-    const x = side * (16 + rng() * 34);
+  // Secondary hoarfrost oaks scattered along mid-altitude slopes & western plateau ridges
+  for (let i = 0; i < 93; i++) {
+    const isWestPlateau = i >= 68;
+    const z = isWestPlateau ? -80 + rng() * 240 : -65 + rng() * 265;
+    const side = isWestPlateau ? -1 : rng() > 0.5 ? 1 : -1;
+    const x = isWestPlateau ? -(44 + rng() * 50) : side * (16 + rng() * 34);
     if (z > 82 && Math.abs(x - trailCenterX(z)) < 5.5) continue;
-    if (z > -32 && z < 44 && Math.abs(x) < 25) continue;
+    if (z > -44 && z < 54 && x > -44 && x < 24) continue;
     if (Math.hypot(x - SUMMIT_STONE_POS.x, z - SUMMIT_STONE_POS.z) < 33) continue;
-    addHoarfrostTree(x, z, 0.85 + rng() * 0.55, 1);
+    addHoarfrostTree(x, z, 0.85 + rng() * 0.58, 1);
   }
 
   if (barkGeos.length) {
@@ -1541,12 +1542,54 @@ export function buildMountainAssets(textures) {
   rockInst.instanceMatrix.needsUpdate = true;
   group.add(rockInst);
 
+  // 3 Rustic Korean Stone Cairns (돌탑) marking ridge & trail turns
+  const cairnRockMat = new THREE.MeshStandardMaterial({
+    color: 0x6b7280,
+    map: textures.rock.map,
+    normalMap: textures.rock.normalMap,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughness: 0.90,
+  });
+  [
+    { x: 3.4, z: -44.0, tiers: 6, sc: 1.05 },
+    { x: -6.8, z: -106.0, tiers: 7, sc: 1.12 },
+    { x: -3.2, z: -262.0, tiers: 6, sc: 0.98 },
+  ].forEach((cairn) => {
+    const cy = getHeight(cairn.x, cairn.z) - 0.06;
+    const cGroup = new THREE.Group();
+    cGroup.position.set(cairn.x, cy, cairn.z);
+    cGroup.scale.setScalar(cairn.sc);
+    let curY = 0;
+    for (let t = 0; t < cairn.tiers; t++) {
+      const f = t / cairn.tiers;
+      const r = 0.42 * (1 - f * 0.68);
+      const h = 0.14 + (1 - f) * 0.07;
+      const stone = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(r, 0),
+        cairnRockMat
+      );
+      stone.scale.set(1.15 + (rng() - 0.5) * 0.25, h / Math.max(0.08, r * 1.4), 1.05 + (rng() - 0.5) * 0.25);
+      stone.rotation.set((rng() - 0.5) * 0.2, rng() * Math.PI * 2, (rng() - 0.5) * 0.2);
+      stone.position.set((rng() - 0.5) * 0.04, curY + h * 0.48, (rng() - 0.5) * 0.04);
+      stone.castShadow = true;
+      stone.receiveShadow = true;
+      cGroup.add(stone);
+      curY += h * 0.85;
+    }
+    const snowHat = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 6), snowCapMat);
+    snowHat.scale.set(1.1, 0.45, 1.0);
+    snowHat.position.y = curY + 0.03;
+    cGroup.add(snowHat);
+    group.add(cGroup);
+  });
+
   // ---------------------------------------------------------------------------
-  // 8. INFORMAL BACKPACKING PARKJI (선자령 백패킹 박지 z=+34..-26 + 비화식 장비)
+  // 8. EXPANDED BACKPACKING PARKJI (36 TENTS + 4 SNOW IGLOOS + 비화식 장비)
   // ---------------------------------------------------------------------------
   const campPalette = [
     0xe85a20, 0xc82c22, 0xe8a81d, 0x227c85,
     0x556c3b, 0xdd6b20, 0x356b7a, 0xd13e2a,
+    0x2563eb, 0xf59e0b,
   ];
   const campSpots = [
     // Main parkji cluster flanking snow trail
@@ -1578,6 +1621,31 @@ export function buildMountainAssets(textures) {
     { x: 6.8, z: 31.0, sc: 0.96, type: 'dome', glow: true },
     { x: 13.5, z: 28.4, sc: 0.94, type: 'tunnel', glow: false },
     { x: -15.4, z: 34.5, sc: 0.90, type: 'dome', glow: false },
+
+    // Expanded western snow meadow (x = -21 .. -36, z = -24 .. +38)
+    { x: -22.8, z: 30.2, sc: 0.96, type: 'dome', glow: true },
+    { x: -29.5, z: 25.4, sc: 1.02, type: 'tunnel', glow: true },
+    { x: -34.2, z: 18.6, sc: 0.92, type: 'tipi', glow: false },
+    { x: -25.4, z: 16.0, sc: 0.98, type: 'dome', glow: true },
+    { x: -31.8, z: 9.2, sc: 0.95, type: 'dome', glow: true },
+    { x: -35.6, z: -2.4, sc: 0.90, type: 'tunnel', glow: false },
+    { x: -23.5, z: -8.6, sc: 0.96, type: 'dome', glow: true },
+    { x: -29.2, z: -16.2, sc: 0.94, type: 'tipi', glow: true },
+    { x: -21.8, z: -23.5, sc: 0.88, type: 'dome', glow: false },
+
+    // Expanded northern & southern meadow flanks
+    { x: -12.6, z: -12.2, sc: 0.92, type: 'tunnel', glow: true },
+    { x: 7.8, z: -11.4, sc: 0.94, type: 'dome', glow: true },
+    { x: 14.2, z: -19.8, sc: 0.88, type: 'tipi', glow: false },
+    { x: -6.2, z: 42.2, sc: 0.98, type: 'dome', glow: true },
+    { x: 7.4, z: 40.5, sc: 0.94, type: 'tunnel', glow: true },
+  ];
+
+  const iglooSpots = [
+    { x: -13.2, z: 26.8, sc: 1.05, rotY: 0.45, glow: true },
+    { x: 11.4,  z: 15.6, sc: 0.96, rotY: -0.95, glow: true },
+    { x: -24.5, z: 5.8,  sc: 1.08, rotY: 0.82, glow: true },
+    { x: -6.2,  z: -15.4, sc: 0.94, rotY: -0.35, glow: false },
   ];
 
   const tentGlowMap = createTentGlowMap();
@@ -1748,6 +1816,132 @@ export function buildMountainAssets(textures) {
 
   campSpots.forEach((spot, i) => buildTent(spot, i));
 
+  // Handcrafted Spiral-Course Snow Igloos (눈 이글루 4동)
+  const iglooCoreMat = new THREE.MeshStandardMaterial({
+    color: 0xe6effc,
+    map: textures.snow.map,
+    normalMap: textures.snow.normalMap,
+    normalScale: new THREE.Vector2(0.55, 0.55),
+    roughness: 0.82,
+    metalness: 0.02,
+  });
+
+  function buildSnowIgloo(spot, idx) {
+    const iy = getHeight(spot.x, spot.z) - 0.08;
+    const sc = spot.sc;
+    const igGroup = new THREE.Group();
+    igGroup.position.set(spot.x, iy, spot.z);
+    igGroup.rotation.y = spot.rotY;
+    igGroup.scale.setScalar(sc);
+
+    // Recessed inner snow dome core for airtight seams
+    const core = new THREE.Mesh(
+      new THREE.SphereGeometry(1.48, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.52),
+      iglooCoreMat
+    );
+    core.scale.y = 0.88;
+    core.receiveShadow = true;
+    igGroup.add(core);
+
+    // 4 concentric stacked snow-block courses around dome
+    const ringConfigs = [
+      { phi: 0.14, r: 1.54, count: 16, tilt: 0.14 },
+      { phi: 0.44, r: 1.40, count: 14, tilt: 0.42 },
+      { phi: 0.74, r: 1.14, count: 11, tilt: 0.72 },
+      { phi: 1.04, r: 0.76, count: 7,  tilt: 1.02 },
+    ];
+    const cosR = Math.cos(spot.rotY), sinR = Math.sin(spot.rotY);
+
+    ringConfigs.forEach((rc, rowIdx) => {
+      const baseH = Math.sin(rc.phi) * 1.32;
+      const stagger = (rowIdx % 2) * 0.5;
+      for (let i = 0; i < rc.count; i++) {
+        const ang = ((i + stagger) / rc.count) * Math.PI * 2;
+        // Leave front (+Z in igloo space) open in lowest two rings for entrance tunnel
+        const lx = Math.sin(ang) * rc.r;
+        const lz = Math.cos(ang) * rc.r;
+        if (rowIdx < 2 && lz > 0.65 && Math.abs(lx) < 0.62) continue;
+
+        const wx = spot.x + (lx * cosR + lz * sinR) * sc;
+        const wz = spot.z + (-lx * sinR + lz * cosR) * sc;
+        const wy = iy + baseH * sc;
+
+        snowBrickTransforms.push({
+          x: wx, y: wy, z: wz,
+          rotY: Math.atan2(-lx * cosR - lz * sinR, lx * sinR - lz * cosR) + Math.PI * 0.5,
+          rotX: rc.tilt * 0.55,
+          rotZ: (rng() - 0.5) * 0.06,
+          sx: (0.86 + rng() * 0.10) * sc,
+          sy: 0.94 * sc,
+          sz: 0.90 * sc,
+        });
+      }
+    });
+
+    // Crown keystone block
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.54, 0.24, 8), iglooCoreMat);
+    cap.position.y = 1.34;
+    cap.castShadow = true;
+    cap.receiveShadow = true;
+    igGroup.add(cap);
+
+    // Vaulted snow-block entrance tunnel facing local +Z
+    const tunnelOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.62, 0.68, 1.10, 12, 1, false, 0, Math.PI),
+      iglooCoreMat
+    );
+    tunnelOuter.rotation.z = Math.PI * 0.5;
+    tunnelOuter.rotation.y = Math.PI * 0.5;
+    tunnelOuter.position.set(0, 0.04, 1.56);
+    tunnelOuter.castShadow = true;
+    tunnelOuter.receiveShadow = true;
+    igGroup.add(tunnelOuter);
+
+    const doorGlowMat = new THREE.MeshStandardMaterial({
+      color: spot.glow ? 0x6b3f1a : 0x0f172a,
+      roughness: 0.8,
+      emissive: spot.glow ? new THREE.Color(0xff9b36) : new THREE.Color(0x000000),
+      emissiveIntensity: spot.glow ? 0.92 : 0.0,
+    });
+    if (spot.glow) {
+      doorGlowMat.userData = { glowType: 'door', glowSeed: 2.1 + idx * 1.4 };
+      glowingTentMaterials.push(doorGlowMat);
+    }
+    const doorway = new THREE.Mesh(new THREE.CircleGeometry(0.50, 12, 0, Math.PI), doorGlowMat);
+    doorway.position.set(0, 0.04, 1.88);
+    igGroup.add(doorway);
+
+    // Charming mini snowman beside hero igloo #0
+    if (idx === 0) {
+      const sm = new THREE.Group();
+      sm.position.set(2.15, 0.02, 1.05);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), iglooCoreMat);
+      body.position.y = 0.24;
+      body.castShadow = true;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), iglooCoreMat);
+      head.position.y = 0.62;
+      head.castShadow = true;
+      const scarf = new THREE.Mesh(
+        new THREE.TorusGeometry(0.16, 0.032, 6, 12),
+        new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.75 })
+      );
+      scarf.rotation.x = Math.PI * 0.5;
+      scarf.position.y = 0.46;
+      const nose = new THREE.Mesh(
+        new THREE.ConeGeometry(0.028, 0.11, 6),
+        new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.6 })
+      );
+      nose.rotation.x = Math.PI * 0.5;
+      nose.position.set(0, 0.62, 0.22);
+      sm.add(body, head, scarf, nose);
+      igGroup.add(sm);
+    }
+
+    group.add(igGroup);
+  }
+
+  iglooSpots.forEach((ig, idx) => buildSnowIgloo(ig, idx));
+
   if (snowBrickTransforms.length) {
     const brickGeo = createBeveledSnowBrickGeo();
     const brickMat = new THREE.MeshStandardMaterial({
@@ -1883,14 +2077,18 @@ export function buildMountainAssets(textures) {
   propsGroup.add(thermosBody, thermosCap, campMug, mealPouch, lanternGlass);
   group.add(propsGroup);
 
-  // Warm Practical PointLights around Parkji tents
+  // 10 Warm Practical PointLights illuminating the expanded Parkji tents & igloos
   [
-    { x: -4.4, z: 18.8, r: 16, base: 4.5 },
-    { x: 7.4,  z: 21.8, r: 16, base: 4.2 },
+    { x: -4.4,  z: 18.8, r: 17, base: 4.5 },
+    { x: 7.4,   z: 21.8, r: 17, base: 4.2 },
     { x: -12.0, z: 12.2, r: 18, base: 4.0 },
-    { x: 6.4,  z: 11.4, r: 17, base: 4.2 },
-    { x: -9.8, z: 1.8,  r: 16, base: 3.8 },
-    { x: 12.8, z: 8.4,  r: 15, base: 3.6 },
+    { x: 6.4,   z: 11.4, r: 17, base: 4.2 },
+    { x: -9.8,  z: 1.8,  r: 17, base: 3.8 },
+    { x: 12.8,  z: 8.4,  r: 16, base: 3.6 },
+    { x: -27.5, z: 22.0, r: 20, base: 4.2 },
+    { x: -28.0, z: 4.0,  r: 20, base: 4.0 },
+    { x: -25.0, z: -14.0, r: 18, base: 3.8 },
+    { x: -1.5,  z: 39.0, r: 18, base: 3.8 },
   ].forEach((lp) => {
     const pt = new THREE.PointLight(0xffa44a, 0.0, lp.r, 1.7);
     pt.position.set(lp.x, getHeight(lp.x, lp.z) + 0.95, lp.z);
@@ -2037,5 +2235,6 @@ export function buildMountainAssets(textures) {
     beaconLights,
     glowingTentMaterials,
     campLanternLights,
+    mapData: { campSpots, iglooSpots, turbineSpecs },
   };
 }

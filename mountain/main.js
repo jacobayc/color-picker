@@ -26,6 +26,8 @@ import {
 } from './atmosphere.js';
 import { MountainCameraController } from './camera.js';
 import { createFirstPersonHiker } from './hiker.js';
+import { createTopographicMinimap } from './minimap.js';
+import { createMountainAudio } from './audio.js';
 
 const canvas = document.getElementById('mountain-canvas');
 const loadingVeil = document.getElementById('loading-veil');
@@ -34,10 +36,28 @@ const altEl = document.getElementById('hud-alt');
 const compassTape = document.getElementById('compass-tape');
 const compassReadout = document.getElementById('compass-readout');
 const helpBtn = document.getElementById('help-btn');
+const flashlightBtn = document.getElementById('flashlight-btn');
+const audioBtn = document.getElementById('audio-btn');
 const fsBtn = document.getElementById('fs-btn');
 const helpCard = document.getElementById('help-card');
 const helpClose = document.getElementById('help-close');
 
+const minimapWidget = document.getElementById('minimap-widget');
+const minimapCanvas = document.getElementById('minimap-canvas');
+const minimapDist = document.getElementById('minimap-dist');
+const mapModal = document.getElementById('map-modal');
+const mapModalClose = document.getElementById('map-modal-close');
+const mapModalMeta = document.getElementById('map-modal-meta');
+const fullmapCanvas = document.getElementById('fullmap-canvas');
+
+const droneHud = document.getElementById('drone-hud');
+const droneAglEl = document.getElementById('drone-agl');
+const droneSpdEl = document.getElementById('drone-spd');
+const droneDistEl = document.getElementById('drone-dist');
+const droneGimbalDot = document.getElementById('drone-gimbal-dot');
+const droneGimbalDeg = document.getElementById('drone-gimbal-deg');
+
+const hikePicker = document.getElementById('hike-picker');
 const hikeBar = document.getElementById('hike-bar');
 const hikeStage = document.getElementById('hike-stage');
 const hikePct = document.getElementById('hike-pct');
@@ -161,12 +181,22 @@ const innerTerrain = buildInnerTerrain(textures.snow);
 const outerTerrain = buildOuterTerrain(textures.snow);
 scene.add(innerTerrain, outerTerrain);
 
-// Assets & 1st-Person Hiker Gear
+// Assets & 1st-Person Hiker Gear + Night Flashlight
 const assets = buildMountainAssets(textures);
 scene.add(assets.group);
 
-const hiker = createFirstPersonHiker();
+scene.add(camera);
+const hiker = createFirstPersonHiker(camera, scene);
 scene.add(hiker.group);
+
+const minimap = createTopographicMinimap({
+  miniCanvas: minimapCanvas,
+  fullCanvas: fullmapCanvas,
+  distLabelEl: minimapDist,
+  modalCoordsEl: mapModalMeta,
+  mapData: assets.mapData,
+});
+const mountainAudio = createMountainAudio();
 
 // Atmosphere, Sky, Starfield, Sea of Clouds, East Sea, Dawn/Night City Lights & Particles
 const skyDome = createSkyDome(initialPreset);
@@ -246,11 +276,41 @@ const modeButtons = document.querySelectorAll('.mode-group .seg-btn[data-mode]')
 const viewButtons = document.querySelectorAll('#view-dock .view-btn[data-view]');
 const timeButtons = document.querySelectorAll('.time-group .seg-btn[data-time]');
 
+let activeTimeKey = 'sunrise';
+let flashlightUserOverride = null;
+let flashlightLevel = 0;
+
+function isFlashlightDesired() {
+  if (camCtrl && camCtrl.mode !== 'look360') return false;
+  if (flashlightUserOverride !== null) return flashlightUserOverride;
+  return activeTimeKey === 'night';
+}
+
+function syncFlashlightButton() {
+  const on = isFlashlightDesired();
+  flashlightBtn.classList.toggle('active', on);
+  flashlightBtn.setAttribute('aria-pressed', String(on));
+  flashlightBtn.classList.toggle('hidden', camCtrl.mode !== 'look360');
+}
+
+function toggleHikePicker(force) {
+  const show = typeof force === 'boolean' ? force : hikePicker.classList.contains('hidden');
+  hikePicker.classList.toggle('hidden', !show);
+}
+
+function toggleMapModal(force) {
+  const show = typeof force === 'boolean' ? force : mapModal.classList.contains('hidden');
+  mapModal.classList.toggle('hidden', !show);
+  minimap.setExpanded(show);
+}
+
 function syncModeButtons(mode) {
   modeButtons.forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.mode === mode);
   });
   navPad.classList.toggle('hidden', mode !== 'drone');
+  droneHud.classList.toggle('hidden', mode !== 'drone');
+  syncFlashlightButton();
 }
 
 function syncHikeBar(state) {
@@ -279,7 +339,7 @@ function syncDroneTourButton(active) {
   btnDroneTour.textContent = active ? '투어 중지' : '산맥 투어';
 }
 
-const camCtrl = new MountainCameraController(camera, canvas, {
+var camCtrl = new MountainCameraController(camera, canvas, {
   onModeChange: syncModeButtons,
   onHikeStateChange: syncHikeBar,
   onDroneTourChange: syncDroneTourButton,
@@ -293,6 +353,7 @@ document.addEventListener('click', (e) => {
 
 viewButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
+    toggleHikePicker(false);
     viewButtons.forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     camCtrl.goToView(btn.dataset.view);
@@ -301,17 +362,27 @@ viewButtons.forEach((btn) => {
 
 modeButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
+    toggleHikePicker(false);
     camCtrl.setMode(btn.dataset.mode);
   });
 });
 
-// Auto-Hike Controls
-btnAutoHike.addEventListener('click', () => {
+// Auto-Hike & Course Selection Popover
+btnAutoHike.addEventListener('click', (e) => {
+  e.stopPropagation();
   if (camCtrl.autoHike.active) {
     camCtrl.stopAutoHike();
+    toggleHikePicker(false);
   } else {
-    camCtrl.startAutoHike('summit');
+    toggleHikePicker();
   }
+});
+
+document.querySelectorAll('#hike-picker .picker-opt[data-course]').forEach((opt) => {
+  opt.addEventListener('click', () => {
+    toggleHikePicker(false);
+    camCtrl.startAutoHike(opt.dataset.course);
+  });
 });
 
 hikePauseBtn.addEventListener('click', () => camCtrl.toggleAutoHikePause());
@@ -430,7 +501,6 @@ if (joystickEl && joystickBase && joystickKnob) {
 }
 
 // Time-of-Day Interpolation
-let activeTimeKey = 'sunrise';
 const currentAtmo = {
   az: initialPreset.az,
   el: initialPreset.el,
@@ -483,7 +553,9 @@ function setTimePreset(key) {
   const next = TIME_PRESETS[key];
   if (!next || key === activeTimeKey) return;
   activeTimeKey = key;
+  flashlightUserOverride = null;
   timeButtons.forEach((b) => b.classList.toggle('active', b.dataset.time === key));
+  syncFlashlightButton();
 
   timeAnim.from = snapshotAtmosphereState();
   timeAnim.to = next;
@@ -494,6 +566,43 @@ function setTimePreset(key) {
 
 timeButtons.forEach((btn) => {
   btn.addEventListener('click', () => setTimePreset(btn.dataset.time));
+});
+
+// Flashlight Toggle (auto-equips at night in 1st-person; manual toggle via L or button)
+flashlightBtn.addEventListener('click', () => {
+  if (camCtrl.mode !== 'look360') return;
+  flashlightUserOverride = !isFlashlightDesired();
+  syncFlashlightButton();
+});
+syncFlashlightButton();
+
+// Procedural Mountain & Drone Audio
+const ICON_AUDIO_ON =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><path d="M15.54 8.46a5 5 0 0 1 0 7.07" /><path d="M19.07 4.93a10 10 0 0 1 0 14.14" /></svg>';
+const ICON_AUDIO_OFF =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" /><line x1="23" y1="9" x2="17" y2="15" /><line x1="17" y1="9" x2="23" y2="15" /></svg>';
+
+const unlockAudioOnce = () => mountainAudio.unlock();
+window.addEventListener('pointerdown', unlockAudioOnce, { once: true, passive: true });
+window.addEventListener('keydown', unlockAudioOnce, { once: true });
+
+audioBtn.addEventListener('click', () => {
+  mountainAudio.unlock();
+  const nextMuted = !mountainAudio.isMuted();
+  mountainAudio.setMuted(nextMuted);
+  audioBtn.classList.toggle('active', !nextMuted);
+  audioBtn.setAttribute('aria-pressed', String(!nextMuted));
+  audioBtn.innerHTML = nextMuted ? ICON_AUDIO_OFF : ICON_AUDIO_ON;
+});
+
+// Minimap & Expanded Full Map Modal
+minimapWidget.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleMapModal(true);
+});
+mapModalClose.addEventListener('click', () => toggleMapModal(false));
+mapModal.addEventListener('click', (e) => {
+  if (e.target === mapModal) toggleMapModal(false);
 });
 
 // Controls Help Popover
@@ -511,6 +620,9 @@ helpClose.addEventListener('click', () => toggleHelp(false));
 document.addEventListener('click', (e) => {
   if (!helpCard.classList.contains('hidden') && !helpCard.contains(e.target) && e.target !== helpBtn) {
     toggleHelp(false);
+  }
+  if (!hikePicker.classList.contains('hidden') && !hikePicker.contains(e.target) && e.target !== btnAutoHike) {
+    toggleHikePicker(false);
   }
 });
 
@@ -557,30 +669,43 @@ document.addEventListener('webkitfullscreenchange', () => {
   handleResize();
 });
 
-// Keyboard Shortcuts (1-6 Viewpoints, H Auto-Hike, T Drone Tour, N Night Toggle, F Fullscreen, Tab Mode, Esc Help)
+// Keyboard Shortcuts (1-6 Viewpoints, H Auto-Hike, T Tour, L Flashlight, M Map, N Night, F Fullscreen, Tab Mode, Esc)
 const VIEW_ORDER = ['summit', 'snowTrail', 'forestRoad', 'valley', 'drone', 'camp'];
 window.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
   if (e.key >= '1' && e.key <= '6') {
+    toggleHikePicker(false);
     const viewName = VIEW_ORDER[Number(e.key) - 1];
     viewButtons.forEach((b) => b.classList.toggle('active', b.dataset.view === viewName));
     camCtrl.goToView(viewName);
   } else if (e.code === 'KeyH') {
+    toggleHikePicker(false);
     if (camCtrl.autoHike.active) camCtrl.stopAutoHike();
     else camCtrl.startAutoHike('summit');
   } else if (e.code === 'KeyT') {
+    toggleHikePicker(false);
     viewButtons.forEach((b) => b.classList.remove('active'));
     camCtrl.toggleDroneTour();
+  } else if (e.code === 'KeyL') {
+    if (camCtrl.mode === 'look360') {
+      flashlightUserOverride = !isFlashlightDesired();
+      syncFlashlightButton();
+    }
+  } else if (e.code === 'KeyM') {
+    toggleMapModal();
   } else if (e.code === 'KeyN') {
     setTimePreset(activeTimeKey === 'night' ? 'sunrise' : 'night');
   } else if (e.code === 'KeyF') {
     toggleFullscreen();
   } else if (e.code === 'Tab') {
     e.preventDefault();
+    toggleHikePicker(false);
     camCtrl.setMode(camCtrl.mode === 'look360' ? 'drone' : 'look360');
   } else if (e.code === 'Escape') {
     toggleHelp(false);
+    toggleHikePicker(false);
+    toggleMapModal(false);
   }
 });
 
@@ -601,6 +726,10 @@ const clock = new THREE.Clock();
 let firstFrame = true;
 let lastReadoutStr = '';
 let lastAltStr = '';
+let lastDroneAglStr = '';
+let lastDroneSpdStr = '';
+let lastDroneDistStr = '';
+let lastDroneGimbalStr = '';
 
 function updateTimeTransition(dt) {
   if (!timeAnim.active) return;
@@ -671,8 +800,8 @@ function updateTimeTransition(dt) {
   }
 }
 
-function updateHUD(elapsed) {
-  const { headingDeg, pitchDeg, altitudeM } = camCtrl.getTelemetry();
+function updateHUD(elapsed, tel, droneTel) {
+  const { headingDeg, pitchDeg, altitudeM } = tel;
 
   const viewportWidth = compassTape.parentElement ? compassTape.parentElement.clientWidth : 340;
   const offsetPx = viewportWidth * 0.5 - (headingDeg + 360) * COMPASS_PX_PER_DEG;
@@ -692,7 +821,34 @@ function updateHUD(elapsed) {
     altEl.textContent = altStr;
   }
 
-  // Tent interior glow & 6 campsite PointLights (night radiates golden warmth from within tents)
+  minimap.update(tel);
+
+  if (droneTel && droneTel.active) {
+    const aglStr = `AGL ${droneTel.aglM}m`;
+    if (aglStr !== lastDroneAglStr) {
+      lastDroneAglStr = aglStr;
+      droneAglEl.textContent = aglStr;
+    }
+    const spdStr = `SPD ${droneTel.speedMps.toFixed(1)}m/s`;
+    if (spdStr !== lastDroneSpdStr) {
+      lastDroneSpdStr = spdStr;
+      droneSpdEl.textContent = spdStr;
+    }
+    const distStr = `DIST ${droneTel.distToSummitM}m`;
+    if (distStr !== lastDroneDistStr) {
+      lastDroneDistStr = distStr;
+      droneDistEl.textContent = distStr;
+    }
+    const gimStr = `${droneTel.gimbalPitchDeg}°`;
+    if (gimStr !== lastDroneGimbalStr) {
+      lastDroneGimbalStr = gimStr;
+      droneGimbalDeg.textContent = gimStr;
+    }
+    const dotPct = THREE.MathUtils.clamp(50 - (droneTel.gimbalPitchDeg / 85) * 44, 6, 94);
+    droneGimbalDot.style.top = `${dotPct.toFixed(1)}%`;
+  }
+
+  // Tent & igloo interior glow + 10 campsite PointLights
   const globalFlicker = 0.94 + 0.06 * Math.sin(elapsed * 6.5) * Math.cos(elapsed * 3.7);
   assets.campLanternLights.forEach((light) => {
     const base = light.userData?.baseIntensity || 3.4;
@@ -720,9 +876,28 @@ function animate() {
 
   updateTimeTransition(dt);
   camCtrl.update(dt);
-  hiker.update(camCtrl.getHikerState(), dt);
 
-  // Camera-following 2m-snapped directional shadow frustum across the entire 450m corridor
+  const targetFlash = isFlashlightDesired() ? 1 : 0;
+  flashlightLevel = THREE.MathUtils.lerp(flashlightLevel, targetFlash, 1 - Math.exp(-10 * Math.min(dt, 0.1)));
+  hiker.update(camCtrl.getHikerState(), dt, flashlightLevel);
+
+  const tel = camCtrl.getTelemetry();
+  const droneTel = camCtrl.mode === 'drone' ? camCtrl.getDroneTelemetry() : null;
+  mountainAudio.update(
+    {
+      mode: tel.mode,
+      x: tel.x,
+      y: tel.y,
+      z: tel.z,
+      stepPhase: tel.stepPhase,
+      walkBlend: tel.walkBlend,
+      starOpacity: currentAtmo.starOpacity,
+      drone: droneTel,
+    },
+    dt
+  );
+
+  // Camera-following 2m-snapped directional shadow frustum across the entire corridor
   const snapX = Math.round(camera.position.x / 2) * 2;
   const snapY = Math.round(camera.position.y / 4) * 4;
   const snapZ = Math.round(camera.position.z / 2) * 2;
@@ -764,7 +939,7 @@ function animate() {
   }
   frameCounter++;
 
-  updateHUD(elapsed);
+  updateHUD(elapsed, tel, droneTel);
   composer.render();
 
   if (firstFrame) {

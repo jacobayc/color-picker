@@ -76,6 +76,15 @@
         <small class="font-mono">11:30</small>
       </button>
     </div>
+
+    <button type="button" id="minimap-widget" class="minimap-widget" title="지형 미니맵 확대 보기 (M)" aria-label="미니맵 확대">
+      <div class="minimap-ring glass-panel">
+        <canvas id="minimap-canvas" width="228" height="228"></canvas>
+        <span class="minimap-n font-mono" aria-hidden="true">N</span>
+        <span class="minimap-expand-hint" aria-hidden="true">⤢</span>
+      </div>
+      <span id="minimap-dist" class="minimap-dist glass-panel font-mono">정상석 8m</span>
+    </button>
   </header>
 
   <!-- Top-Center: 360° Dynamic Compass Bar -->
@@ -94,6 +103,20 @@
       <button type="button" class="seg-btn" data-mode="drone">드론 비행</button>
     </div>
 
+    <button type="button" id="flashlight-btn" class="icon-btn glass-panel" aria-pressed="false" title="손전등 켜기/끄기 (L)" aria-label="손전등 전환">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" />
+        <line x1="6" y1="6" x2="18" y2="6" />
+        <line x1="12" y1="12" x2="12" y2="12.01" />
+      </svg>
+    </button>
+    <button type="button" id="audio-btn" class="icon-btn glass-panel active" aria-pressed="true" title="현장음 켜기/끄기" aria-label="소리 전환">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+      </svg>
+    </button>
     <button type="button" id="fs-btn" class="icon-btn glass-panel" aria-pressed="false" title="전체 화면 (F)" aria-label="전체 화면 전환">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
@@ -128,15 +151,58 @@
           <dd>드론 평행 이동 (Shift+드래그)</dd>
         </div>
         <div class="help-row">
-          <dt>H · T · N · F · Tab</dt>
-          <dd>자동 등반 · 투어 · 야간 · 전체 화면 · 모드 전환</dd>
+          <dt>H · T · L · M · N · F</dt>
+          <dd>등반·투어·손전등·지도·야간·전체화면</dd>
         </div>
         <div class="help-row">
-          <dt>숫자 1–6</dt>
-          <dd>정상석·눈길·숲길·계곡운해·산맥드론·박지</dd>
+          <dt>숫자 1–6 · Tab</dt>
+          <dd>시점 프리셋 이동 · 1인칭/드론 전환</dd>
         </div>
       </dl>
     </section>
+  </div>
+
+  <!-- Drone Viewfinder HUD Overlay -->
+  <div id="drone-hud" class="drone-hud hidden" aria-hidden="true">
+    <span class="drone-bracket db-tl"></span>
+    <span class="drone-bracket db-tr"></span>
+    <span class="drone-bracket db-bl"></span>
+    <span class="drone-bracket db-br"></span>
+    <div class="drone-reticle">+</div>
+    <div class="drone-top-bar font-mono">
+      <span class="drone-rec"><i class="rec-dot"></i>REC 4K 60</span>
+      <span id="drone-agl">AGL 24m</span>
+      <span id="drone-spd">SPD 0.0m/s</span>
+      <span id="drone-dist">DIST 35m</span>
+      <span>GPS 18</span>
+    </div>
+    <div class="drone-gimbal-wrap font-mono">
+      <div id="drone-gimbal-bar" class="drone-gimbal-bar">
+        <div id="drone-gimbal-dot" class="drone-gimbal-dot"></div>
+      </div>
+      <span id="drone-gimbal-deg">-20°</span>
+    </div>
+  </div>
+
+  <!-- Expanded Full Topographic Map Modal -->
+  <div id="map-modal" class="map-modal hidden" role="dialog" aria-modal="true" aria-labelledby="map-modal-title">
+    <div class="map-modal-card glass-panel">
+      <div class="map-modal-header">
+        <div>
+          <h2 id="map-modal-title">선자령 백두대간 등산 지도</h2>
+          <p id="map-modal-meta" class="map-modal-meta font-mono">해발 1,159m · 정상석까지 8m</p>
+        </div>
+        <button type="button" id="map-modal-close" class="help-close" aria-label="지도 닫기">×</button>
+      </div>
+      <canvas id="fullmap-canvas" class="fullmap-canvas" width="460" height="740"></canvas>
+      <div class="map-legend">
+        <span class="leg-item"><i class="leg-dot leg-cyan"></i>현재 위치·시선</span>
+        <span class="leg-item"><i class="leg-line"></i>등산 코스</span>
+        <span class="leg-item"><i class="leg-dot leg-gold"></i>눈꽃 야영지</span>
+        <span class="leg-item"><i class="leg-dot leg-ice"></i>이글루</span>
+        <span class="leg-item"><i class="leg-dot leg-white"></i>풍력발전기</span>
+      </div>
+    </div>
   </div>
 
   <!-- Bottom-Left: Touch Virtual Joystick (Mobile / Coarse Pointer) -->
@@ -148,6 +214,19 @@
       <span class="joy-dir joy-e" aria-hidden="true"></span>
       <div id="joystick-knob" class="joystick-knob"></div>
     </div>
+  </div>
+
+  <!-- Auto-Hike Course Selection Popover -->
+  <div id="hike-picker" class="hike-picker glass-panel hidden" role="dialog" aria-label="자동 걷기 코스 선택">
+    <div class="picker-title">자동 걷기 코스 선택</div>
+    <button type="button" class="picker-opt" data-course="full">
+      <span class="picker-name">전나무 숲길 → 박지 → 정상석</span>
+      <span class="picker-sub">풀코스 약 590m · 숲길·새봉·야영지·풍차·눈길</span>
+    </button>
+    <button type="button" class="picker-opt" data-course="summit">
+      <span class="picker-name">백패킹 박지 → 정상석</span>
+      <span class="picker-sub">단축 약 355m · 야영지·풍차 언덕·관목 눈길</span>
+    </button>
   </div>
 
   <!-- Contextual Auto-Hike Progress Bar -->

@@ -227,11 +227,11 @@ export function getHeight(x, z) {
   }
 
   // 3. Western Daegwallyeong high plateau & Samyang Ranch hills (-X side)
-  if (dxRidge < -22.0) {
-    const westDrop = smoothstep(-22.0, -220.0, dxRidge);
+  if (dxRidge < -28.0) {
+    const westDrop = smoothstep(-32.0, -235.0, dxRidge);
     const westRoll = (fbm2(x * 0.0046 + 8.3, z * 0.0046 + 5.1, 4) - 0.45) * 32.0;
     y -= westDrop * 44.0;
-    y += smoothstep(-45.0, -190.0, dxRidge) * westRoll;
+    y += smoothstep(-52.0, -195.0, dxRidge) * westRoll;
 
     // Distant western Taebaek mountain chains
     const westPeaksMask = smoothstep(-340.0, -820.0, dxRidge);
@@ -260,8 +260,8 @@ export function getHeight(x, z) {
     const dKT = Math.hypot((x + 26.0) * 0.85, z - 134.0);
     const ktKnoll = Math.exp(-(dKT * dKT) / 390.0) * 10.5;
 
-    // Sheltered Backpacking Parkji Hollow around z ∈ [-26, +32]
-    const dParkji = Math.hypot((x + 2.0) / 24.0, (z - 2.0) / 32.0);
+    // Expanded Sheltered Backpacking Parkji Hollow around z ∈ [-40, +50], x ∈ [-42, +19]
+    const dParkji = Math.hypot((x + 6.0) / 38.0, (z - 4.0) / 48.0);
     const parkjiFlatten = Math.exp(-(dParkji * dParkji) * 1.35);
 
     // Treeless Seonjaryeong Summit Dome at (4.0, -316.0)

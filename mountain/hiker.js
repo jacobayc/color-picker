@@ -87,19 +87,15 @@ function createBootModel(side, mats) {
   return disableCulling(root);
 }
 
-const POLE_LENGTH = 1.16;
-
 function createPoleModel(side, mats) {
-  // Built along +Y: y = 0 is carbide tip touching snow, y = POLE_LENGTH is top of grip
+  // Built along +Y: y = 0 is carbide tip touching snow, y = 1.16 is top of grip
   const root = new THREE.Group();
 
-  // Tungsten carbide tip
   const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0065, 0.042, 8), mats.metal);
   tip.rotation.x = Math.PI;
   tip.position.y = 0.021;
   root.add(tip);
 
-  // Winter snow basket (눈바스켓)
   const basketCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.014, 0.022, 10), mats.outsole);
   basketCollar.position.y = 0.068;
   root.add(basketCollar);
@@ -113,22 +109,18 @@ function createPoleModel(side, mats) {
   basketRim.position.y = 0.072;
   root.add(basketRim);
 
-  // Lower titanium pole section
   const lowerShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0082, 0.0072, 0.48, 10), mats.titanium);
   lowerShaft.position.y = 0.28;
   root.add(lowerShaft);
 
-  // Middle flick-lock collar
   const lock1 = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.028, 10), mats.outsole);
   lock1.position.y = 0.52;
   root.add(lock1);
 
-  // Middle anodized shaft
   const midShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.0096, 0.0086, 0.34, 10), mats.shaftDark);
   midShaft.position.y = 0.69;
   root.add(midShaft);
 
-  // Upper flick-lock collar + accent band
   const lock2 = new THREE.Mesh(new THREE.CylinderGeometry(0.0135, 0.0135, 0.028, 10), mats.outsole);
   lock2.position.y = 0.85;
   root.add(lock2);
@@ -137,30 +129,25 @@ function createPoleModel(side, mats) {
   accentBand.position.y = 0.945;
   root.add(accentBand);
 
-  // Upper EVA extended grip section
   const gripLower = new THREE.Mesh(new THREE.CylinderGeometry(0.0145, 0.0115, 0.09, 12), mats.outsole);
   gripLower.position.y = 0.99;
   root.add(gripLower);
 
-  // Contoured cork trekking grip
   const gripCork = new THREE.Mesh(new THREE.CylinderGeometry(0.0175, 0.0148, 0.13, 12), mats.cork);
   gripCork.position.y = 1.09;
   root.add(gripCork);
 
-  // Rubber grip pommel top
   const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.0195, 12, 8), mats.outsole);
   pommel.scale.set(1.0, 0.72, 1.15);
   pommel.position.y = 1.158;
   root.add(pommel);
 
-  // Wrist strap loop
   const strap = new THREE.Mesh(new THREE.TorusGeometry(0.036, 0.0045, 6, 14), mats.rand);
   strap.rotation.y = side * deg(24);
   strap.rotation.x = deg(35);
   strap.position.set(-side * 0.015, 1.095, 0.028);
   root.add(strap);
 
-  // Dark winter mountaineering glove gripping the handle + wrist cuff
   const glovePalm = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), mats.glove);
   glovePalm.scale.set(1.02, 1.45, 0.95);
   glovePalm.position.set(0, 1.095, 0.012);
@@ -175,7 +162,99 @@ function createPoleModel(side, mats) {
   return disableCulling(root);
 }
 
-export function createFirstPersonHiker() {
+function createFlashlightRig(camera, scene, mats) {
+  const root = new THREE.Group();
+  root.name = 'NightFlashlightHand';
+  root.position.set(0.27, -0.23, -0.44);
+  root.rotation.set(0.10, 0.24, -0.16);
+  root.visible = false;
+
+  // Tactical anodized body pointing toward -Z
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.016, 0.145, 14), mats.flashlightBody);
+  body.rotation.x = Math.PI * 0.5;
+  body.position.z = 0.0;
+  root.add(body);
+
+  // Flared aluminum head bezel
+  const head = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.020, 0.048, 16), mats.flashlightHead);
+  head.rotation.x = Math.PI * 0.5;
+  head.position.z = -0.088;
+  root.add(head);
+
+  // Vivid orange accent ring around lens head
+  const bezelRing = new THREE.Mesh(new THREE.TorusGeometry(0.0285, 0.0038, 8, 18), mats.orangeRing);
+  bezelRing.position.z = -0.110;
+  root.add(bezelRing);
+
+  // Bright emissive LED lens disc
+  const lensMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    emissive: 0xeef5ff,
+    emissiveIntensity: 3.0,
+    roughness: 0.12,
+  });
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.024, 16), lensMat);
+  lens.rotation.y = Math.PI;
+  lens.position.z = -0.113;
+  root.add(lens);
+
+  // Glowing green tactical side power indicator
+  const switchMat = new THREE.MeshStandardMaterial({
+    color: 0x4ade80,
+    emissive: 0x4ade80,
+    emissiveIntensity: 2.8,
+    roughness: 0.3,
+  });
+  const powerLed = new THREE.Mesh(new THREE.SphereGeometry(0.0046, 8, 6), switchMat);
+  powerLed.position.set(0, 0.019, -0.022);
+  root.add(powerLed);
+
+  // Winter gloved hand & forearm cuff gripping the flashlight
+  const gloveHand = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), mats.glove);
+  gloveHand.scale.set(1.06, 0.96, 1.38);
+  gloveHand.position.set(0.008, -0.012, 0.018);
+  root.add(gloveHand);
+
+  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.15, 12), mats.gaiter);
+  wrist.rotation.x = deg(74);
+  wrist.rotation.z = deg(-14);
+  wrist.position.set(0.032, -0.042, 0.11);
+  root.add(wrist);
+
+  // Subtle volumetric light beam cone in front of lens
+  const coneMat = new THREE.MeshBasicMaterial({
+    color: 0xdbeafe,
+    transparent: true,
+    opacity: 0.042,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const beamCone = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.44, 2.2, 16, 1, true), coneMat);
+  beamCone.rotation.x = Math.PI * 0.5;
+  beamCone.position.z = -1.21;
+  root.add(beamCone);
+
+  root.traverse((c) => {
+    c.frustumCulled = false;
+  });
+
+  if (camera) camera.add(root);
+
+  // Real scene SpotLight illuminating trails & trees cleanly
+  const spotLight = new THREE.SpotLight(0xeef5ff, 0, 78, Math.PI * 0.21, 0.62, 1.35);
+  spotLight.castShadow = false;
+  const lightTarget = new THREE.Object3D();
+  if (scene) {
+    scene.add(spotLight);
+    scene.add(lightTarget);
+    spotLight.target = lightTarget;
+  }
+
+  return { root, lensMat, switchMat, coneMat, spotLight, lightTarget };
+}
+
+export function createFirstPersonHiker(camera = null, scene = null) {
   const group = new THREE.Group();
   group.name = 'FirstPersonHikerGear';
 
@@ -186,11 +265,14 @@ export function createFirstPersonHiker() {
     toeCap: new THREE.MeshStandardMaterial({ color: 0x1c2129, roughness: 0.74, metalness: 0.1 }),
     snowDust: new THREE.MeshStandardMaterial({ color: 0xe6eef8, roughness: 0.94, metalness: 0.0 }),
     lace: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.65, metalness: 0.05 }),
+    orangeRing: new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45, metalness: 0.15 }),
     gaiter: new THREE.MeshStandardMaterial({ color: 0x1e2532, roughness: 0.82, metalness: 0.08 }),
     pants: new THREE.MeshStandardMaterial({ color: 0x242d3d, roughness: 0.88, metalness: 0.04 }),
     metal: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.85 }),
     titanium: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.32, metalness: 0.78 }),
     shaftDark: new THREE.MeshStandardMaterial({ color: 0x252c38, roughness: 0.42, metalness: 0.62 }),
+    flashlightBody: new THREE.MeshStandardMaterial({ color: 0x171c24, roughness: 0.38, metalness: 0.68 }),
+    flashlightHead: new THREE.MeshStandardMaterial({ color: 0x1d2430, roughness: 0.34, metalness: 0.74 }),
     cork: new THREE.MeshStandardMaterial({ color: 0x947350, roughness: 0.85, metalness: 0.02 }),
     glove: new THREE.MeshStandardMaterial({ color: 0x1d2430, roughness: 0.84, metalness: 0.05 }),
   };
@@ -202,10 +284,17 @@ export function createFirstPersonHiker() {
 
   group.add(leftBoot, rightBoot, leftPole, rightPole);
 
+  const flashRig = createFlashlightRig(camera, scene, mats);
+
   const upVec = new THREE.Vector3(0, 1, 0);
   const tipPos = new THREE.Vector3();
   const gripTarget = new THREE.Vector3();
   const poleDir = new THREE.Vector3();
+  const camPosW = new THREE.Vector3();
+  const camDirW = new THREE.Vector3();
+  const camRightW = new THREE.Vector3();
+  const camUpW = new THREE.Vector3();
+  const matRot = new THREE.Matrix4();
   let breathePhase = 0;
 
   function toWorldXZ(hx, hz, bodyYaw, lx, lz) {
@@ -255,25 +344,64 @@ export function createFirstPersonHiker() {
     mesh.quaternion.setFromUnitVectors(upVec, poleDir);
   }
 
-  function update(state, dt = 0.016) {
+  function update(state, dt = 0.016, flashlightIntensity = 0) {
+    const hasLight = Boolean(state && state.visible && flashlightIntensity > 0.02 && camera && scene);
+
+    if (hasLight) {
+      flashRig.root.visible = true;
+      const swayX = Math.cos(state.stepPhase) * 0.012 * state.walkBlend;
+      const swayY = Math.sin(state.stepPhase * 2) * 0.008 * state.walkBlend;
+      flashRig.root.position.set(0.27 + swayX, -0.23 + swayY, -0.44);
+      flashRig.lensMat.emissiveIntensity = 3.0 * flashlightIntensity;
+      flashRig.switchMat.emissiveIntensity = 2.6 * flashlightIntensity;
+      flashRig.coneMat.opacity = 0.044 * flashlightIntensity;
+
+      camera.updateMatrixWorld();
+      camPosW.setFromMatrixPosition(camera.matrixWorld);
+      matRot.extractRotation(camera.matrixWorld);
+      camRightW.set(1, 0, 0).applyMatrix4(matRot).normalize();
+      camUpW.set(0, 1, 0).applyMatrix4(matRot).normalize();
+      camDirW.set(0, 0, -1).applyMatrix4(matRot).normalize();
+
+      flashRig.spotLight.position
+        .copy(camPosW)
+        .addScaledVector(camRightW, 0.24)
+        .addScaledVector(camUpW, -0.18)
+        .addScaledVector(camDirW, 0.35);
+
+      flashRig.lightTarget.position
+        .copy(camPosW)
+        .addScaledVector(camDirW, 26.0)
+        .addScaledVector(camRightW, 0.4)
+        .addScaledVector(camUpW, -1.4);
+      flashRig.lightTarget.updateMatrixWorld();
+      flashRig.spotLight.intensity = 44 * flashlightIntensity;
+    } else {
+      flashRig.root.visible = false;
+      flashRig.spotLight.intensity = 0;
+    }
+
     if (!state || !state.visible) {
       group.visible = false;
+      rightPole.visible = true;
       return;
     }
 
     group.visible = true;
+    rightPole.visible = !hasLight;
+
     breathePhase += Math.min(dt, 0.1) * 1.9;
     const breathe = Math.sin(breathePhase) * 0.005;
 
-    // Position group horizontally at hiker X/Z; children compute exact world ground Y
     group.position.set(state.x, 0, state.z);
     group.rotation.y = -state.bodyYaw;
 
-    // Contralateral walking gait: left boot swings opposite right pole
     updateBoot(leftBoot, -1, state, 0);
     updateBoot(rightBoot, 1, state, Math.PI);
     updatePole(leftPole, -1, state, Math.PI, breathe);
-    updatePole(rightPole, 1, state, 0, -breathe);
+    if (rightPole.visible) {
+      updatePole(rightPole, 1, state, 0, -breathe);
+    }
   }
 
   return { group, update };
