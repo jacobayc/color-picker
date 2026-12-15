@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>선자령 설산 · 360° 3D 파노라마</title>
   <meta name="description" content="대관령 선자령(1,157m) 야간 은하수·텐트 야영지·동해 일출·운해·상고대 숲길을 직접 걷고 자동 등반하며 360° 산맥 드론 비행으로 감상하는 인터랙티브 3D 파노라마" />
 
@@ -52,8 +52,8 @@
         <span class="brand-elev font-mono">1,157m</span>
       </div>
       <div class="brand-meta font-mono">
-        <span>37°42'N 128°45'E</span>
-        <span class="sep">·</span>
+        <span class="brand-coords">37°42'N 128°45'E</span>
+        <span class="sep brand-coords">·</span>
         <span id="hud-alt">고도 1,159m</span>
       </div>
     </div>
@@ -103,26 +103,28 @@
       <button type="button" class="seg-btn" data-mode="drone">드론 비행</button>
     </div>
 
-    <button type="button" id="flashlight-btn" class="icon-btn glass-panel" aria-pressed="false" title="손전등 켜기/끄기 (L)" aria-label="손전등 전환">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" />
-        <line x1="6" y1="6" x2="18" y2="6" />
-        <line x1="12" y1="12" x2="12" y2="12.01" />
-      </svg>
-    </button>
-    <button type="button" id="audio-btn" class="icon-btn glass-panel active" aria-pressed="true" title="현장음 켜기/끄기" aria-label="소리 전환">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-      </svg>
-    </button>
-    <button type="button" id="fs-btn" class="icon-btn glass-panel" aria-pressed="false" title="전체 화면 (F)" aria-label="전체 화면 전환">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
-      </svg>
-    </button>
-    <button type="button" id="help-btn" class="icon-btn glass-panel" aria-expanded="false" aria-controls="help-card" title="조작 안내">?</button>
+    <div class="tools-icons">
+      <button type="button" id="flashlight-btn" class="icon-btn glass-panel" aria-pressed="false" title="손전등 켜기/끄기 (L)" aria-label="손전등 전환">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z" />
+          <line x1="6" y1="6" x2="18" y2="6" />
+          <line x1="12" y1="12" x2="12" y2="12.01" />
+        </svg>
+      </button>
+      <button type="button" id="audio-btn" class="icon-btn glass-panel active" aria-pressed="true" title="현장음 켜기/끄기" aria-label="소리 전환">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+        </svg>
+      </button>
+      <button type="button" id="fs-btn" class="icon-btn glass-panel" aria-pressed="false" title="전체 화면 (F)" aria-label="전체 화면 전환">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+        </svg>
+      </button>
+      <button type="button" id="help-btn" class="icon-btn glass-panel" aria-expanded="false" aria-controls="help-card" title="조작 안내">?</button>
+    </div>
 
     <section id="help-card" class="help-card glass-panel hidden" aria-label="조작 가이드">
       <div class="help-header">
@@ -288,6 +290,31 @@
       <span>자동 등반</span>
     </button>
   </nav>
+
+  <!-- Mobile First-Entry Landscape Recommendation Modal -->
+  <div id="orient-modal" class="orient-modal hidden" role="dialog" aria-modal="true" aria-labelledby="orient-title">
+    <div class="orient-card glass-panel">
+      <div class="orient-icon" aria-hidden="true">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="14" y="6" width="20" height="36" rx="4" />
+          <line x1="21" y1="36" x2="27" y2="36" />
+        </svg>
+      </div>
+      <h2 id="orient-title">가로 모드를 권장합니다</h2>
+      <p id="orient-desc" class="orient-desc">
+        선자령 360° 설산 파노라마와 조이스틱·드론 조작은<br />
+        가로 화면에서 더 넓고 쾌적하게 감상할 수 있어요.
+      </p>
+      <p id="orient-hint" class="orient-hint hidden">
+        브라우저 정책상 자동 회전이 제한됩니다.<br />
+        기기를 가로로 돌리면 바로 시작됩니다.
+      </p>
+      <div class="orient-actions">
+        <button type="button" id="btn-start-landscape" class="orient-btn orient-primary">가로로 시작</button>
+        <button type="button" id="btn-keep-portrait" class="orient-btn orient-secondary">세로 유지</button>
+      </div>
+    </div>
+  </div>
 
   <script type="module" src="./main.js"></script>
 </body>

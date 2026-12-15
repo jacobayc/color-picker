@@ -75,6 +75,11 @@ const joystickEl = document.getElementById('mobile-joystick');
 const joystickBase = document.getElementById('joystick-base');
 const joystickKnob = document.getElementById('joystick-knob');
 
+const orientModal = document.getElementById('orient-modal');
+const orientHint = document.getElementById('orient-hint');
+const btnStartLandscape = document.getElementById('btn-start-landscape');
+const btnKeepPortrait = document.getElementById('btn-keep-portrait');
+
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({
@@ -709,7 +714,57 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Resize Handler
+// Mobile First-Entry Landscape Recommendation
+const isMobileEnv = () =>
+  window.matchMedia('(pointer: coarse)').matches ||
+  /Mobi|Android|iPhone|iPod|iPad/i.test(navigator.userAgent);
+const isPortrait = () => window.innerHeight > window.innerWidth;
+let orientDismissed = false;
+
+function dismissOrientModal() {
+  orientDismissed = true;
+  if (orientModal) orientModal.classList.add('hidden');
+}
+
+if (orientModal && isMobileEnv() && isPortrait()) {
+  orientModal.classList.remove('hidden');
+}
+
+if (btnKeepPortrait) {
+  btnKeepPortrait.addEventListener('click', () => {
+    mountainAudio.unlock();
+    dismissOrientModal();
+  });
+}
+
+if (btnStartLandscape) {
+  btnStartLandscape.addEventListener('click', () => {
+    mountainAudio.unlock();
+    const el = document.documentElement;
+    const reqFs = el.requestFullscreen || el.webkitRequestFullscreen;
+    const fsPromise = reqFs ? Promise.resolve(reqFs.call(el)).catch(() => {}) : Promise.resolve();
+
+    fsPromise.finally(() => {
+      const lockPromise =
+        screen.orientation && typeof screen.orientation.lock === 'function'
+          ? Promise.resolve(screen.orientation.lock('landscape')).catch(() => {})
+          : Promise.resolve();
+
+      lockPromise.finally(() => {
+        setTimeout(() => {
+          handleResize();
+          if (!isPortrait()) {
+            dismissOrientModal();
+          } else if (orientHint) {
+            orientHint.classList.remove('hidden');
+          }
+        }, 320);
+      });
+    });
+  });
+}
+
+// Resize & Orientation Handlers
 function handleResize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -718,8 +773,12 @@ function handleResize() {
   renderer.setSize(w, h);
   composer.setSize(w, h);
   bloomPass.setSize(w, h);
+  if (!orientDismissed && !isPortrait()) {
+    dismissOrientModal();
+  }
 }
 window.addEventListener('resize', handleResize);
+window.addEventListener('orientationchange', () => setTimeout(handleResize, 120));
 
 // Animation Loop
 const clock = new THREE.Clock();
