@@ -123,14 +123,33 @@
           <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
         </svg>
       </button>
-      <button type="button" id="help-btn" class="icon-btn glass-panel" aria-expanded="false" aria-controls="help-card" title="조작 안내">?</button>
+      <button type="button" id="help-btn" class="icon-btn glass-panel" aria-expanded="false" aria-controls="help-card" title="설정 · 조작 안내" aria-label="설정 및 조작 안내">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+        </svg>
+      </button>
     </div>
 
-    <section id="help-card" class="help-card glass-panel hidden" aria-label="조작 가이드">
+    <section id="help-card" class="help-card glass-panel hidden" aria-label="설정 및 조작 가이드">
       <div class="help-header">
-        <h2>카메라 · 산행 조작 안내</h2>
+        <h2>설정 · 조작 안내</h2>
         <button type="button" id="help-close" class="help-close" aria-label="닫기">×</button>
       </div>
+      <div class="settings-block">
+        <div class="settings-label">카메라 회전 방식</div>
+        <div class="look-mode-group" role="radiogroup" aria-label="카메라 회전 방식">
+          <button type="button" class="look-mode-opt active" data-look-mode="direct" role="radio" aria-checked="true">
+            <span class="look-opt-title">시선 직접 조종 <small>기본</small></span>
+            <span class="look-opt-sub">우측 스와이프 → 오른쪽 · 아래 → 아래 (게임 방식)</span>
+          </button>
+          <button type="button" class="look-mode-opt" data-look-mode="drag" role="radio" aria-checked="false">
+            <span class="look-opt-title">풍경 끌어당기기</span>
+            <span class="look-opt-sub">우측 스와이프 → 왼쪽 · 아래 → 위 (로드뷰 방식)</span>
+          </button>
+        </div>
+      </div>
+      <div class="help-divider" aria-hidden="true"></div>
       <dl class="help-list">
         <div class="help-row">
           <dt>드래그</dt>

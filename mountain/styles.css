@@ -457,6 +457,87 @@ body {
   text-align: right;
 }
 
+.settings-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+
+.settings-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  letter-spacing: 0.01em;
+}
+
+.look-mode-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.look-mode-opt {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-primary);
+  font-family: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.look-mode-opt:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.look-mode-opt.active {
+  background: rgba(245, 158, 11, 0.15);
+  border-color: rgba(245, 158, 11, 0.65);
+}
+
+.look-opt-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.look-mode-opt.active .look-opt-title {
+  color: #fde68a;
+}
+
+.look-opt-title small {
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.22);
+  color: var(--accent-bright);
+}
+
+.look-opt-sub {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--text-secondary);
+}
+
+.help-divider {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 0 0 10px;
+}
+
 /* Contextual Auto-Hike Progress Bar */
 .hike-bar {
   position: fixed;
@@ -1479,10 +1560,11 @@ body.has-touch .joystick-zone {
     font-size: 11px;
   }
   .help-card {
-    width: min(520px, calc(100vw - 24px - var(--sal) - var(--sar)));
-    max-height: calc(100vh - 20px - var(--sat) - var(--sab));
+    top: 36px;
+    width: min(360px, calc(100vw - 24px - var(--sal) - var(--sar)));
+    max-height: calc(100vh - 52px - var(--sat) - var(--sab));
     overflow-y: auto;
-    padding: 14px 16px;
+    padding: 12px 14px;
   }
   .map-modal-card {
     display: grid;

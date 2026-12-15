@@ -610,7 +610,41 @@ mapModal.addEventListener('click', (e) => {
   if (e.target === mapModal) toggleMapModal(false);
 });
 
-// Controls Help Popover
+// Controls & Settings Help Popover
+const lookModeButtons = document.querySelectorAll('.look-mode-opt[data-look-mode]');
+const LOOK_MODE_STORAGE_KEY = 'mountain_look_control_mode';
+
+function applyLookControlMode(mode, persist = true) {
+  const normalized = mode === 'drag' ? 'drag' : 'direct';
+  camCtrl.setLookControlMode(normalized);
+  lookModeButtons.forEach((btn) => {
+    const isActive = btn.dataset.lookMode === normalized;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-checked', String(isActive));
+  });
+  if (persist) {
+    try {
+      window.localStorage.setItem(LOOK_MODE_STORAGE_KEY, normalized);
+    } catch (_) {
+      // Ignore storage failures in private browsing modes
+    }
+  }
+}
+
+let savedLookMode = 'direct';
+try {
+  savedLookMode = window.localStorage.getItem(LOOK_MODE_STORAGE_KEY) || 'direct';
+} catch (_) {
+  savedLookMode = 'direct';
+}
+applyLookControlMode(savedLookMode, false);
+
+lookModeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    applyLookControlMode(btn.dataset.lookMode, true);
+  });
+});
+
 function toggleHelp(force) {
   const show = typeof force === 'boolean' ? force : helpCard.classList.contains('hidden');
   helpCard.classList.toggle('hidden', !show);
@@ -623,10 +657,10 @@ helpBtn.addEventListener('click', (e) => {
 });
 helpClose.addEventListener('click', () => toggleHelp(false));
 document.addEventListener('click', (e) => {
-  if (!helpCard.classList.contains('hidden') && !helpCard.contains(e.target) && e.target !== helpBtn) {
+  if (!helpCard.classList.contains('hidden') && !helpCard.contains(e.target) && !helpBtn.contains(e.target)) {
     toggleHelp(false);
   }
-  if (!hikePicker.classList.contains('hidden') && !hikePicker.contains(e.target) && e.target !== btnAutoHike) {
+  if (!hikePicker.classList.contains('hidden') && !hikePicker.contains(e.target) && !btnAutoHike.contains(e.target)) {
     toggleHikePicker(false);
   }
 });

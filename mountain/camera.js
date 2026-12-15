@@ -134,6 +134,7 @@ export class MountainCameraController {
     this.lastX = 0;
     this.lastY = 0;
     this.pinchDist = 0;
+    this.lookControlMode = 'direct'; // 'direct' (FPS/game) | 'drag' (panorama grab)
 
     this.flight = null;
     this.stepPhase = 0;
@@ -191,6 +192,10 @@ export class MountainCameraController {
     this.applyImmediate();
   }
 
+  setLookControlMode(mode) {
+    this.lookControlMode = mode === 'drag' ? 'drag' : 'direct';
+  }
+
   _bindEvents() {
     this.dom.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -226,21 +231,25 @@ export class MountainCameraController {
         this.lastX = e.clientX;
         this.lastY = e.clientY;
 
+        const lookSign = this.lookControlMode === 'drag' ? -1 : 1;
+        const dYaw = dx * 0.0042 * lookSign;
+        const dPitch = -dy * 0.0040 * lookSign;
+
         if (this.autoHike.active && !this.autoHike.arrived) {
-          this.autoHike.lookYawOffset -= dx * 0.0042;
-          this.autoHike.lookPitchOffset = clamp(this.autoHike.lookPitchOffset + dy * 0.0040, deg(-85), deg(78));
+          this.autoHike.lookYawOffset += dYaw;
+          this.autoHike.lookPitchOffset = clamp(this.autoHike.lookPitchOffset + dPitch, deg(-85), deg(78));
         } else if (this.droneTour.active) {
-          this.droneTour.lookYawOffset -= dx * 0.0042;
-          this.droneTour.lookPitchOffset = clamp(this.droneTour.lookPitchOffset + dy * 0.0040, deg(-55), deg(65));
+          this.droneTour.lookYawOffset += dYaw;
+          this.droneTour.lookPitchOffset = clamp(this.droneTour.lookPitchOffset + dPitch, deg(-55), deg(65));
         } else if (this.mode === 'look360') {
-          this.goalYaw -= dx * 0.0042;
-          this.goalPitch = clamp(this.goalPitch + dy * 0.0040, deg(-85), deg(80));
+          this.goalYaw += dYaw;
+          this.goalPitch = clamp(this.goalPitch + dPitch, deg(-85), deg(80));
         } else if (this.dragMode === 'pan') {
           this._panPosition(dx, dy);
         } else {
-          // Intuitive direct look rotation in free-fly drone mode
-          this.goalYaw -= dx * 0.0042;
-          this.goalPitch = clamp(this.goalPitch + dy * 0.0040, deg(-85), deg(50));
+          // Direct or grab look rotation in free-fly drone mode
+          this.goalYaw += dYaw;
+          this.goalPitch = clamp(this.goalPitch + dPitch, deg(-85), deg(50));
         }
       } else if (this.pointers.size === 2) {
         const pts = [...this.pointers.values()];
