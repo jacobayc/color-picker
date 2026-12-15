@@ -1,0 +1,1520 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>선자령 설산 일출 · 3D View</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #141928;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;
+      color: #f8fafc;
+      user-select: none;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: grab;
+    }
+    canvas:active { cursor: grabbing; }
+    .hud {
+      position: fixed;
+      left: 18px;
+      top: 18px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.44);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #fb923c;
+      box-shadow: 0 0 10px #fb923c;
+    }
+    .title { font-size: 13px; font-weight: 600; letter-spacing: -0.01em; }
+    .sub { font-size: 11px; color: rgba(248, 250, 252, 0.72); margin-left: 4px; }
+    .hint {
+      position: fixed;
+      right: 18px;
+      top: 22px;
+      z-index: 10;
+      font-size: 11px;
+      color: rgba(248, 250, 252, 0.74);
+      background: rgba(15, 23, 42, 0.4);
+      padding: 6px 12px;
+      border-radius: 999px;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+    }
+    .controls {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.52);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+    }
+    .btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: rgba(248, 250, 252, 0.86);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+    .btn.active { background: rgba(251, 146, 60, 0.92); color: #0f172a; font-weight: 600; }
+    #err {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: #0f172a;
+      color: #fca5a5;
+      font-family: monospace;
+      white-space: pre-wrap;
+      z-index: 99;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div id="err"></div>
+
+  <div class="hud">
+    <div class="badge">
+      <span class="dot"></span>
+      <span class="title">선자령 설산 능선</span>
+      <span class="sub">1,157m · 07:18 AM</span>
+    </div>
+  </div>
+
+  <div class="hint" id="hint">드래그: 시점 회전 · 스크롤: 줌</div>
+
+  <div class="controls">
+    <button class="btn active" data-view="drone">드론 뷰</button>
+    <button class="btn" data-view="trail">상고대 숲길</button>
+    <button class="btn" data-view="camp">야영지 클로즈업</button>
+  </div>
+
+  <script>
+  (() => {
+    const canvas = document.getElementById('gl');
+    const errBox = document.getElementById('err');
+    const gl = canvas.getContext('webgl', { antialias: true, powerPreference: 'high-performance' });
+    if (!gl) {
+      errBox.style.display = 'flex';
+      errBox.textContent = 'WebGL을 사용할 수 없는 환경입니다.';
+      return;
+    }
+
+    function showErr(msg) {
+      errBox.style.display = 'flex';
+      errBox.textContent = msg;
+    }
+
+    // =========================================================================
+    // 1. DETERMINISTIC PRNG & NOISE
+    // =========================================================================
+    let seed = 11572026;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    function hash2(x, z) {
+      const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+    function vNoise(x, z) {
+      const ix = Math.floor(x), iz = Math.floor(z);
+      const fx = x - ix, fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx);
+      const uz = fz * fz * (3 - 2 * fz);
+      const a = hash2(ix, iz);
+      const b = hash2(ix + 1, iz);
+      const c = hash2(ix, iz + 1);
+      const d = hash2(ix + 1, iz + 1);
+      return a + (b - a) * ux + (c - a) * uz + (a - b - c + d) * ux * uz;
+    }
+    function fbm(x, z, oct = 4) {
+      let v = 0, a = 0.5, f = 1;
+      for (let i = 0; i < oct; i++) {
+        v += a * vNoise(x * f, z * f);
+        f *= 2.03;
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    // =========================================================================
+    // 2. MATRIX & VECTOR MATH
+    // =========================================================================
+    const M4 = {
+      identity() {
+        return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
+      },
+      mul(a, b) {
+        const out = new Float32Array(16);
+        for (let c = 0; c < 4; c++) {
+          for (let r = 0; r < 4; r++) {
+            out[c * 4 + r] =
+              a[0 * 4 + r] * b[c * 4 + 0] +
+              a[1 * 4 + r] * b[c * 4 + 1] +
+              a[2 * 4 + r] * b[c * 4 + 2] +
+              a[3 * 4 + r] * b[c * 4 + 3];
+          }
+        }
+        return out;
+      },
+      perspective(fovRad, aspect, near, far) {
+        const f = 1.0 / Math.tan(fovRad * 0.5);
+        const nf = 1 / (near - far);
+        return new Float32Array([
+          f / aspect, 0, 0, 0,
+          0, f, 0, 0,
+          0, 0, (far + near) * nf, -1,
+          0, 0, 2 * far * near * nf, 0
+        ]);
+      },
+      ortho(l, r, b, t, n, f) {
+        const lr = 1 / (l - r), bt = 1 / (b - t), nf = 1 / (n - f);
+        return new Float32Array([
+          -2 * lr, 0, 0, 0,
+          0, -2 * bt, 0, 0,
+          0, 0, 2 * nf, 0,
+          (l + r) * lr, (t + b) * bt, (f + n) * nf, 1
+        ]);
+      },
+      lookAt(eye, target, up) {
+        let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+        let len = Math.hypot(zx, zy, zz) || 1;
+        zx /= len; zy /= len; zz /= len;
+        let xx = up[1] * zz - up[2] * zy;
+        let xy = up[2] * zx - up[0] * zz;
+        let xz = up[0] * zy - up[1] * zx;
+        len = Math.hypot(xx, xy, xz) || 1;
+        xx /= len; xy /= len; xz /= len;
+        const yx = zy * xz - zz * xy;
+        const yy = zz * xx - zx * xz;
+        const yz = zx * xy - zy * xx;
+        return new Float32Array([
+          xx, yx, zx, 0,
+          xy, yy, zy, 0,
+          xz, yz, zz, 0,
+          -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+          -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+          -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+          1
+        ]);
+      },
+      translate(x, y, z) {
+        return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, x,y,z,1]);
+      },
+      rotateY(a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return new Float32Array([c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1]);
+      },
+      rotateZ(a) {
+        const c = Math.cos(a), s = Math.sin(a);
+        return new Float32Array([c,s,0,0, -s,c,0,0, 0,0,1,0, 0,0,0,1]);
+      },
+      scale(s) {
+        return new Float32Array([s,0,0,0, 0,s,0,0, 0,0,s,0, 0,0,0,1]);
+      }
+    };
+
+    function norm3(x, y, z) {
+      const l = Math.hypot(x, y, z) || 1;
+      return [x / l, y / l, z / l];
+    }
+
+    // =========================================================================
+    // 3. SEONJARYEONG RIDGE TERRAIN & TRAIL FUNCTIONS
+    // =========================================================================
+    function trailCenterX(z) {
+      return Math.sin(z * 0.048) * 3.6 + Math.cos(z * 0.023) * 1.9 - 0.8;
+    }
+
+    function getHeight(x, z) {
+      // Broad alpine saddle gently domed across X, rising slightly toward the back ridge
+      const ridgeDome = Math.exp(-((x * x) / 2600)) * 8.2;
+      // Gentle crest around z = -34, then dropping gently behind
+      const crest = Math.exp(-Math.pow((z + 34) / 52, 2)) * 4.8 - Math.max(0, -z - 42) * 0.14;
+      const rolling = (fbm(x * 0.024 + 4.2, z * 0.024 + 1.9, 4) - 0.5) * 4.2;
+      const drifts = (fbm(x * 0.095 + 1.1, z * 0.095 + 7.4, 3) - 0.5) * 0.55;
+
+      // Subtle compacted footpath depression + soft edge berms
+      const dTrail = Math.abs(x - trailCenterX(z));
+      const trailDip = Math.exp(-(dTrail * dTrail) / 3.6) * 0.32;
+      const trailBerm = Math.exp(-Math.pow((dTrail - 2.35) / 1.1, 2)) * 0.12;
+
+      return ridgeDome + crest + rolling + drifts - trailDip + trailBerm;
+    }
+
+    function getTerrainNormal(x, z) {
+      const e = 0.25;
+      const hL = getHeight(x - e, z);
+      const hR = getHeight(x + e, z);
+      const hD = getHeight(x, z - e);
+      const hU = getHeight(x, z + e);
+      return norm3(hL - hR, 2 * e, hD - hU);
+    }
+
+    // =========================================================================
+    // 4. AUTOMATICALLY CHUNKED MESH BUILDER (65K SAFE, ZERO EXTENSIONS NEEDED)
+    // =========================================================================
+    // Vertex layout: pos(3), norm(3), col(3), extra(2: matType, ao/emissive) = 11 floats
+    class MeshBatch {
+      constructor() {
+        this.chunks = [];
+        this.cur = null;
+        this._newChunk();
+      }
+      _newChunk() {
+        this.cur = { verts: [], indices: [], count: 0 };
+        this.chunks.push(this.cur);
+      }
+      ensure(neededVerts) {
+        if (this.cur.count + neededVerts > 58000) this._newChunk();
+      }
+      addVert(px, py, pz, nx, ny, nz, r, g, b, matType, ao) {
+        const v = this.cur.verts;
+        v.push(px, py, pz, nx, ny, nz, r, g, b, matType, ao);
+        return this.cur.count++;
+      }
+      addTri(a, b, c) {
+        this.cur.indices.push(a, b, c);
+      }
+      addQuad(a, b, c, d) {
+        this.cur.indices.push(a, b, c, a, c, d);
+      }
+      upload() {
+        return this.chunks
+          .filter(ch => ch.indices.length > 0)
+          .map(ch => {
+            const vbo = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ch.verts), gl.STATIC_DRAW);
+            const ibo = gl.createBuffer();
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+            gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(ch.indices), gl.STATIC_DRAW);
+            return { vbo, ibo, count: ch.indices.length };
+          });
+      }
+    }
+
+    // =========================================================================
+    // 5. PROCEDURAL GEOMETRY GENERATORS
+    // =========================================================================
+    const staticBatch = new MeshBatch();
+    // Material types (passed in extra.x):
+    // 0 = snow terrain / drifts (micro-normal ripples + snow sparkle + SSS)
+    // 1 = snow windbreak blocks (crisp snowy masonry + blue AO)
+    // 2 = rime-frost tree foliage (translucent warm sunrise SSS + frost rim)
+    // 3 = tree bark/trunk (dark rough wood with snow dusted on top)
+    // 4 = tent ripstop fabric (cloth sheen + warm inner glow + seams)
+    // 5 = tent pole / dark trim
+    // 6 = wind turbine white composite
+    // 7 = distant mountain haze mesh
+    // 8 = frosted winter grass tuft
+
+    // --- Helper: Oriented Box with per-face normals & bottom AO ---
+    function addBox(batch, cx, cy, cz, sx, sy, sz, rotY, rotX, rotZ, col, matType, aoBottom = 0.72, aoTop = 1.0) {
+      batch.ensure(24);
+      const cyY = Math.cos(rotY), syY = Math.sin(rotY);
+      const cxX = Math.cos(rotX), sxX = Math.sin(rotX);
+      const czZ = Math.cos(rotZ), szZ = Math.sin(rotZ);
+
+      function xform(lx, ly, lz, isDir) {
+        // Z -> X -> Y
+        let x1 = lx * czZ - ly * szZ;
+        let y1 = lx * szZ + ly * czZ;
+        let z1 = lz;
+        let y2 = y1 * cxX - z1 * sxX;
+        let z2 = y1 * sxX + z1 * cxX;
+        let x2 = x1;
+        let x3 = x2 * cyY + z2 * syY;
+        let z3 = -x2 * syY + z2 * cyY;
+        let y3 = y2;
+        return isDir ? [x3, y3, z3] : [cx + x3, cy + y3, cz + z3];
+      }
+
+      const hx = sx * 0.5, hy = sy * 0.5, hz = sz * 0.5;
+      const faces = [
+        { n: [0, 1, 0], pts: [[-hx, hy, -hz], [-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz]], a: [aoTop, aoTop, aoTop, aoTop] },
+        { n: [0, -1, 0], pts: [[-hx, -hy, hz], [-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz]], a: [aoBottom, aoBottom, aoBottom, aoBottom] },
+        { n: [0, 0, 1], pts: [[-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]], a: [aoBottom, aoBottom, aoTop, aoTop] },
+        { n: [0, 0, -1], pts: [[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]], a: [aoBottom, aoBottom, aoTop, aoTop] },
+        { n: [1, 0, 0], pts: [[hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz]], a: [aoBottom, aoBottom, aoTop, aoTop] },
+        { n: [-1, 0, 0], pts: [[-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz]], a: [aoBottom, aoBottom, aoTop, aoTop] }
+      ];
+
+      for (const f of faces) {
+        const rn = xform(f.n[0], f.n[1], f.n[2], true);
+        const ids = [];
+        for (let i = 0; i < 4; i++) {
+          const p = xform(f.pts[i][0], f.pts[i][1], f.pts[i][2], false);
+          ids.push(batch.addVert(p[0], p[1], p[2], rn[0], rn[1], rn[2], col[0], col[1], col[2], matType, f.a[i]));
+        }
+        batch.addQuad(ids[0], ids[1], ids[2], ids[3]);
+      }
+    }
+
+    // --- Helper: Tapered Cylinder / Branch Segment between p0 and p1 ---
+    function addSegment(batch, p0, p1, r0, r1, segs, col, matType, ao0 = 0.85, ao1 = 0.95) {
+      batch.ensure((segs + 1) * 2);
+      const dx = p1[0] - p0[0], dy = p1[1] - p0[1], dz = p1[2] - p0[2];
+      const axis = norm3(dx, dy, dz);
+      const ref = Math.abs(axis[1]) > 0.92 ? [1, 0, 0] : [0, 1, 0];
+      // u = normalize(cross(ref, axis))
+      const u = norm3(
+        ref[1] * axis[2] - ref[2] * axis[1],
+        ref[2] * axis[0] - ref[0] * axis[2],
+        ref[0] * axis[1] - ref[1] * axis[0]
+      );
+      const v = [
+        axis[1] * u[2] - axis[2] * u[1],
+        axis[2] * u[0] - axis[0] * u[2],
+        axis[0] * u[1] - axis[1] * u[0]
+      ];
+
+      const row0 = [], row1 = [];
+      for (let i = 0; i <= segs; i++) {
+        const ang = (i / segs) * Math.PI * 2;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const nx = u[0] * ca + v[0] * sa;
+        const ny = u[1] * ca + v[1] * sa;
+        const nz = u[2] * ca + v[2] * sa;
+        row0.push(batch.addVert(p0[0] + nx * r0, p0[1] + ny * r0, p0[2] + nz * r0, nx, ny, nz, col[0], col[1], col[2], matType, ao0));
+        row1.push(batch.addVert(p1[0] + nx * r1, p1[1] + ny * r1, p1[2] + nz * r1, nx, ny, nz, col[0], col[1], col[2], matType, ao1));
+      }
+      for (let i = 0; i < segs; i++) {
+        batch.addQuad(row0[i], row0[i + 1], row1[i + 1], row1[i]);
+      }
+    }
+
+    // --- Helper: Organic Jagged Frost Canopy Cluster ---
+    function addFrostCluster(batch, cx, cy, cz, rx, ry, rz, aoCenter, seedVal) {
+      const rings = 5, segs = 8;
+      batch.ensure((rings + 1) * (segs + 1));
+      const grid = [];
+      for (let j = 0; j <= rings; j++) {
+        const v = j / rings;
+        const phi = v * Math.PI;
+        const sinP = Math.sin(phi), cosP = Math.cos(phi);
+        const row = [];
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs;
+          const theta = u * Math.PI * 2;
+          const dx = sinP * Math.cos(theta);
+          const dy = cosP;
+          const dz = sinP * Math.sin(theta);
+
+          // Organic crystalline frost lumpiness
+          const lump = 1.0
+            + 0.22 * Math.sin(dx * 4.3 + seedVal) * Math.cos(dz * 4.1 - seedVal)
+            + 0.14 * Math.sin(dy * 5.2 + theta * 2.0 + seedVal * 2.0);
+          // Slightly flatter snowy bottom, puffier snowy crown
+          const yScale = dy > 0 ? ry * 1.08 : ry * 0.78;
+          const px = cx + dx * rx * lump;
+          const py = cy + dy * yScale * lump;
+          const pz = cz + dz * rz * lump;
+          const n = norm3(dx / rx, dy / yScale, dz / rz);
+
+          // Baked canopy AO: darker lavender-blue underneath & inside, bright warm snow on crown
+          const heightAO = 0.56 + 0.44 * Math.max(0, Math.min(1, dy * 0.55 + 0.52));
+          const ao = Math.min(1.0, aoCenter * heightAO);
+          // Slight warm-tint vs cool-frost variation
+          const cr = 0.94 + 0.04 * (dy * 0.5 + 0.5);
+          const cg = 0.95 + 0.03 * (dy * 0.5 + 0.5);
+          const cb = 0.99;
+
+          row.push(batch.addVert(px, py, pz, n[0], n[1], n[2], cr, cg, cb, 2.0, ao));
+        }
+        grid.push(row);
+      }
+      for (let j = 0; j < rings; j++) {
+        for (let i = 0; i < segs; i++) {
+          batch.addQuad(grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. BUILD TERRAIN MESH (156 x 156 GRID)
+    // =========================================================================
+    (function buildTerrain() {
+      const N = 152;
+      const size = 184;
+      const half = size * 0.5;
+      // Split into 2 strips if needed? 153*153 = 23,409 verts -> easily fits in 1 chunk!
+      staticBatch.ensure((N + 1) * (N + 1));
+      const base = staticBatch.cur.count;
+
+      for (let iz = 0; iz <= N; iz++) {
+        const z = -half + (iz / N) * size - 14;
+        for (let ix = 0; ix <= N; ix++) {
+          const x = -half + (ix / N) * size;
+          const y = getHeight(x, z);
+          const n = getTerrainNormal(x, z);
+
+          const dTrail = Math.abs(x - trailCenterX(z));
+          const tr = Math.exp(-(dTrail * dTrail) / 3.8);
+          const fpNoise = vNoise(x * 1.4, z * 1.4);
+          // Compacted snow trail looks slightly bluish-gray with footprint texture
+          const r = 0.95 * (1 - tr * 0.16) - tr * fpNoise * 0.05;
+          const g = 0.96 * (1 - tr * 0.11) - tr * fpNoise * 0.04;
+          const b = 1.00 * (1 - tr * 0.04);
+          const ao = 1.0 - tr * 0.10;
+
+          staticBatch.addVert(x, y, z, n[0], n[1], n[2], r, g, b, 0.0, ao);
+        }
+      }
+      const stride = N + 1;
+      for (let iz = 0; iz < N; iz++) {
+        for (let ix = 0; ix < N; ix++) {
+          const a = base + iz * stride + ix;
+          const b = a + 1;
+          const c = a + stride;
+          const d = c + 1;
+          staticBatch.addQuad(a, c, d, b);
+        }
+      }
+    })();
+
+    // =========================================================================
+    // 7. BUILD DISTANT MOUNTAIN RANGES (REAL 3D PARALLAX)
+    // =========================================================================
+    function buildMountainRange(zCenter, width, maxH, yBase, seedOff, col) {
+      const segX = 72, segZ = 8;
+      staticBatch.ensure((segX + 1) * (segZ + 1));
+      const base = staticBatch.cur.count;
+      for (let iz = 0; iz <= segZ; iz++) {
+        const tz = iz / segZ;
+        const z = zCenter + (tz - 0.5) * 44;
+        const ridgeProfile = Math.sin(tz * Math.PI);
+        for (let ix = 0; ix <= segX; ix++) {
+          const tx = ix / segX;
+          const x = (tx - 0.5) * width;
+          const n = fbm(tx * 5.2 + seedOff, tz * 2.0 + seedOff, 4);
+          const edge = Math.sin(tx * Math.PI);
+          const y = yBase + ridgeProfile * maxH * (0.25 + n * 0.95) * (0.3 + 0.7 * edge);
+          staticBatch.addVert(x, y, z, 0, 1, 0, col[0], col[1], col[2], 7.0, 0.8 + 0.2 * ridgeProfile);
+        }
+      }
+      const s = segX + 1;
+      for (let iz = 0; iz < segZ; iz++) {
+        for (let ix = 0; ix < segX; ix++) {
+          const a = base + iz * s + ix;
+          staticBatch.addQuad(a, a + s, a + s + 1, a + 1);
+        }
+      }
+    }
+    buildMountainRange(-155, 340, 34, -8, 1.3, [0.46, 0.44, 0.56]);
+    buildMountainRange(-225, 480, 48, -12, 4.9, [0.58, 0.52, 0.62]);
+
+    // =========================================================================
+    // 8. BUILD HIGH-DETAIL BACKPACKING TENTS + STACKED SNOW-BLOCK WINDBREAKS
+    // =========================================================================
+    const tentPalette = [
+      [0.91, 0.35, 0.12], // vivid orange
+      [0.77, 0.17, 0.14], // crimson red
+      [0.90, 0.65, 0.11], // mustard gold
+      [0.14, 0.49, 0.53], // alpine teal
+      [0.34, 0.42, 0.23], // olive green
+      [0.85, 0.41, 0.13], // burnt orange
+      [0.21, 0.42, 0.48], // slate teal
+      [0.82, 0.24, 0.16]  // rust red
+    ];
+
+    function addDetailedTent(tx, tz, col, sc, rotY) {
+      const ty = getHeight(tx, tz) - 0.08;
+      const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+      const toW = (lx, ly, lz) => [
+        tx + (lx * cosR + lz * sinR) * sc,
+        ty + ly * sc,
+        tz + (-lx * sinR + lz * cosR) * sc
+      ];
+      const toN = (nx, ny, nz) => norm3(nx * cosR + nz * sinR, ny, -nx * sinR + nz * cosR);
+
+      // 1. Geodesic-ribbed dome tent shell
+      const segs = 16, rings = 7;
+      staticBatch.ensure((segs + 1) * (rings + 1));
+      const grid = [];
+      const rx = 1.52, ry = 1.18, rz = 1.66;
+
+      for (let j = 0; j <= rings; j++) {
+        const v = j / rings;
+        const phi = v * Math.PI * 0.52;
+        const sp = Math.sin(phi), cp = Math.cos(phi);
+        const row = [];
+        for (let i = 0; i <= segs; i++) {
+          const u = i / segs;
+          const theta = u * Math.PI * 2;
+          // Subtle faceted taut-fabric tension between 8 poles
+          const ribPull = 1.0 - 0.025 * Math.abs(Math.sin(theta * 4.0)) * sp;
+          const lx = sp * Math.cos(theta) * rx * ribPull;
+          const ly = cp * ry;
+          const lz = sp * Math.sin(theta) * rz * ribPull;
+          const wp = toW(lx, ly, lz);
+          const wn = toN(sp * Math.cos(theta) / rx, cp / ry, sp * Math.sin(theta) / rz);
+
+          // Darker rainfly top cap & darker ground skirt AO + arched zippered door panel
+          const isDoor = (Math.sin(theta) > 0.65 && v > 0.42 && v < 0.94);
+          const isCap = v < 0.24;
+          let cr = col[0], cg = col[1], cb = col[2];
+          if (isDoor) { cr *= 0.42; cg *= 0.42; cb *= 0.46; }
+          else if (isCap) { cr *= 0.84; cg *= 0.84; cb *= 0.86; }
+          const ao = 0.62 + 0.38 * (1.0 - Math.pow(v, 2.2));
+          row.push(staticBatch.addVert(wp[0], wp[1], wp[2], wn[0], wn[1], wn[2], cr, cg, cb, 4.0, ao));
+        }
+        grid.push(row);
+      }
+      for (let j = 0; j < rings; j++) {
+        for (let i = 0; i < segs; i++) {
+          staticBatch.addQuad(grid[j][i], grid[j + 1][i], grid[j + 1][i + 1], grid[j][i + 1]);
+        }
+      }
+
+      // 2. Two external crossed black aluminum pole arches
+      const poleCol = [0.14, 0.16, 0.20];
+      for (let arch = 0; arch < 2; arch++) {
+        const aAng = arch === 0 ? Math.PI * 0.25 : -Math.PI * 0.25;
+        const ca = Math.cos(aAng), sa = Math.sin(aAng);
+        const steps = 10;
+        let prev = null;
+        for (let k = 0; k <= steps; k++) {
+          const t = -0.5 + k / steps;
+          const phi = t * Math.PI;
+          const s = Math.sin(phi), c = Math.cos(phi);
+          const pt = toW(s * ca * (rx + 0.03), c * (ry + 0.035), s * sa * (rz + 0.03));
+          if (prev) addSegment(staticBatch, prev, pt, 0.028 * sc, 0.028 * sc, 4, poleCol, 5.0, 0.9, 0.9);
+          prev = pt;
+        }
+      }
+
+      // 3. Stacked Snow-Block Windbreak Wall (눈담 / 설벽) — running-bond masonry
+      const wallRadius = 2.42 * sc;
+      const courses = 2 + (rand() > 0.45 ? 1 : 0);
+      const blocksPerCourse = 13;
+      const arcSpan = Math.PI * 1.44;
+      const startAng = -arcSpan * 0.5 + rotY + Math.PI * 0.5;
+
+      for (let row = 0; row < courses; row++) {
+        const count = row === courses - 1 ? blocksPerCourse - 2 : blocksPerCourse;
+        const stagger = (row % 2) * 0.5;
+        for (let b = 0; b < count; b++) {
+          const t = (b + stagger) / blocksPerCourse;
+          if (t < 0.03 || t > 0.97) continue;
+          const ang = startAng + t * arcSpan;
+          const rJit = wallRadius + (rand() - 0.5) * 0.08 * sc;
+          const bx = tx + Math.cos(ang) * rJit;
+          const bz = tz + Math.sin(ang) * rJit;
+          const groundY = getHeight(bx, bz);
+
+          const bw = (0.58 + rand() * 0.12) * sc;
+          const bh = (0.28 + rand() * 0.05) * sc;
+          const bd = (0.34 + rand() * 0.07) * sc;
+          const by = groundY + bh * 0.45 + row * (0.255 * sc) - 0.05;
+
+          const shade = 0.94 + rand() * 0.06;
+          const blockCol = [0.91 * shade, 0.95 * shade, 1.0];
+          const aoBot = row === 0 ? 0.64 : 0.78;
+          const aoTop = row === courses - 1 ? 1.0 : 0.92;
+
+          addBox(
+            staticBatch,
+            bx, by, bz,
+            bw, bh, bd,
+            -ang + Math.PI * 0.5 + (rand() - 0.5) * 0.14,
+            (rand() - 0.5) * 0.08,
+            (rand() - 0.5) * 0.09,
+            blockCol,
+            1.0,
+            aoBot,
+            aoTop
+          );
+        }
+      }
+    }
+
+    // Curated campsite layout flanking the snowy trail (inspired by drone.jpg)
+    const campSpots = [
+      // Foreground
+      [-9.2, 23.5, 1.02], [-17.5, 19.8, 0.96], [-2.8, 25.8, 1.08],
+      [8.2, 22.8, 0.98], [15.4, 17.5, 1.04], [19.8, 24.0, 0.92],
+      // Near midground
+      [-11.8, 12.5, 0.98], [-5.8, 10.2, 0.94], [-18.4, 9.2, 0.90],
+      [6.8, 12.0, 1.00], [13.2, 8.8, 0.96], [20.2, 11.4, 0.92],
+      // Midground
+      [-9.6, 2.2, 0.92], [-15.8, -0.5, 0.88], [-4.8, -2.8, 0.88],
+      [6.6, 1.8, 0.94], [12.4, -1.2, 0.90], [18.8, 2.5, 0.88],
+      // Upper camp toward frost ridge
+      [-11.4, -8.5, 0.84], [-6.2, -12.4, 0.80], [-16.2, -11.8, 0.82],
+      [6.2, -8.8, 0.84], [11.8, -11.4, 0.82], [16.4, -8.2, 0.80],
+      [-8.5, -17.8, 0.76], [8.8, -17.2, 0.78]
+    ];
+
+    campSpots.forEach(([tx, tz, sc], idx) => {
+      const col = tentPalette[idx % tentPalette.length];
+      addDetailedTent(tx, tz, col, sc, (rand() - 0.5) * 1.1);
+    });
+
+    // =========================================================================
+    // 9. BUILD GNARLED BRANCHING RIME-FROST TREES (상고대 나무 숲)
+    // =========================================================================
+    const barkCol = [0.27, 0.22, 0.23];
+
+    function addFrostTree(x, z, scale, detailLevel = 1) {
+      const y = getHeight(x, z) - 0.25;
+      const trunkH = (2.2 + rand() * 1.2) * scale;
+      const leanX = (rand() - 0.5) * 0.7 * scale;
+      const leanZ = (rand() - 0.5) * 0.7 * scale;
+
+      const p0 = [x, y, z];
+      const pMid = [x + leanX * 0.45, y + trunkH * 0.52, z + leanZ * 0.45];
+      const pTop = [x + leanX, y + trunkH, z + leanZ];
+
+      // Gnarled 2-segment trunk
+      addSegment(staticBatch, p0, pMid, 0.28 * scale, 0.21 * scale, 6, barkCol, 3.0, 0.55, 0.72);
+      addSegment(staticBatch, pMid, pTop, 0.21 * scale, 0.14 * scale, 6, barkCol, 3.0, 0.72, 0.82);
+
+      // Spreading boughs + dense layered frost clusters
+      const boughCount = detailLevel === 2 ? 6 : 4;
+      for (let b = 0; b < boughCount; b++) {
+        const ang = (b / boughCount) * Math.PI * 2 + rand() * 0.65;
+        const spread = (1.35 + rand() * 1.1) * scale;
+        const lift = (1.1 + rand() * 1.05) * scale;
+        const bStart = b % 2 === 0 ? pTop : [
+          pMid[0] + (pTop[0] - pMid[0]) * 0.6,
+          pMid[1] + (pTop[1] - pMid[1]) * 0.6,
+          pMid[2] + (pTop[2] - pMid[2]) * 0.6
+        ];
+        const bEnd = [
+          bStart[0] + Math.cos(ang) * spread,
+          bStart[1] + lift,
+          bStart[2] + Math.sin(ang) * spread
+        ];
+        addSegment(staticBatch, bStart, bEnd, 0.11 * scale, 0.045 * scale, 5, barkCol, 3.0, 0.75, 0.9);
+
+        // Sub-clusters of rime frost clinging along & at the tip of the bough
+        const subCount = detailLevel === 2 ? 3 : 2;
+        for (let k = 0; k < subCount; k++) {
+          const t = 0.55 + (k / Math.max(1, subCount - 1)) * 0.55;
+          const cx = bStart[0] + (bEnd[0] - bStart[0]) * t + (rand() - 0.5) * 0.55 * scale;
+          const cy = bStart[1] + (bEnd[1] - bStart[1]) * t + (0.2 + rand() * 0.45) * scale;
+          const cz = bStart[2] + (bEnd[2] - bStart[2]) * t + (rand() - 0.5) * 0.55 * scale;
+          const r = (0.78 + rand() * 0.55) * scale;
+          addFrostCluster(staticBatch, cx, cy, cz, r * 1.18, r * 0.76, r * 1.12, 0.85 + 0.15 * t, rand() * 10);
+        }
+      }
+
+      // Crown snow cap cluster
+      const cr = (1.15 + rand() * 0.45) * scale;
+      addFrostCluster(staticBatch, pTop[0], pTop[1] + 1.15 * scale, pTop[2], cr * 1.25, cr * 0.78, cr * 1.2, 1.0, rand() * 10);
+    }
+
+    // Small frosted snow shrubs & dry golden winter grass tufts along the trail (inspired by trees.jpg)
+    function addFrostShrub(x, z, sc) {
+      const y = getHeight(x, z) - 0.05;
+      for (let i = 0; i < 3; i++) {
+        const ang = rand() * Math.PI * 2;
+        const d = rand() * 0.42 * sc;
+        addFrostCluster(
+          staticBatch,
+          x + Math.cos(ang) * d,
+          y + (0.38 + rand() * 0.25) * sc,
+          z + Math.sin(ang) * d,
+          (0.45 + rand() * 0.25) * sc,
+          (0.32 + rand() * 0.18) * sc,
+          (0.45 + rand() * 0.25) * sc,
+          0.92,
+          rand() * 10
+        );
+      }
+      // Subtle peeking winter golden grass blades
+      const grassCol = [0.76, 0.65, 0.42];
+      for (let g = 0; g < 4; g++) {
+        const ang = rand() * Math.PI * 2;
+        const gx = x + Math.cos(ang) * 0.62 * sc;
+        const gz = z + Math.sin(ang) * 0.62 * sc;
+        const gy = getHeight(gx, gz) - 0.05;
+        addSegment(
+          staticBatch,
+          [gx, gy, gz],
+          [gx + Math.cos(ang) * 0.25 * sc, gy + (0.45 + rand() * 0.35) * sc, gz + Math.sin(ang) * 0.25 * sc],
+          0.025 * sc, 0.004 * sc, 3, grassCol, 8.0, 0.65, 1.0
+        );
+      }
+    }
+
+    // Hero gnarled frost trees framing the "상고대 숲길" trail view around z = -19..-34
+    const heroTrees = [
+      [-6.8, -22.5, 1.35], [5.8, -23.2, 1.48],
+      [-9.5, -27.5, 1.25], [8.2, -28.0, 1.30],
+      [-5.6, -30.5, 1.18], [5.4, -31.8, 1.22],
+      [-23.5, 14.0, 1.28], [24.2, 12.5, 1.25]
+    ];
+    heroTrees.forEach(([x, z, sc]) => addFrostTree(x, z, sc, 2));
+
+    // Frosted shrubs lining the trail corridor
+    const shrubSpots = [
+      [-3.5, -17.5, 1.1], [3.2, -18.8, 1.2], [-3.8, -21.2, 0.95], [3.6, -24.5, 1.15],
+      [-4.2, -25.8, 1.05], [2.9, -27.2, 0.9], [-2.8, 17.5, 0.85], [3.8, 15.2, 0.9]
+    ];
+    shrubSpots.forEach(([x, z, sc]) => addFrostShrub(x, z, sc));
+
+    // Dense left forest flank
+    for (let i = 0; i < 42; i++) {
+      const x = -22 - rand() * 34;
+      const z = -42 + rand() * 68;
+      addFrostTree(x, z, 0.9 + rand() * 0.72, 1);
+    }
+    // Dense right forest flank
+    for (let i = 0; i < 40; i++) {
+      const x = 23 + rand() * 34;
+      const z = -42 + rand() * 68;
+      addFrostTree(x, z, 0.88 + rand() * 0.72, 1);
+    }
+    // Lush ridge-crest frost canopy wall behind camp
+    for (let i = 0; i < 58; i++) {
+      const x = -46 + rand() * 92;
+      const z = -22.5 - rand() * 24;
+      if (Math.abs(x - trailCenterX(z)) < 3.6 && z > -34) continue;
+      addFrostTree(x, z, 0.88 + rand() * 0.78, 1);
+    }
+
+    // =========================================================================
+    // 10. BUILD ICONIC WIND TURBINES (STATIC TOWERS + ANIMATED ROTORS)
+    // =========================================================================
+    const turbineWhite = [0.95, 0.96, 0.99];
+    const turbineSpecs = [
+      { x: 21.5, z: -46.5, sc: 1.15, phase: 0.4, speed: 0.46 },
+      { x: 9.2,  z: -56.5, sc: 0.96, phase: 1.9, speed: 0.52 },
+      { x: 32.5, z: -63.0, sc: 0.86, phase: 3.1, speed: 0.41 },
+      { x: 1.2,  z: -71.0, sc: 0.78, phase: 0.9, speed: 0.49 }
+    ];
+
+    const turbineRotors = [];
+    // Shared high-detail 3-blade airfoil rotor geometry
+    const rotorBatch = new MeshBatch();
+    (function buildRotorMesh() {
+      // Aerodynamic spinner cone
+      addSegment(rotorBatch, [0, 0, -0.35], [0, 0, 1.35], 0.56, 0.06, 12, turbineWhite, 6.0, 0.95, 1.0);
+      // 3 sculpted tapered blades
+      for (let i = 0; i < 3; i++) {
+        const baseA = (i * Math.PI * 2) / 3;
+        const ca = Math.cos(baseA), sa = Math.sin(baseA);
+        const sections = 7;
+        const bladeLen = 13.8;
+        let prevRing = null;
+        for (let s = 0; s <= sections; s++) {
+          const t = s / sections;
+          const rDist = 0.4 + t * bladeLen;
+          // Chord widens near root then tapers cleanly to tip
+          const chord = s === 0 ? 0.24 : (0.58 * Math.pow(1 - t * 0.86, 0.85));
+          const thick = s === 0 ? 0.24 : (0.14 * (1 - t * 0.78));
+          const twist = 0.28 * (1 - t);
+          const ct = Math.cos(twist), st = Math.sin(twist);
+
+          // 6-point airfoil ring in local blade frame
+          const pts = [
+            [0, chord * 0.55, 0],
+            [0, chord * 0.12, thick],
+            [0, -chord * 0.45, thick * 0.4],
+            [0, -chord * 0.55, 0],
+            [0, -chord * 0.45, -thick * 0.4],
+            [0, chord * 0.12, -thick]
+          ];
+          const ring = [];
+          rotorBatch.ensure(6);
+          for (const p of pts) {
+            // Pitch twist around radial X axis
+            const ty = p[1] * ct - p[2] * st;
+            const tz = p[1] * st + p[2] * ct;
+            const lx = rDist;
+            // Rotate blade around Z hub axis
+            const wx = lx * ca - ty * sa;
+            const wy = lx * sa + ty * ca;
+            const wz = tz;
+            const nn = norm3(-p[1] * sa, p[1] * ca, p[2] * 3.0 + 0.2);
+            ring.push(rotorBatch.addVert(wx, wy, wz, nn[0], nn[1], nn[2], turbineWhite[0], turbineWhite[1], turbineWhite[2], 6.0, 0.96));
+          }
+          if (prevRing) {
+            for (let k = 0; k < 6; k++) {
+              const kn = (k + 1) % 6;
+              rotorBatch.addQuad(prevRing[k], ring[k], ring[kn], prevRing[kn]);
+            }
+          }
+          prevRing = ring;
+        }
+      }
+    })();
+
+    // Static turbine towers + nacelles
+    const yawTurbine = -0.32;
+    turbineSpecs.forEach(t => {
+      const y = getHeight(t.x, t.z) - 0.8;
+      const towerH = 26.0 * t.sc;
+      addSegment(staticBatch, [t.x, y, t.z], [t.x, y + towerH, t.z], 0.74 * t.sc, 0.34 * t.sc, 14, turbineWhite, 6.0, 0.75, 1.0);
+      addBox(staticBatch, t.x, y + towerH, t.z, 1.15 * t.sc, 1.15 * t.sc, 2.9 * t.sc, yawTurbine, 0, 0, turbineWhite, 6.0, 0.85, 1.0);
+      // Hub world offset in front of nacelle
+      const hubOff = 1.68 * t.sc;
+      turbineRotors.push({
+        hx: t.x + Math.sin(yawTurbine) * hubOff,
+        hy: y + towerH,
+        hz: t.z + Math.cos(yawTurbine) * hubOff,
+        sc: t.sc,
+        yaw: yawTurbine,
+        phase: t.phase,
+        speed: t.speed
+      });
+    });
+
+    const staticMeshes = staticBatch.upload();
+    const rotorMeshes = rotorBatch.upload();
+
+    // =========================================================================
+    // 11. SHADERS: SKY DOME, SHADOW PASS, MAIN PBR-LIKE SNOW/SUNRISE PASS, SNOW PARTICLES
+    // =========================================================================
+    function createProgram(vs, fs) {
+      function compile(type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          throw new Error(gl.getShaderInfoLog(s));
+        }
+        return s;
+      }
+      const p = gl.createProgram();
+      gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+      gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+        throw new Error(gl.getProgramInfoLog(p));
+      }
+      return p;
+    }
+
+    const SUN_DIR = norm3(-0.24, 0.145, -0.96);
+
+    // --- A. Atmospheric Sunrise Sky Shader ---
+    const skyProg = createProgram(
+      `attribute vec2 aPos;
+       varying vec2 vUv;
+       void main() { vUv = aPos; gl_Position = vec4(aPos, 0.9999, 1.0); }`,
+      `precision highp float;
+       varying vec2 vUv;
+       uniform vec3 uCamFw, uCamRt, uCamUp;
+       uniform float uAspect, uTanHalfFov, uTime;
+       uniform vec3 uSunDir;
+
+       float hash(vec2 p) {
+         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+       }
+       float noise(vec2 p) {
+         vec2 i = floor(p), f = fract(p);
+         vec2 u = f * f * (3.0 - 2.0 * f);
+         return mix(
+           mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+           mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+           u.y
+         );
+       }
+       float fbm(vec2 p) {
+         float v = 0.0, a = 0.5;
+         mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
+         for (int i = 0; i < 5; i++) {
+           v += a * noise(p);
+           p = m * p * 2.04 + vec2(13.1, 7.7);
+           a *= 0.5;
+         }
+         return v;
+       }
+
+       void main() {
+         vec3 rd = normalize(uCamFw + uCamRt * (vUv.x * uAspect * uTanHalfFov) + uCamUp * (vUv.y * uTanHalfFov));
+         float h = clamp(rd.y, -0.1, 1.0);
+
+         vec3 zenith  = vec3(0.16, 0.25, 0.50);
+         vec3 midSky  = vec3(0.58, 0.44, 0.58);
+         vec3 horizon = vec3(1.00, 0.56, 0.26);
+
+         vec3 col = mix(horizon, midSky, smoothstep(-0.02, 0.28, h));
+         col = mix(col, zenith, smoothstep(0.22, 0.72, h));
+
+         float sunDot = max(dot(rd, uSunDir), 0.0);
+         // Rich golden Mie scatter
+         col += vec3(1.0, 0.74, 0.36) * pow(sunDot, 4.5) * 0.75;
+         col += vec3(1.0, 0.90, 0.58) * pow(sunDot, 28.0) * 1.05;
+         col = mix(col, vec3(1.0, 0.99, 0.92), smoothstep(0.9986, 0.99945, sunDot));
+
+         // Multi-layered painterly sunrise clouds
+         if (rd.y > 0.008) {
+           vec2 uv = rd.xz / (rd.y + 0.16);
+           float c1 = fbm(uv * vec2(0.65, 1.85) + vec2(uTime * 0.006, 0.0));
+           float c2 = fbm(uv * vec2(1.45, 3.20) - vec2(uTime * 0.004, 1.4));
+           float wisps = smoothstep(0.42, 0.82, c1 * 0.62 + c2 * 0.38);
+           wisps *= smoothstep(0.008, 0.12, rd.y) * (1.0 - smoothstep(0.40, 0.82, rd.y));
+
+           vec3 cShadow = vec3(0.42, 0.34, 0.54);
+           vec3 cWarm   = mix(vec3(0.99, 0.52, 0.30), vec3(1.0, 0.92, 0.62), pow(sunDot, 2.2));
+           float litMask = clamp(0.28 + pow(sunDot, 1.4) * 0.95 + (1.0 - c2) * 0.25, 0.0, 1.0);
+           col = mix(col, mix(cShadow, cWarm, litMask), wisps * 0.78);
+         }
+
+         // Horizon mist band
+         col = mix(col, vec3(0.84, 0.70, 0.66), smoothstep(0.06, -0.06, rd.y) * 0.65);
+
+         // ACES filmic tone map
+         col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+         col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+         gl_FragColor = vec4(col, 1.0);
+       }`
+    );
+
+    // --- B. Shadow Map Pass (RGBA8 Packed Depth -> 100% WebGL 1.0 Compatible) ---
+    const shadowProg = createProgram(
+      `attribute vec3 aPos;
+       uniform mat4 uLightVP, uModel;
+       varying float vDepth;
+       void main() {
+         vec4 p = uLightVP * uModel * vec4(aPos, 1.0);
+         vDepth = p.z * 0.5 + 0.5;
+         gl_Position = p;
+       }`,
+      `precision highp float;
+       varying float vDepth;
+       vec4 packDepth(float d) {
+         const vec4 bitShift = vec4(1.0, 256.0, 65536.0, 16777216.0);
+         const vec4 bitMask  = vec4(1.0/256.0, 1.0/256.0, 1.0/256.0, 0.0);
+         vec4 res = fract(d * bitShift);
+         res -= res.yzww * bitMask;
+         return res;
+       }
+       void main() {
+         gl_FragColor = packDepth(clamp(vDepth, 0.0, 0.9999));
+       }`
+    );
+
+    // --- C. Main Scene Shader (Soft PCF Shadows + Procedural Snow Ripples + Subsurface Warmth + Aerial Perspective) ---
+    const mainProg = createProgram(
+      `attribute vec3 aPos;
+       attribute vec3 aNorm;
+       attribute vec3 aCol;
+       attribute vec2 aExtra;
+
+       uniform mat4 uVP, uModel, uLightVP;
+       varying vec3 vWorldPos, vNorm, vCol;
+       varying vec2 vExtra;
+       varying vec4 vShadowPos;
+
+       void main() {
+         vec4 wp = uModel * vec4(aPos, 1.0);
+         vWorldPos = wp.xyz;
+         vNorm = normalize(mat3(uModel) * aNorm);
+         vCol = aCol;
+         vExtra = aExtra;
+         vShadowPos = uLightVP * wp;
+         gl_Position = uVP * wp;
+       }`,
+      `precision highp float;
+
+       varying vec3 vWorldPos, vNorm, vCol;
+       varying vec2 vExtra;
+       varying vec4 vShadowPos;
+
+       uniform vec3 uCamPos, uSunDir;
+       uniform sampler2D uShadowMap;
+       uniform float uShadowTexel;
+
+       float hash(vec2 p) {
+         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+       }
+       float noise(vec2 p) {
+         vec2 i = floor(p), f = fract(p);
+         vec2 u = f * f * (3.0 - 2.0 * f);
+         return mix(
+           mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+           mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+           u.y
+         );
+       }
+
+       float unpackDepth(vec4 c) {
+         const vec4 bitShift = vec4(1.0, 1.0/256.0, 1.0/65536.0, 1.0/16777216.0);
+         return dot(c, bitShift);
+       }
+
+       float sampleShadow(vec4 sp, float ndl) {
+         vec3 proj = sp.xyz / sp.w * 0.5 + 0.5;
+         if (proj.x < 0.01 || proj.x > 0.99 || proj.y < 0.01 || proj.y > 0.99 || proj.z > 0.995) return 1.0;
+         float bias = max(0.0022 * (1.0 - ndl), 0.0008);
+         float sum = 0.0;
+         for (int x = -1; x <= 1; x++) {
+           for (int y = -1; y <= 1; y++) {
+             float d = unpackDepth(texture2D(uShadowMap, proj.xy + vec2(float(x), float(y)) * uShadowTexel));
+             sum += (proj.z - bias <= d) ? 1.0 : 0.0;
+           }
+         }
+         return sum / 9.0;
+       }
+
+       void main() {
+         vec3 N = normalize(vNorm);
+         vec3 V = normalize(uCamPos - vWorldPos);
+         vec3 L = uSunDir;
+         float matType = vExtra.x;
+         float ao = vExtra.y;
+         vec3 albedo = vCol;
+
+         // Procedural surface micro-detail
+         if (matType < 0.5) {
+           // Snow terrain: wind-sculpted ripples (sastrugi)
+           vec2 p = vWorldPos.xz;
+           float r1 = noise(p * vec2(0.55, 1.25));
+           float r2 = noise(p * vec2(2.4, 2.4));
+           float gx = (noise((p + vec2(0.18, 0.0)) * vec2(0.55, 1.25)) - r1) * 0.65;
+           float gz = (noise((p + vec2(0.0, 0.18)) * vec2(0.55, 1.25)) - r1) * 0.65;
+           N = normalize(N + vec3(-gx, 0.0, -gz) + (r2 - 0.5) * 0.07);
+         } else if (matType > 2.5 && matType < 3.5) {
+           // Tree bark dusted with white rime frost on upward/windward sides
+           float frostMask = smoothstep(0.18, 0.72, N.y + 0.35 * noise(vWorldPos.xz * 2.5));
+           albedo = mix(albedo, vec3(0.88, 0.91, 0.98), frostMask * 0.78);
+         }
+
+         float ndl = max(dot(N, L), 0.0);
+         float wrapNdl = clamp((dot(N, L) + 0.38) / 1.38, 0.0, 1.0);
+         float sh = (matType > 6.5 && matType < 7.5) ? 1.0 : sampleShadow(vShadowPos, ndl);
+
+         vec3 sunCol = vec3(1.0, 0.68, 0.38) * 1.65;
+         vec3 skyCol = vec3(0.46, 0.56, 0.86) * 0.82;
+         vec3 groundBounce = vec3(0.54, 0.58, 0.74) * 0.42;
+         vec3 amb = mix(groundBounce, skyCol, clamp(N.y * 0.5 + 0.5, 0.0, 1.0)) * ao;
+
+         vec3 H = normalize(L + V);
+         float spec = 0.0;
+         vec3 sss = vec3(0.0);
+         vec3 emissive = vec3(0.0);
+
+         if (matType < 0.5 || (matType > 0.5 && matType < 1.5)) {
+           // Snow terrain & snow windbreak blocks
+           spec = pow(max(dot(N, H), 0.0), 32.0) * 0.25 * sh;
+           // Subtle snow crystal sparkle
+           if (matType < 0.5) {
+             float spk = pow(hash(floor(vWorldPos.xz * 9.0)), 22.0) * ndl * sh;
+             emissive += vec3(1.0, 0.92, 0.78) * spk * 1.1;
+           }
+           // Warm sunrise peach scatter on snow ridges
+           sss = vec3(1.0, 0.62, 0.40) * wrapNdl * 0.14 * (0.4 + 0.6 * sh);
+         } else if (matType > 1.5 && matType < 2.5) {
+           // Rime-frost tree foliage: backlit warm sunrise translucency!
+           float backLit = pow(clamp(dot(-L, V), 0.0, 1.0), 3.0);
+           sss = vec3(1.0, 0.58, 0.36) * (wrapNdl * 0.28 + backLit * 0.35) * ao;
+           spec = pow(max(dot(N, H), 0.0), 16.0) * 0.12 * sh;
+         } else if (matType > 3.5 && matType < 4.5) {
+           // Backpacking tent ripstop nylon: warm sheen + subtle dawn lantern glow
+           spec = pow(max(dot(N, H), 0.0), 22.0) * 0.26 * sh;
+           emissive = albedo * 0.14;
+         } else if (matType > 5.5 && matType < 6.5) {
+           // Wind turbine composite
+           spec = pow(max(dot(N, H), 0.0), 48.0) * 0.38 * sh;
+         }
+
+         // Rim glow catching the golden sunrise
+         float rim = pow(clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0), 3.2);
+         float sunAlign = pow(max(dot(-V, L), 0.0), 2.0);
+         vec3 rimCol = vec3(1.0, 0.68, 0.42) * rim * (0.14 + 0.28 * sunAlign) * ao;
+
+         vec3 col = albedo * (amb + sunCol * ndl * sh) + sunCol * spec + sss + rimCol + emissive;
+
+         // Distant mountain silhouette shading
+         if (matType > 6.5 && matType < 7.5) {
+           col = mix(albedo, vec3(0.86, 0.66, 0.58), sunAlign * 0.45);
+         }
+
+         // Atmospheric sunrise mist & aerial perspective
+         float dist = length(uCamPos - vWorldPos);
+         float fogAmt = 1.0 - exp(-dist * dist * 0.000082);
+         if (matType > 6.5 && matType < 7.5) fogAmt = clamp(fogAmt * 0.72, 0.0, 0.78);
+         vec3 fogCool = vec3(0.66, 0.70, 0.84);
+         vec3 fogWarm = vec3(0.98, 0.68, 0.48);
+         vec3 fogCol = mix(fogCool, fogWarm, clamp(pow(max(dot(-V, L), 0.0), 2.2) * 0.95 + 0.18, 0.0, 1.0));
+         col = mix(col, fogCol, clamp(fogAmt, 0.0, 0.92));
+
+         // ACES filmic tone mapping + gamma
+         col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+         col = pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2));
+         gl_FragColor = vec4(col, 1.0);
+       }`
+    );
+
+    // --- D. Drifting Snow Particle Shader ---
+    const snowProg = createProgram(
+      `attribute vec3 aPos;
+       attribute float aPhase;
+       uniform mat4 uVP;
+       uniform float uTime;
+       varying float vAlpha;
+       void main() {
+         vec3 p = aPos;
+         p.x = mod(p.x + uTime * (1.8 + aPhase * 1.4) + 55.0, 110.0) - 55.0;
+         p.y = mod(p.y - uTime * (0.7 + aPhase * 0.6) + 32.0, 32.0) + 4.0;
+         p.z += sin(uTime * 0.9 + aPhase * 6.28) * 1.1;
+         vec4 cp = uVP * vec4(p, 1.0);
+         gl_Position = cp;
+         gl_PointSize = clamp(24.0 / max(cp.w, 1.0), 1.5, 5.5);
+         vAlpha = clamp(1.0 - cp.w / 95.0, 0.15, 0.75);
+       }`,
+      `precision mediump float;
+       varying float vAlpha;
+       void main() {
+         float d = length(gl_PointCoord - 0.5);
+         if (d > 0.5) discard;
+         float soft = smoothstep(0.5, 0.05, d);
+         gl_FragColor = vec4(1.0, 0.94, 0.86, soft * vAlpha * 0.65);
+       }`
+    );
+
+    // =========================================================================
+    // 12. SETUP SHADOW FBO, SKY QUAD, SNOW PARTICLES
+    // =========================================================================
+    const SHADOW_SIZE = 1024;
+    const shadowTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SHADOW_SIZE, SHADOW_SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    const shadowDepthRb = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, shadowDepthRb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, SHADOW_SIZE, SHADOW_SIZE);
+
+    const shadowFbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, shadowTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, shadowDepthRb);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+
+    // Light view-projection matrix covering the entire ridge & campsite
+    const lightEye = [SUN_DIR[0] * 95, SUN_DIR[1] * 95 + 10, SUN_DIR[2] * 95 - 12];
+    const lightVP = M4.mul(
+      M4.ortho(-56, 56, -52, 52, 10, 220),
+      M4.lookAt(lightEye, [0, 8, -12], [0, 1, 0])
+    );
+
+    // Fullscreen sky quad
+    const skyVbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, skyVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+
+    // Snow particles (650 flakes)
+    const SNOW_N = 650;
+    const snowData = new Float32Array(SNOW_N * 4);
+    for (let i = 0; i < SNOW_N; i++) {
+      snowData[i * 4 + 0] = (rand() - 0.5) * 110;
+      snowData[i * 4 + 1] = rand() * 32;
+      snowData[i * 4 + 2] = (rand() - 0.5) * 105 - 10;
+      snowData[i * 4 + 3] = rand();
+    }
+    const snowVbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, snowVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, snowData, gl.STATIC_DRAW);
+
+    // Cache attribute & uniform locations
+    const skyLoc = {
+      aPos: gl.getAttribLocation(skyProg, 'aPos'),
+      uCamFw: gl.getUniformLocation(skyProg, 'uCamFw'),
+      uCamRt: gl.getUniformLocation(skyProg, 'uCamRt'),
+      uCamUp: gl.getUniformLocation(skyProg, 'uCamUp'),
+      uAspect: gl.getUniformLocation(skyProg, 'uAspect'),
+      uTanHalfFov: gl.getUniformLocation(skyProg, 'uTanHalfFov'),
+      uTime: gl.getUniformLocation(skyProg, 'uTime'),
+      uSunDir: gl.getUniformLocation(skyProg, 'uSunDir')
+    };
+    const shLoc = {
+      aPos: gl.getAttribLocation(shadowProg, 'aPos'),
+      uLightVP: gl.getUniformLocation(shadowProg, 'uLightVP'),
+      uModel: gl.getUniformLocation(shadowProg, 'uModel')
+    };
+    const mainLoc = {
+      aPos: gl.getAttribLocation(mainProg, 'aPos'),
+      aNorm: gl.getAttribLocation(mainProg, 'aNorm'),
+      aCol: gl.getAttribLocation(mainProg, 'aCol'),
+      aExtra: gl.getAttribLocation(mainProg, 'aExtra'),
+      uVP: gl.getUniformLocation(mainProg, 'uVP'),
+      uModel: gl.getUniformLocation(mainProg, 'uModel'),
+      uLightVP: gl.getUniformLocation(mainProg, 'uLightVP'),
+      uCamPos: gl.getUniformLocation(mainProg, 'uCamPos'),
+      uSunDir: gl.getUniformLocation(mainProg, 'uSunDir'),
+      uShadowMap: gl.getUniformLocation(mainProg, 'uShadowMap'),
+      uShadowTexel: gl.getUniformLocation(mainProg, 'uShadowTexel')
+    };
+    const snLoc = {
+      aPos: gl.getAttribLocation(snowProg, 'aPos'),
+      aPhase: gl.getAttribLocation(snowProg, 'aPhase'),
+      uVP: gl.getUniformLocation(snowProg, 'uVP'),
+      uTime: gl.getUniformLocation(snowProg, 'uTime')
+    };
+
+    const STRIDE = 11 * 4;
+    function disableAllAttribs() {
+      for (let i = 0; i < 6; i++) gl.disableVertexAttribArray(i);
+    }
+    function drawChunks(chunks, loc, fullAttribs) {
+      for (const ch of chunks) {
+        gl.bindBuffer(gl.ARRAY_BUFFER, ch.vbo);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ch.ibo);
+        gl.enableVertexAttribArray(loc.aPos);
+        gl.vertexAttribPointer(loc.aPos, 3, gl.FLOAT, false, STRIDE, 0);
+        if (fullAttribs) {
+          gl.enableVertexAttribArray(loc.aNorm);
+          gl.vertexAttribPointer(loc.aNorm, 3, gl.FLOAT, false, STRIDE, 12);
+          gl.enableVertexAttribArray(loc.aCol);
+          gl.vertexAttribPointer(loc.aCol, 3, gl.FLOAT, false, STRIDE, 24);
+          gl.enableVertexAttribArray(loc.aExtra);
+          gl.vertexAttribPointer(loc.aExtra, 2, gl.FLOAT, false, STRIDE, 36);
+        }
+        gl.drawElements(gl.TRIANGLES, ch.count, gl.UNSIGNED_SHORT, 0);
+      }
+    }
+
+    // =========================================================================
+    // 13. INTERACTIVE CAMERA & CURATED VIEWS
+    // =========================================================================
+    const views = {
+      drone: { yaw: 0.02, pitch: 0.25, dist: 47.0, target: [0.5, 9.2, -10.5] },
+      trail: { yaw: -0.02, pitch: 0.06, dist: 12.0, target: [-0.8, getHeight(-0.8, -28) + 2.2, -28.0] },
+      camp:  { yaw: 0.52, pitch: 0.14, dist: 18.5, target: [2.2, getHeight(2.2, 11.5) + 1.4, 11.5] }
+    };
+
+    let cam = { ...views.drone, target: [...views.drone.target] };
+    let goal = { ...views.drone, target: [...views.drone.target] };
+
+    let dragging = false, lx = 0, ly = 0;
+    canvas.addEventListener('pointerdown', e => {
+      dragging = true;
+      lx = e.clientX; ly = e.clientY;
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lx, dy = e.clientY - ly;
+      lx = e.clientX; ly = e.clientY;
+      goal.yaw -= dx * 0.0055;
+      goal.pitch = Math.max(0.03, Math.min(0.75, goal.pitch + dy * 0.0048));
+    });
+    canvas.addEventListener('pointerup', () => dragging = false);
+    canvas.addEventListener('wheel', e => {
+      e.preventDefault();
+      goal.dist = Math.max(7.5, Math.min(78, goal.dist + e.deltaY * 0.028));
+    }, { passive: false });
+
+    document.querySelectorAll('.btn[data-view]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.btn[data-view]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const v = views[btn.dataset.view];
+        goal = { yaw: v.yaw, pitch: v.pitch, dist: v.dist, target: [...v.target] };
+      });
+    });
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(window.innerWidth * dpr);
+      canvas.height = Math.floor(window.innerHeight * dpr);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // =========================================================================
+    // 14. RENDER SHADOW MAP ONCE FOR STATIC + UPDATE TURBINE ROTORS EACH FRAME
+    // =========================================================================
+    const identityM = M4.identity();
+    const fovRad = 46 * Math.PI / 180;
+    const tanHalfFov = Math.tan(fovRad * 0.5);
+    const startT = performance.now();
+
+    function renderShadowPass(t) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo);
+      gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+      gl.clearColor(1, 1, 1, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      disableAllAttribs();
+      gl.useProgram(shadowProg);
+      gl.uniformMatrix4fv(shLoc.uLightVP, false, lightVP);
+      gl.uniformMatrix4fv(shLoc.uModel, false, identityM);
+      drawChunks(staticMeshes, shLoc, false);
+
+      // Include rotating turbine blades in shadow pass
+      for (const r of turbineRotors) {
+        const m = M4.mul(
+          M4.translate(r.hx, r.hy, r.hz),
+          M4.mul(M4.rotateY(r.yaw), M4.mul(M4.rotateZ(-t * r.speed + r.phase), M4.scale(r.sc)))
+        );
+        gl.uniformMatrix4fv(shLoc.uModel, false, m);
+        drawChunks(rotorMeshes, shLoc, false);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    }
+
+    // Bake initial shadow pass once, then refresh every 3rd frame for zero-stutter 60fps
+    let frameCount = 0;
+
+    function render() {
+      const t = (performance.now() - startT) * 0.001;
+      if (frameCount % 3 === 0) renderShadowPass(t);
+      frameCount++;
+
+      // Smooth orbit damping
+      cam.yaw += (goal.yaw - cam.yaw) * 0.09;
+      cam.pitch += (goal.pitch - cam.pitch) * 0.09;
+      cam.dist += (goal.dist - cam.dist) * 0.09;
+      for (let i = 0; i < 3; i++) cam.target[i] += (goal.target[i] - cam.target[i]) * 0.09;
+
+      let cx = cam.target[0] + Math.sin(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+      let cy = cam.target[1] + Math.sin(cam.pitch) * cam.dist;
+      let cz = cam.target[2] + Math.cos(cam.yaw) * Math.cos(cam.pitch) * cam.dist;
+      // Keep camera cleanly above the snow surface
+      const minY = getHeight(cx, cz) + 1.35;
+      if (cy < minY) cy = minY;
+
+      const eye = [cx, cy, cz];
+      const aspect = canvas.width / Math.max(1, canvas.height);
+      const proj = M4.perspective(fovRad, aspect, 0.35, 420);
+      const view = M4.lookAt(eye, cam.target, [0, 1, 0]);
+      const vp = M4.mul(proj, view);
+
+      // Camera basis vectors for sky shader
+      const fw = norm3(cam.target[0] - cx, cam.target[1] - cy, cam.target[2] - cz);
+      // cross(fw, [0,1,0]) = [-fw.z, 0, fw.x]
+      const rtC = norm3(-fw[2], 0, fw[0]);
+      const upC = [
+        rtC[1] * fw[2] - rtC[2] * fw[1],
+        rtC[2] * fw[0] - rtC[0] * fw[2],
+        rtC[0] * fw[1] - rtC[1] * fw[0]
+      ];
+
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.DEPTH_BUFFER_BIT);
+
+      // 1. Sky dome pass
+      disableAllAttribs();
+      gl.disable(gl.DEPTH_TEST);
+      gl.depthMask(false);
+      gl.disable(gl.BLEND);
+      gl.useProgram(skyProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, skyVbo);
+      gl.enableVertexAttribArray(skyLoc.aPos);
+      gl.vertexAttribPointer(skyLoc.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.uniform3fv(skyLoc.uCamFw, fw);
+      gl.uniform3fv(skyLoc.uCamRt, rtC);
+      gl.uniform3fv(skyLoc.uCamUp, upC);
+      gl.uniform1f(skyLoc.uAspect, aspect);
+      gl.uniform1f(skyLoc.uTanHalfFov, tanHalfFov);
+      gl.uniform1f(skyLoc.uTime, t);
+      gl.uniform3fv(skyLoc.uSunDir, SUN_DIR);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      // 2. Main 3D geometry pass
+      disableAllAttribs();
+      gl.enable(gl.DEPTH_TEST);
+      gl.depthMask(true);
+      gl.disable(gl.CULL_FACE);
+      gl.useProgram(mainProg);
+      gl.uniformMatrix4fv(mainLoc.uVP, false, vp);
+      gl.uniformMatrix4fv(mainLoc.uLightVP, false, lightVP);
+      gl.uniform3fv(mainLoc.uCamPos, eye);
+      gl.uniform3fv(mainLoc.uSunDir, SUN_DIR);
+      gl.uniform1f(mainLoc.uShadowTexel, 1.0 / SHADOW_SIZE);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+      gl.uniform1i(mainLoc.uShadowMap, 0);
+
+      gl.uniformMatrix4fv(mainLoc.uModel, false, identityM);
+      drawChunks(staticMeshes, mainLoc, true);
+
+      // Draw animated turbine rotors
+      for (const r of turbineRotors) {
+        const m = M4.mul(
+          M4.translate(r.hx, r.hy, r.hz),
+          M4.mul(M4.rotateY(r.yaw), M4.mul(M4.rotateZ(-t * r.speed + r.phase), M4.scale(r.sc)))
+        );
+        gl.uniformMatrix4fv(mainLoc.uModel, false, m);
+        drawChunks(rotorMeshes, mainLoc, true);
+      }
+
+      // 3. Drifting golden snow particles
+      disableAllAttribs();
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.depthMask(false);
+      gl.useProgram(snowProg);
+      gl.bindBuffer(gl.ARRAY_BUFFER, snowVbo);
+      gl.enableVertexAttribArray(snLoc.aPos);
+      gl.vertexAttribPointer(snLoc.aPos, 3, gl.FLOAT, false, 16, 0);
+      gl.enableVertexAttribArray(snLoc.aPhase);
+      gl.vertexAttribPointer(snLoc.aPhase, 1, gl.FLOAT, false, 16, 12);
+      gl.uniformMatrix4fv(snLoc.uVP, false, vp);
+      gl.uniform1f(snLoc.uTime, t);
+      gl.drawArrays(gl.POINTS, 0, SNOW_N);
+
+      gl.depthMask(true);
+      gl.disable(gl.BLEND);
+
+      requestAnimationFrame(render);
+    }
+
+    try {
+      requestAnimationFrame(render);
+    } catch (e) {
+      showErr(e.message);
+    }
+  })();
+  </script>
+</body>
+</html>
