@@ -289,7 +289,7 @@ export function createWoodDeckTextures() {
 
 /**
  * Generates 2 distinct 512x512 alpha-cutout lacy hoarfrost (상고대) branch textures.
- * Drawn recursively with thin dark winter twigs + delicate crystalline ice-rime needles.
+ * Drawn recursively with fine dark winter twigs + delicate feathery ice-rime needles.
  */
 export function createHoarfrostCardTextures() {
   const variants = [0, 1].map((variantIdx) => {
@@ -303,14 +303,14 @@ export function createHoarfrostCardTextures() {
     const twigNodes = [];
 
     function drawTwig(x, y, angle, len, width, depth) {
-      const bend = (rng() - 0.5) * 0.24;
+      const bend = (rng() - 0.5) * 0.28;
       const mx = x + Math.cos(angle + bend * 0.5) * (len * 0.5);
       const my = y + Math.sin(angle + bend * 0.5) * (len * 0.5);
       const ex = x + Math.cos(angle + bend) * len;
       const ey = y + Math.sin(angle + bend) * len;
 
       // Subtle frosted dark core twig
-      ctx.strokeStyle = depth <= 2 ? 'rgba(64, 58, 66, 0.96)' : 'rgba(98, 96, 108, 0.92)';
+      ctx.strokeStyle = depth <= 2 ? 'rgba(56, 50, 58, 0.96)' : 'rgba(92, 92, 106, 0.90)';
       ctx.lineWidth = width;
       ctx.lineCap = 'round';
       ctx.beginPath();
@@ -318,8 +318,7 @@ export function createHoarfrostCardTextures() {
       ctx.quadraticCurveTo(mx, my, ex, ey);
       ctx.stroke();
 
-      // Store sample points along branch for crystal needle growth
-      const samples = depth <= 2 ? 4 : 6;
+      const samples = depth <= 2 ? 5 : 7;
       for (let i = 1; i <= samples; i++) {
         const t = i / samples;
         const px = (1 - t) * (1 - t) * x + 2 * (1 - t) * t * mx + t * t * ex;
@@ -327,12 +326,12 @@ export function createHoarfrostCardTextures() {
         twigNodes.push({ x: px, y: py, angle: angle + bend * t, depth });
       }
 
-      if (depth >= 4 || len < 14) return;
+      if (depth >= 5 || len < 11) return;
 
-      const forks = depth === 0 ? 3 : 2 + (rng() > 0.45 ? 1 : 0);
+      const forks = depth === 0 ? 3 : 2 + (rng() > 0.4 ? 1 : 0);
       for (let f = 0; f < forks; f++) {
-        const spread = (f - (forks - 1) * 0.5) * (0.58 + rng() * 0.28) + (rng() - 0.5) * 0.22;
-        const startT = 0.35 + rng() * 0.62;
+        const spread = (f - (forks - 1) * 0.5) * (0.54 + rng() * 0.26) + (rng() - 0.5) * 0.22;
+        const startT = 0.30 + rng() * 0.65;
         const sx = x + (ex - x) * startT;
         const sy = y + (ey - y) * startT;
         drawTwig(
@@ -340,64 +339,61 @@ export function createHoarfrostCardTextures() {
           sy,
           angle + spread,
           len * (0.56 + rng() * 0.16),
-          Math.max(1.2, width * 0.64),
+          Math.max(0.9, width * 0.62),
           depth + 1
         );
       }
     }
 
-    // Main branching skeleton fanning out inside 512x512 canvas with clean margin
-    drawTwig(size * 0.5, size * 0.93, -Math.PI * 0.5 + (variantIdx === 0 ? -0.08 : 0.09), 152, 9.5, 0);
+    drawTwig(size * 0.5, size * 0.94, -Math.PI * 0.5 + (variantIdx === 0 ? -0.07 : 0.08), 146, 8.2, 0);
     if (variantIdx === 1) {
-      drawTwig(size * 0.46, size * 0.72, -Math.PI * 0.74, 112, 5.5, 1);
-      drawTwig(size * 0.55, size * 0.68, -Math.PI * 0.28, 108, 5.5, 1);
+      drawTwig(size * 0.45, size * 0.72, -Math.PI * 0.76, 106, 4.8, 1);
+      drawTwig(size * 0.56, size * 0.69, -Math.PI * 0.26, 102, 4.8, 1);
     }
 
-    // Grow feathery hoarfrost ice needles along every twig segment (two passes: cool shadow base -> crisp sunlit frost needles)
+    // Feathery hoarfrost ice needles along every twig segment
     for (const node of twigNodes) {
-      const needleCount = node.depth <= 1 ? 6 : 11;
+      const needleCount = node.depth <= 1 ? 7 : 13;
       for (let i = 0; i < needleCount; i++) {
         const side = rng() > 0.5 ? 1 : -1;
-        const nAng = node.angle + side * (0.45 + rng() * 1.15);
-        const nLen = (node.depth <= 1 ? 8 : 11) + rng() * 15;
+        const nAng = node.angle + side * (0.42 + rng() * 1.18);
+        const nLen = (node.depth <= 1 ? 6 : 9) + rng() * 13;
         const nx = node.x + Math.cos(nAng) * nLen;
         const ny = node.y + Math.sin(nAng) * nLen;
 
-        // Ice-blue shadow core
-        ctx.strokeStyle = `rgba(${216 + Math.floor(rng() * 20)}, ${228 + Math.floor(rng() * 18)}, 252, 0.96)`;
-        ctx.lineWidth = 2.6 + rng() * 2.4;
+        // Pale ice-blue rime base
+        ctx.strokeStyle = `rgba(${214 + Math.floor(rng() * 20)}, ${228 + Math.floor(rng() * 18)}, 252, 0.95)`;
+        ctx.lineWidth = 2.0 + rng() * 1.8;
         ctx.beginPath();
         ctx.moveTo(node.x, node.y);
         ctx.lineTo(nx, ny);
         ctx.stroke();
 
-        // Crisp snow-white outer frost crystals
-        ctx.strokeStyle = `rgba(252, 254, 255, 0.98)`;
-        ctx.lineWidth = 1.3 + rng() * 1.6;
+        // Crisp snow-white frost needles
+        ctx.strokeStyle = 'rgba(252, 254, 255, 0.98)';
+        ctx.lineWidth = 1.0 + rng() * 1.3;
         ctx.beginPath();
-        ctx.moveTo(node.x + Math.cos(nAng) * 2, node.y + Math.sin(nAng) * 2);
-        ctx.lineTo(nx * 0.98 + node.x * 0.02, ny * 0.98 + node.y * 0.02);
+        ctx.moveTo(node.x + Math.cos(nAng) * 1.5, node.y + Math.sin(nAng) * 1.5);
+        ctx.lineTo(nx, ny);
         ctx.stroke();
 
-        // Tiny side rime feathers on outer twigs
-        if (node.depth >= 2 && rng() > 0.35) {
+        if (node.depth >= 2 && rng() > 0.3) {
           const midX = (node.x + nx) * 0.55;
           const midY = (node.y + ny) * 0.55;
-          const fAng = nAng + (rng() > 0.5 ? 0.62 : -0.62);
-          ctx.lineWidth = 1.4;
+          const fAng = nAng + (rng() > 0.5 ? 0.65 : -0.65);
+          ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.moveTo(midX, midY);
-          ctx.lineTo(midX + Math.cos(fAng) * (5 + rng() * 7), midY + Math.sin(fAng) * (5 + rng() * 7));
+          ctx.lineTo(midX + Math.cos(fAng) * (4 + rng() * 6), midY + Math.sin(fAng) * (4 + rng() * 6));
           ctx.stroke();
         }
       }
 
-      // Soft snow clump dusting upper edges of forks
-      if (node.depth >= 1 && rng() > 0.42) {
-        const rad = 4.5 + rng() * 6.5;
-        ctx.fillStyle = 'rgba(247, 251, 255, 0.95)';
+      if (node.depth >= 1 && rng() > 0.52) {
+        const rad = 3.2 + rng() * 4.8;
+        ctx.fillStyle = 'rgba(247, 251, 255, 0.94)';
         ctx.beginPath();
-        ctx.arc(node.x + (rng() - 0.5) * 6, node.y - 2 + (rng() - 0.5) * 4, rad, 0, Math.PI * 2);
+        ctx.arc(node.x + (rng() - 0.5) * 4, node.y - 1.5 + (rng() - 0.5) * 3, rad, 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -413,7 +409,120 @@ export function createHoarfrostCardTextures() {
 }
 
 /**
- * Generates carved Korean granite summit stone face texture (선자령 1,157m) + bump map.
+ * 512x512 alpha-cutout drooping Korean fir / pine bough texture heavily loaded with snow pillows
+ * on top and deep winter evergreen needles along lower/outer edges (matching image.png).
+ */
+export function createSnowPineBoughTexture() {
+  const size = 512;
+  const canvas = makeCanvas(size, size);
+  const ctx = canvas.getContext('2d');
+  const rng = createTexRng(5190);
+
+  ctx.clearRect(0, 0, size, size);
+
+  const subBranches = [];
+  // Central drooping spine from top-center (x=256, y=38) radiating out & down
+  function drawBoughStem(x0, y0, x1, y1, width) {
+    ctx.strokeStyle = '#3b2c25';
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+  }
+
+  // Primary lateral bough ribs fanning downward/outward
+  const ribSpecs = [
+    { sy: 84,  len: 175, ang: 0.42 },
+    { sy: 84,  len: 175, ang: Math.PI - 0.42 },
+    { sy: 158, len: 205, ang: 0.50 },
+    { sy: 158, len: 205, ang: Math.PI - 0.50 },
+    { sy: 242, len: 210, ang: 0.62 },
+    { sy: 242, len: 210, ang: Math.PI - 0.62 },
+    { sy: 330, len: 165, ang: 0.78 },
+    { sy: 330, len: 165, ang: Math.PI - 0.78 },
+    { sy: 388, len: 98,  ang: 1.15 },
+    { sy: 388, len: 98,  ang: Math.PI - 1.15 },
+    { sy: 410, len: 82,  ang: Math.PI * 0.5 },
+  ];
+
+  drawBoughStem(256, 36, 256, 420, 9);
+  for (const rib of ribSpecs) {
+    const ex = 256 + Math.cos(rib.ang) * rib.len;
+    const ey = rib.sy + Math.sin(rib.ang) * rib.len;
+    drawBoughStem(256, rib.sy, ex, ey, 5.2);
+    const steps = 11;
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      subBranches.push({
+        x: 256 + (ex - 256) * t,
+        y: rib.sy + (ey - rib.sy) * t,
+        ang: rib.ang,
+        t,
+      });
+    }
+  }
+
+  // Pass 1: Deep winter evergreen Korean fir needles along lower & outer fringe
+  for (const pt of subBranches) {
+    const needleCluster = 16;
+    for (let n = 0; n < needleCluster; n++) {
+      const spread = (rng() - 0.5) * 2.1;
+      const nAng = pt.ang + spread;
+      const nLen = 18 + rng() * 24;
+      const nx = pt.x + Math.cos(nAng) * nLen;
+      const ny = pt.y + Math.sin(nAng) * nLen + 6;
+
+      const gShade = Math.floor(rng() * 18);
+      ctx.strokeStyle = `rgb(${20 + gShade}, ${46 + gShade}, ${38 + gShade})`;
+      ctx.lineWidth = 2.6 + rng() * 2.0;
+      ctx.beginPath();
+      ctx.moveTo(pt.x, pt.y + 3);
+      ctx.lineTo(nx, ny);
+      ctx.stroke();
+    }
+  }
+
+  // Pass 2: Ice-blue shadowed snow cushion under-layer
+  for (const pt of subBranches) {
+    if (pt.t < 0.14) continue;
+    const puffs = 3;
+    for (let p = 0; p < puffs; p++) {
+      const ox = (rng() - 0.5) * 24;
+      const oy = (rng() - 0.5) * 14 - 4;
+      const rad = 11 + rng() * 14 * (1 - pt.t * 0.25);
+      ctx.fillStyle = 'rgba(206, 222, 245, 0.94)';
+      ctx.beginPath();
+      ctx.ellipse(pt.x + ox, pt.y + oy + 2, rad * 1.15, rad * 0.78, (rng() - 0.5) * 0.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Pass 3: Soft bright snow pillows piled heavily on top of needle sprays
+  for (const pt of subBranches) {
+    if (pt.t < 0.1) continue;
+    const puffs = 4;
+    for (let p = 0; p < puffs; p++) {
+      const ox = (rng() - 0.5) * 22;
+      const oy = (rng() - 0.5) * 12 - 8;
+      const rad = 9 + rng() * 12 * (1 - pt.t * 0.22);
+      ctx.fillStyle = `rgba(${244 + Math.floor(rng() * 11)}, ${248 + Math.floor(rng() * 7)}, 255, 0.97)`;
+      ctx.beginPath();
+      ctx.ellipse(pt.x + ox, pt.y + oy, rad * 1.12, rad * 0.72, (rng() - 0.5) * 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Generates high-contrast weathered pale-gray Korean granite summit monolith texture (선자령 1,157m) + bump map.
  */
 export function createSummitStoneTexture() {
   const w = 512;
@@ -425,41 +534,47 @@ export function createSummitStoneTexture() {
   const bumpCanvas = makeCanvas(w, h);
   const bCtx = bumpCanvas.getContext('2d');
 
-  // Dark speckled granite backdrop
-  cCtx.fillStyle = '#3d424b';
+  // Pale-gray weathered natural granite base (matching real Seonjaryeong stone)
+  const baseGrad = cCtx.createLinearGradient(0, 0, w, h);
+  baseGrad.addColorStop(0.0, '#8b929d');
+  baseGrad.addColorStop(0.5, '#727985');
+  baseGrad.addColorStop(1.0, '#5a606c');
+  cCtx.fillStyle = baseGrad;
   cCtx.fillRect(0, 0, w, h);
-  bCtx.fillStyle = '#808080';
+
+  bCtx.fillStyle = '#929292';
   bCtx.fillRect(0, 0, w, h);
 
-  for (let i = 0; i < 9000; i++) {
+  // Granite mineral speckles & natural stone fissures
+  for (let i = 0; i < 12000; i++) {
     const x = rng() * w;
     const y = rng() * h;
-    const r = 1 + rng() * 3.2;
-    const lum = 45 + Math.floor(rng() * 88);
-    cCtx.fillStyle = `rgba(${lum}, ${lum + 3}, ${lum + 8}, 0.55)`;
+    const r = 1 + rng() * 3.4;
+    const lum = 78 + Math.floor(rng() * 105);
+    cCtx.fillStyle = `rgba(${lum}, ${lum + 3}, ${lum + 7}, 0.52)`;
     cCtx.fillRect(x, y, r, r);
 
-    const bLum = 110 + Math.floor(rng() * 55);
+    const bLum = 110 + Math.floor(rng() * 70);
     bCtx.fillStyle = `rgb(${bLum},${bLum},${bLum})`;
     bCtx.fillRect(x, y, r, r);
   }
 
-  // Polished darker central tablet recess
-  cCtx.fillStyle = 'rgba(26, 30, 38, 0.65)';
-  cCtx.fillRect(68, 72, w - 136, h - 144);
-  cCtx.strokeStyle = 'rgba(180, 192, 210, 0.25)';
-  cCtx.lineWidth = 4;
-  cCtx.strokeRect(68, 72, w - 136, h - 144);
+  // Subtle chiseled dark granite face panel
+  cCtx.fillStyle = 'rgba(42, 47, 56, 0.42)';
+  cCtx.fillRect(58, 64, w - 116, h - 128);
+  cCtx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+  cCtx.lineWidth = 3;
+  cCtx.strokeRect(58, 64, w - 116, h - 128);
 
-  // Subtle snow dusting along top edge
-  const snowGrad = cCtx.createLinearGradient(0, 0, 0, 105);
-  snowGrad.addColorStop(0, 'rgba(244, 249, 255, 0.92)');
-  snowGrad.addColorStop(0.55, 'rgba(232, 240, 252, 0.45)');
+  // Snow drifts caught along upper shoulder fissures
+  const snowGrad = cCtx.createLinearGradient(0, 0, 0, 120);
+  snowGrad.addColorStop(0, 'rgba(246, 250, 255, 0.94)');
+  snowGrad.addColorStop(0.45, 'rgba(232, 240, 252, 0.52)');
   snowGrad.addColorStop(1, 'rgba(232, 240, 252, 0)');
   cCtx.fillStyle = snowGrad;
-  cCtx.fillRect(0, 0, w, 105);
+  cCtx.fillRect(0, 0, w, 120);
 
-  const drawText = (ctx, fill, shadow) => {
+  const drawChiseledText = (ctx, fill, shadow) => {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
 
@@ -471,22 +586,31 @@ export function createSummitStoneTexture() {
       ctx.shadowColor = 'transparent';
     }
 
+    // Top small calligraphy: 백두대간
     ctx.fillStyle = fill;
-    ctx.font = '600 28px "Pretendard", "Apple SD Gothic Neo", sans-serif';
-    ctx.fillText('백 두 대 간', w * 0.5, 138);
+    ctx.font = '700 32px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+    ctx.fillText('백 두 대 간', w * 0.5, 134);
 
-    ctx.font = '800 84px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+    // Bold large vertical calligraphy: 선 자 령
+    ctx.font = '900 108px "Pretendard", "Apple SD Gothic Neo", sans-serif';
     ctx.fillText('선', w * 0.5, 256);
-    ctx.fillText('자', w * 0.5, 366);
-    ctx.fillText('령', w * 0.5, 476);
+    ctx.fillText('자', w * 0.5, 376);
+    ctx.fillText('령', w * 0.5, 496);
 
-    ctx.font = '600 32px "Pretendard", "JetBrains Mono", sans-serif';
-    ctx.fillText('해발 1,157m', w * 0.5, 608);
+    // Elevation footer
+    ctx.font = '700 36px "Pretendard", "JetBrains Mono", sans-serif';
+    ctx.fillText('해발 1,157m', w * 0.5, 628);
     ctx.shadowColor = 'transparent';
   };
 
-  drawText(cCtx, '#f1f5f9', 'rgba(0, 0, 0, 0.75)');
-  drawText(bCtx, '#242424', null);
+  // Dark carved shadow recess + crisp sunlit white/silver paint infill
+  drawChiseledText(cCtx, '#11161f', null);
+  cCtx.save();
+  cCtx.translate(0, -2);
+  drawChiseledText(cCtx, '#f8fafc', 'rgba(0, 0, 0, 0.8)');
+  cCtx.restore();
+
+  drawChiseledText(bCtx, '#181818', null);
 
   const map = new THREE.CanvasTexture(colorCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -496,6 +620,89 @@ export function createSummitStoneTexture() {
   bumpMap.colorSpace = THREE.NoColorSpace;
 
   return { map, bumpMap };
+}
+
+/**
+ * 512x384 weathered topographic trailhead map board texture (대관령 숲길 · 선자령 등산로 안내도).
+ */
+export function createTrailMapTexture() {
+  const w = 512;
+  const h = 384;
+  const canvas = makeCanvas(w, h);
+  const ctx = canvas.getContext('2d');
+
+  // Pine green / alpine parchment map board
+  ctx.fillStyle = '#e7efe6';
+  ctx.fillRect(0, 0, w, h);
+
+  // Header banner
+  ctx.fillStyle = '#1f4d3a';
+  ctx.fillRect(0, 0, w, 58);
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 24px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+  ctx.fillText('대관령 숲길 · 선자령 등산로 안내도', w * 0.5, 29);
+
+  // Topographic contour blobs & eastern valley shading
+  ctx.fillStyle = 'rgba(130, 175, 210, 0.28)';
+  ctx.fillRect(310, 58, 202, 326);
+
+  ctx.strokeStyle = 'rgba(84, 128, 92, 0.35)';
+  ctx.lineWidth = 2;
+  for (let r = 36; r <= 180; r += 26) {
+    ctx.beginPath();
+    ctx.ellipse(235, 205, r * 1.15, r * 0.72, -0.25, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Red dashed main hiking route loop
+  ctx.strokeStyle = '#dc2626';
+  ctx.lineWidth = 5;
+  ctx.setLineDash([10, 6]);
+  ctx.beginPath();
+  ctx.moveTo(118, 336);
+  ctx.quadraticCurveTo(175, 275, 196, 224);
+  ctx.quadraticCurveTo(240, 198, 232, 152);
+  ctx.quadraticCurveTo(222, 114, 245, 94);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Landmark dots & labels
+  const pts = [
+    { x: 118, y: 336, label: '대관령휴게소 (들머리)', dx: 18, dy: 4, col: '#1e293b' },
+    { x: 170, y: 266, label: 'KT송신소', dx: -68, dy: -6, col: '#334155' },
+    { x: 256, y: 228, label: '새봉 전망대', dx: 14, dy: 4, col: '#0f766e' },
+    { x: 228, y: 158, label: '백패킹 박지·풍차', dx: -124, dy: -4, col: '#b45309' },
+    { x: 245, y: 94,  label: '★ 선자령 정상 (1,157m)', dx: 16, dy: -4, col: '#b91c1c' },
+  ];
+  ctx.font = '700 15px "Pretendard", sans-serif';
+  ctx.textAlign = 'left';
+  for (const pt of pts) {
+    ctx.fillStyle = pt.col;
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillText(pt.label, pt.x + pt.dx, pt.y + pt.dy);
+  }
+
+  // Legend box bottom-right
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.fillRect(318, 294, 178, 74);
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(318, 294, 178, 74);
+  ctx.fillStyle = '#1e293b';
+  ctx.font = '600 13px "Pretendard", sans-serif';
+  ctx.fillText('현위치: 전나무 숲길 입구', 328, 318);
+  ctx.fillStyle = '#475569';
+  ctx.font = '500 12px "Pretendard", sans-serif';
+  ctx.fillText('왕복 약 11.4km · 4시간', 328, 342);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
 }
 
 /**

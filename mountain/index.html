@@ -33,7 +33,7 @@
     <div class="loading-inner">
       <div class="loading-mark" aria-hidden="true"></div>
       <p class="loading-title">선자령 설산 능선 불러오는 중</p>
-      <p class="loading-sub">해발 1,157m · 백두대간 동해 전망대</p>
+      <p class="loading-sub">해발 1,157m · 백두대간 대관령 능선</p>
     </div>
   </div>
 
@@ -54,7 +54,7 @@
       <div class="brand-meta font-mono">
         <span>37°42'N 128°45'E</span>
         <span class="sep">·</span>
-        <span id="hud-alt">고도 1,154m</span>
+        <span id="hud-alt">고도 1,159m</span>
       </div>
     </div>
 
@@ -84,7 +84,7 @@
       <div class="compass-caret" aria-hidden="true"></div>
       <div id="compass-tape" class="compass-tape"></div>
     </div>
-    <div id="compass-readout" class="compass-readout font-mono">E 102° · 시선 -14°</div>
+    <div id="compass-readout" class="compass-readout font-mono">N 352° · 시선 +3°</div>
   </div>
 
   <!-- Top-Right: Camera Mode & Controls Help -->
@@ -133,7 +133,7 @@
         </div>
         <div class="help-row">
           <dt>숫자 1–5</dt>
-          <dd>전망대·계곡·산맥드론·숲길·야영지 이동</dd>
+          <dd>정상석·전나무숲길·계곡운해·산맥드론·백패킹박지</dd>
         </div>
       </dl>
     </section>
@@ -142,7 +142,7 @@
   <!-- Contextual Auto-Hike Progress Bar -->
   <div id="hike-bar" class="hike-bar glass-panel hidden" role="region" aria-label="자동 등반 진행 상태">
     <div class="hike-top">
-      <span id="hike-stage" class="hike-stage">야영지 출발</span>
+      <span id="hike-stage" class="hike-stage">백패킹 박지 출발</span>
       <span id="hike-pct" class="hike-pct font-mono">0%</span>
     </div>
     <div class="hike-track" aria-hidden="true">
@@ -151,7 +151,7 @@
     <div class="hike-actions">
       <button type="button" id="hike-pause" class="hike-btn">일시정지</button>
       <button type="button" id="hike-speed" class="hike-btn font-mono">1x</button>
-      <button type="button" id="hike-to-overlook" class="hike-btn hike-accent hidden">전망대로 계속</button>
+      <button type="button" id="hike-full-course" class="hike-btn hike-accent">풀코스 (숲길→정상)</button>
       <button type="button" id="hike-restart" class="hike-btn hidden">다시 걷기</button>
       <button type="button" id="hike-close" class="hike-btn hike-close" aria-label="자동 등반 종료">×</button>
     </div>
@@ -162,7 +162,7 @@
     <div id="walk-pad" class="pad-row">
       <button type="button" class="nav-btn" data-vkey="forward" title="앞으로 걷기 (W)">▲ 걷기</button>
       <button type="button" class="nav-btn" data-vkey="backward" title="뒤로 걷기 (S)">▼ 뒤로</button>
-      <button type="button" id="btn-camp-walk" class="nav-btn nav-highlight" title="야영지 등산로 입구에서 직접 걷기">야영지서 걷기</button>
+      <button type="button" id="btn-camp-walk" class="nav-btn nav-highlight" title="백패킹 박지 입구에서 직접 걷기">박지서 걷기</button>
     </div>
     <div id="drone-pad" class="pad-row hidden">
       <button type="button" class="nav-btn" data-vkey="forward" title="드론 전진 (W)">▲ 전진</button>
@@ -174,28 +174,28 @@
 
   <!-- Bottom-Center: Curated Viewpoints Dock + Auto-Hike -->
   <nav id="view-dock" class="view-dock glass-panel" aria-label="주요 시점 프리셋">
-    <button type="button" class="view-btn active" data-view="overlook">
+    <button type="button" class="view-btn active" data-view="summit">
       <span class="view-key font-mono">1</span>
-      <span>정상 전망대</span>
+      <span>정상석</span>
+    </button>
+    <button type="button" class="view-btn" data-view="forestRoad">
+      <span class="view-key font-mono">2</span>
+      <span>전나무 숲길</span>
     </button>
     <button type="button" class="view-btn" data-view="valley">
-      <span class="view-key font-mono">2</span>
+      <span class="view-key font-mono">3</span>
       <span>계곡·운해</span>
     </button>
     <button type="button" class="view-btn" data-view="drone">
-      <span class="view-key font-mono">3</span>
-      <span>산맥 드론</span>
-    </button>
-    <button type="button" class="view-btn" data-view="trail">
       <span class="view-key font-mono">4</span>
-      <span>상고대 숲길</span>
+      <span>산맥 드론</span>
     </button>
     <button type="button" class="view-btn" data-view="camp">
       <span class="view-key font-mono">5</span>
-      <span>야영지</span>
+      <span>백패킹 박지</span>
     </button>
     <span class="dock-divider" aria-hidden="true"></span>
-    <button type="button" id="btn-auto-hike" class="view-btn hike-trigger" title="야영지부터 정상석까지 자동 걷기 (H)">
+    <button type="button" id="btn-auto-hike" class="view-btn hike-trigger" title="박지/숲길부터 선자령 정상석까지 자동 걷기 (H)">
       <span class="view-key font-mono">H</span>
       <span>자동 등반</span>
     </button>

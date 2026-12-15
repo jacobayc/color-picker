@@ -594,23 +594,23 @@ export function createGangneungLights(flakeTex, initialPreset) {
 }
 
 /**
- * GPU-animated drifting snow, ridge spindrift wisps, and subtle camp stove steam.
+ * GPU-animated drifting snow & ridge spindrift wisps spanning the full 450m hiking corridor.
  */
-export function createSnowAndSteamParticles(flakeTex, stoveOrigin, initialPreset) {
+export function createSnowParticles(flakeTex, initialPreset) {
   const rng = createRng(9901);
 
-  // 1. Snowflakes (1200) + Spindrift (400)
-  const totalSnow = 1600;
+  // 1,150 snowflakes + 350 fast ridge spindrift wisps across x ∈ [-190, 190], z ∈ [-175, 255]
+  const totalSnow = 1500;
   const pos = new Float32Array(totalSnow * 3);
   const phase = new Float32Array(totalSnow);
   const kind = new Float32Array(totalSnow); // 0 = airborne snow, 1 = low ridge spindrift
 
   for (let i = 0; i < totalSnow; i++) {
-    const isSpindrift = i >= 1200;
-    const x = (rng() - 0.5) * 180;
-    const z = (rng() - 0.5) * 180;
+    const isSpindrift = i >= 1150;
+    const x = (rng() - 0.5) * 380;
+    const z = -175 + rng() * 430;
     const groundY = getHeight(x, z);
-    const y = isSpindrift ? groundY + 0.3 + rng() * 2.4 : groundY + 2.0 + rng() * 48.0;
+    const y = isSpindrift ? groundY + 0.35 + rng() * 2.6 : groundY + 2.0 + rng() * 48.0;
     pos[i * 3]     = x;
     pos[i * 3 + 1] = y;
     pos[i * 3 + 2] = z;
@@ -641,12 +641,12 @@ export function createSnowAndSteamParticles(flakeTex, stoveOrigin, initialPreset
         vKind = aKind;
         vec3 p = position;
         if (aKind < 0.5) {
-          p.x = mod(p.x + uTime * (2.6 + aPhase * 1.8) + 90.0, 180.0) - 90.0;
+          p.x = mod(p.x + uTime * (2.6 + aPhase * 1.8) + 190.0, 380.0) - 190.0;
           p.y -= mod(uTime * (1.2 + aPhase * 0.9), 42.0) - 18.0;
           p.z += sin(uTime * 0.8 + aPhase * 6.283) * 1.8;
         } else {
           // Fast wind-swept spindrift skimming across snow ridge
-          p.x = mod(p.x + uTime * (6.5 + aPhase * 3.5) + 90.0, 180.0) - 90.0;
+          p.x = mod(p.x + uTime * (6.5 + aPhase * 3.5) + 190.0, 380.0) - 190.0;
           p.y += sin(uTime * 2.6 + aPhase * 6.283) * 0.45;
           p.z += cos(uTime * 1.4 + aPhase * 6.283) * 0.9;
         }
@@ -654,7 +654,7 @@ export function createSnowAndSteamParticles(flakeTex, stoveOrigin, initialPreset
         gl_Position = projectionMatrix * mv;
         float baseSize = aKind < 0.5 ? 260.0 : 420.0;
         gl_PointSize = clamp(baseSize / max(-mv.z, 2.0), 1.5, aKind < 0.5 ? 7.0 : 12.0);
-        vAlpha = clamp(1.0 - (-mv.z) / 140.0, 0.12, 0.85);
+        vAlpha = clamp(1.0 - (-mv.z) / 145.0, 0.12, 0.85);
       }
     `,
     fragmentShader: `
@@ -680,64 +680,9 @@ export function createSnowAndSteamParticles(flakeTex, stoveOrigin, initialPreset
   snowPoints.name = 'snow-particles';
   snowPoints.frustumCulled = false;
 
-  // 2. Gentle Rising Camp Stove Steam (28 wisps)
-  const steamCount = 28;
-  const steamOffset = new Float32Array(steamCount * 3);
-  const steamPhase = new Float32Array(steamCount);
-  for (let i = 0; i < steamCount; i++) {
-    steamOffset[i * 3]     = stoveOrigin.x + (rng() - 0.5) * 0.08;
-    steamOffset[i * 3 + 1] = stoveOrigin.y;
-    steamOffset[i * 3 + 2] = stoveOrigin.z + (rng() - 0.5) * 0.08;
-    steamPhase[i] = i / steamCount;
-  }
-
-  const steamGeo = new THREE.BufferGeometry();
-  steamGeo.setAttribute('position', new THREE.BufferAttribute(steamOffset, 3));
-  steamGeo.setAttribute('aPhase', new THREE.BufferAttribute(steamPhase, 1));
-
-  const steamUniforms = {
-    uTime: { value: 0 },
-    uSprite: { value: flakeTex },
-  };
-  const steamMat = new THREE.ShaderMaterial({
-    uniforms: steamUniforms,
-    vertexShader: `
-      attribute float aPhase;
-      uniform float uTime;
-      varying float vFade;
-      void main() {
-        float age = fract(aPhase + uTime * 0.28);
-        vec3 p = position;
-        p.x += age * 0.55 + sin(uTime * 2.1 + aPhase * 6.28) * 0.07;
-        p.y += age * 1.45;
-        p.z += cos(uTime * 1.7 + aPhase * 6.28) * 0.06;
-        vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_Position = projectionMatrix * mv;
-        gl_PointSize = clamp((140.0 + age * 260.0) / max(-mv.z, 1.0), 4.0, 26.0);
-        vFade = sin(age * 3.14159) * 0.26;
-      }
-    `,
-    fragmentShader: `
-      uniform sampler2D uSprite;
-      varying float vFade;
-      void main() {
-        float a = texture2D(uSprite, gl_PointCoord).a * vFade;
-        if (a < 0.01) discard;
-        gl_FragColor = vec4(0.95, 0.96, 1.0, a);
-      }
-    `,
-    transparent: true,
-    depthWrite: false,
-  });
-
-  const steamPoints = new THREE.Points(steamGeo, steamMat);
-  steamPoints.name = 'camp-steam';
-
   return {
     snowPoints,
     snowUniforms,
-    steamPoints,
-    steamUniforms,
   };
 }
 

@@ -4,9 +4,9 @@ import {
   getHeight,
   trailCenterX,
   HIKE_SUMMIT_WAYPOINTS,
-  HIKE_OVERLOOK_WAYPOINTS,
+  HIKE_FULL_COURSE_WAYPOINTS,
 } from './terrain.js';
-import { OVERLOOK_DECK, SUMMIT_STONE_POS } from './assets.js';
+import { SAEBONG_DECK, SUMMIT_STONE_POS } from './assets.js';
 
 function deg(d) {
   return THREE.MathUtils.degToRad(d);
@@ -18,14 +18,14 @@ function clamp(v, min, max) {
 
 function floorHeightAt(x, z) {
   let ground = getHeight(x, z);
-  const halfW = OVERLOOK_DECK.width * 0.5 + 0.15;
-  const halfD = OVERLOOK_DECK.depth * 0.5 + 0.15;
-  if (Math.abs(x - OVERLOOK_DECK.x) <= halfW && Math.abs(z - OVERLOOK_DECK.z) <= halfD) {
-    ground = Math.max(ground, OVERLOOK_DECK.y);
-  } else if (x >= 18.9 && x <= OVERLOOK_DECK.x - OVERLOOK_DECK.width * 0.5 && Math.abs(z - OVERLOOK_DECK.z) <= 1.45) {
-    // Smooth wooden stair ramp up onto the observation deck
-    const t = clamp((x - 18.9) / (OVERLOOK_DECK.x - OVERLOOK_DECK.width * 0.5 - 18.9), 0, 1);
-    ground = Math.max(ground, THREE.MathUtils.lerp(ground, OVERLOOK_DECK.y, t));
+  const halfW = SAEBONG_DECK.width * 0.5 + 0.15;
+  const halfD = SAEBONG_DECK.depth * 0.5 + 0.15;
+  if (Math.abs(x - SAEBONG_DECK.x) <= halfW && Math.abs(z - SAEBONG_DECK.z) <= halfD) {
+    ground = Math.max(ground, SAEBONG_DECK.y);
+  } else if (x >= 19.2 && x <= SAEBONG_DECK.x - SAEBONG_DECK.width * 0.5 && Math.abs(z - SAEBONG_DECK.z) <= 1.45) {
+    // Smooth western stair ramp up onto the Saebong observation deck
+    const t = clamp((x - 19.2) / (SAEBONG_DECK.x - SAEBONG_DECK.width * 0.5 - 19.2), 0, 1);
+    ground = Math.max(ground, THREE.MathUtils.lerp(ground, SAEBONG_DECK.y, t));
   }
   return ground;
 }
@@ -43,35 +43,35 @@ function shortestAngleTarget(current, target) {
 }
 
 export const VIEW_PRESETS = {
-  overlook: {
+  summit: {
     mode: 'look360',
-    pos: new THREE.Vector3(OVERLOOK_DECK.x + 1.35, OVERLOOK_DECK.y + 1.68, OVERLOOK_DECK.z + 0.2),
-    yaw: deg(102),
-    pitch: deg(-14),
+    pos: new THREE.Vector3(4.9, floorHeightAt(4.9, -142.0) + 1.68, -142.0),
+    yaw: Math.atan2(SUMMIT_STONE_POS.x - 4.9, -(SUMMIT_STONE_POS.z - (-142.0))),
+    pitch: deg(3),
+    fov: 58,
+  },
+  forestRoad: {
+    mode: 'look360',
+    pos: new THREE.Vector3(trailCenterX(230), floorHeightAt(trailCenterX(230), 230) + 1.68, 230.0),
+    yaw: deg(-3),
+    pitch: deg(4),
     fov: 58,
   },
   valley: {
     mode: 'drone',
-    target: new THREE.Vector3(138, 14, -6),
-    dist: 132,
-    yaw: deg(98),
-    pitch: deg(-42),
-    fov: 54,
+    target: new THREE.Vector3(108, 24, 92),
+    dist: 126,
+    yaw: deg(94),
+    pitch: deg(-34),
+    fov: 56,
   },
   drone: {
     mode: 'drone',
-    target: new THREE.Vector3(2, 82, -8),
-    dist: 108,
-    yaw: deg(24),
-    pitch: deg(-25),
+    target: new THREE.Vector3(0, 78, 15),
+    dist: 196,
+    yaw: deg(26),
+    pitch: deg(-22),
     fov: 52,
-  },
-  trail: {
-    mode: 'look360',
-    pos: new THREE.Vector3(trailCenterX(-26), floorHeightAt(trailCenterX(-26), -26) + 1.68, -26),
-    yaw: deg(10),
-    pitch: deg(4),
-    fov: 58,
   },
   camp: {
     mode: 'drone',
@@ -83,7 +83,7 @@ export const VIEW_PRESETS = {
   },
   campWalk: {
     mode: 'look360',
-    pos: new THREE.Vector3(-1.6, floorHeightAt(-1.6, 28.0) + 1.68, 28.0),
+    pos: new THREE.Vector3(-1.8, floorHeightAt(-1.8, 28.0) + 1.68, 28.0),
     yaw: deg(2),
     pitch: deg(2),
     fov: 60,
@@ -104,10 +104,10 @@ export class MountainCameraController {
     this.onDroneTourChange = typeof callbacks === 'function' ? null : callbacks.onDroneTourChange;
 
     this.mode = 'look360';
-    this.yaw = VIEW_PRESETS.overlook.yaw;
-    this.pitch = VIEW_PRESETS.overlook.pitch;
-    this.fov = VIEW_PRESETS.overlook.fov;
-    this.pos = VIEW_PRESETS.overlook.pos.clone();
+    this.yaw = VIEW_PRESETS.summit.yaw;
+    this.pitch = VIEW_PRESETS.summit.pitch;
+    this.fov = VIEW_PRESETS.summit.fov;
+    this.pos = VIEW_PRESETS.summit.pos.clone();
     this.target = this.pos.clone().addScaledVector(forwardFromAngles(this.yaw, this.pitch), 36);
     this.dist = 36;
 
@@ -130,10 +130,10 @@ export class MountainCameraController {
     this.stepPhase = 0;
     this.bobOffset = 0;
 
-    // Hike Curves (Camp -> Summit Stone, Summit Stone -> Eastern Deck)
+    // Hike Curves (Parkji -> Summit Stone ~175m, Full Daegwallyeong Forest Road -> Summit Stone ~410m)
     this.hikeCurves = {
       summit: buildGroundCurve(HIKE_SUMMIT_WAYPOINTS),
-      overlook: buildGroundCurve(HIKE_OVERLOOK_WAYPOINTS),
+      full: buildGroundCurve(HIKE_FULL_COURSE_WAYPOINTS),
     };
     this.autoHike = {
       active: false,
@@ -150,13 +150,13 @@ export class MountainCameraController {
     // Wide Mountain-Range Drone Tour Curve
     this.droneTourCurve = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(-90, 155, 85),
-        new THREE.Vector3(-145, 195, -160),
-        new THREE.Vector3(20, 220, -340),
-        new THREE.Vector3(260, 155, -140),
-        new THREE.Vector3(340, 115, 95),
-        new THREE.Vector3(120, 145, 220),
-        new THREE.Vector3(-180, 175, 190),
+        new THREE.Vector3(-95, 165, 195),
+        new THREE.Vector3(-155, 200, -140),
+        new THREE.Vector3(25, 230, -340),
+        new THREE.Vector3(270, 155, -110),
+        new THREE.Vector3(340, 120, 130),
+        new THREE.Vector3(120, 150, 275),
+        new THREE.Vector3(-170, 180, 250),
       ],
       true,
       'centripetal',
@@ -485,15 +485,18 @@ export class MountainCameraController {
 
   _getHikeStageLabel() {
     const p = this.autoHike.progress;
-    if (this.autoHike.segment === 'overlook') {
-      if (this.autoHike.arrived || p >= 0.995) return '동해·운해 전망대 도착!';
-      if (p < 0.65) return '동해 전망대로 이동 중';
-      return '전망대 계단 오르는 중';
+    if (this.autoHike.segment === 'full') {
+      if (this.autoHike.arrived || p >= 0.995) return '선자령 정상석 (1,157m) 도착!';
+      if (p < 0.22) return '대관령 전나무 숲길 통과 중';
+      if (p < 0.42) return 'KT송신소 · 새봉 갈림길 지나가는 중';
+      if (p < 0.65) return '백패킹 박지 통과 중';
+      if (p < 0.90) return '풍력발전기 설원 능선 오르는 중';
+      return '선자령 정상석 접근 중';
     }
-    if (this.autoHike.arrived || p >= 0.995) return '선자령 정상석 도착!';
-    if (p < 0.25) return '야영지 출발';
-    if (p < 0.62) return '설원 능선길 오르는 중';
-    if (p < 0.88) return '정상 갈림길 통과';
+    if (this.autoHike.arrived || p >= 0.995) return '선자령 정상석 (1,157m) 도착!';
+    if (p < 0.25) return '백패킹 박지 출발';
+    if (p < 0.62) return '풍력발전기 설원 능선 오르는 중';
+    if (p < 0.88) return '정상 고원 능선길 진입';
     return '선자령 정상석 접근 중';
   }
 
@@ -595,7 +598,8 @@ export class MountainCameraController {
       const stepDt = Math.min(dt, 0.12);
 
       if (!this.autoHike.paused && !this.autoHike.arrived) {
-        const speedMps = 3.4 * this.autoHike.speedMult;
+        const baseSpeed = this.autoHike.segment === 'full' ? 4.6 : 3.6;
+        const speedMps = baseSpeed * this.autoHike.speedMult;
         this.autoHike.progress = clamp(this.autoHike.progress + (speedMps * stepDt) / totalLen, 0, 1);
         this.stepPhase += stepDt * 7.8 * this.autoHike.speedMult;
         this.bobOffset = Math.sin(this.stepPhase) * 0.042;
@@ -608,21 +612,15 @@ export class MountainCameraController {
         let targetBaseYaw = Math.atan2(tang.x, -tang.z);
         let targetBasePitch = clamp(Math.asin(clamp(tang.y, -0.5, 0.5)) * 0.55, deg(-15), deg(16));
 
-        if (this.autoHike.segment === 'summit' && this.autoHike.progress > 0.84) {
-          const blend = THREE.MathUtils.smoothstep(this.autoHike.progress, 0.84, 1.0);
+        const blendStart = this.autoHike.segment === 'full' ? 0.92 : 0.84;
+        if (this.autoHike.progress > blendStart) {
+          const blend = THREE.MathUtils.smoothstep(this.autoHike.progress, blendStart, 1.0);
           const dxS = SUMMIT_STONE_POS.x - this.pos.x;
           const dzS = SUMMIT_STONE_POS.z - this.pos.z;
           const stoneYaw = Math.atan2(dxS, -dzS);
           const unwrappedStone = shortestAngleTarget(targetBaseYaw, stoneYaw);
           targetBaseYaw = THREE.MathUtils.lerp(targetBaseYaw, unwrappedStone, blend);
-          targetBasePitch = THREE.MathUtils.lerp(targetBasePitch, deg(2), blend);
-          this.autoHike.lookYawOffset = THREE.MathUtils.lerp(this.autoHike.lookYawOffset, 0, blend * 0.25);
-          this.autoHike.lookPitchOffset = THREE.MathUtils.lerp(this.autoHike.lookPitchOffset, 0, blend * 0.25);
-        } else if (this.autoHike.segment === 'overlook' && this.autoHike.progress > 0.78) {
-          const blend = THREE.MathUtils.smoothstep(this.autoHike.progress, 0.78, 1.0);
-          const unwrappedEast = shortestAngleTarget(targetBaseYaw, deg(102));
-          targetBaseYaw = THREE.MathUtils.lerp(targetBaseYaw, unwrappedEast, blend);
-          targetBasePitch = THREE.MathUtils.lerp(targetBasePitch, deg(-14), blend);
+          targetBasePitch = THREE.MathUtils.lerp(targetBasePitch, deg(3), blend);
           this.autoHike.lookYawOffset = THREE.MathUtils.lerp(this.autoHike.lookYawOffset, 0, blend * 0.25);
           this.autoHike.lookPitchOffset = THREE.MathUtils.lerp(this.autoHike.lookPitchOffset, 0, blend * 0.25);
         }
@@ -654,11 +652,11 @@ export class MountainCameraController {
     // 2. Wide Mountain-Range Drone Tour
     if (this.droneTour.active) {
       const tourDt = Math.min(dt, 0.12);
-      this.droneTour.t = (this.droneTour.t + tourDt / 52.0) % 1.0;
+      this.droneTour.t = (this.droneTour.t + tourDt / 56.0) % 1.0;
       const tourPos = this.droneTourCurve.getPointAt(this.droneTour.t);
       const tourTang = this.droneTourCurve.getTangentAt(this.droneTour.t);
 
-      const centerFocus = new THREE.Vector3(12, 76, -35);
+      const centerFocus = new THREE.Vector3(6, 76, 15);
       const toCenter = centerFocus.clone().sub(tourPos).normalize();
       const lookVec = toCenter.lerp(tourTang, 0.25).normalize();
 
