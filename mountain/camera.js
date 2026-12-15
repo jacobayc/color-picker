@@ -840,8 +840,8 @@ export class MountainCameraController {
   _updateIdleBodyYaw(dt) {
     const target = shortestAngleTarget(this.bodyYaw, this.yaw);
     const diff = target - this.bodyYaw;
-    if (this.pitch < deg(-38)) {
-      this.bodyYaw = THREE.MathUtils.lerp(this.bodyYaw, target, 1 - Math.exp(-5 * dt));
+    if (this.pitch < deg(-28)) {
+      this.bodyYaw = THREE.MathUtils.lerp(this.bodyYaw, target, 1 - Math.exp(-7.5 * dt));
     } else if (Math.abs(diff) > deg(32)) {
       const goalBody = target - Math.sign(diff) * deg(32);
       this.bodyYaw = THREE.MathUtils.lerp(this.bodyYaw, goalBody, 1 - Math.exp(-7 * dt));

@@ -5,10 +5,14 @@ function deg(d) {
   return THREE.MathUtils.degToRad(d);
 }
 
-function disableCulling(obj) {
+function clamp(v, min, max) {
+  return v < min ? min : v > max ? max : v;
+}
+
+function disableCulling(obj, shadow = true) {
   obj.traverse((child) => {
     child.frustumCulled = false;
-    if (child.isMesh) {
+    if (child.isMesh && shadow) {
       child.castShadow = true;
       child.receiveShadow = true;
     }
@@ -70,18 +74,13 @@ function createBootModel(side, mats) {
   root.add(collar);
 
   // Waterproof winter gaiter (스패츠) with buckle
-  const gaiter = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.064, 0.195, 14), mats.gaiter);
-  gaiter.position.set(0, 0.245, 0.028);
+  const gaiter = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.065, 0.21, 14), mats.gaiter);
+  gaiter.position.set(0, 0.25, 0.026);
   root.add(gaiter);
 
   const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.022, 0.032), mats.metal);
-  buckle.position.set(side * 0.062, 0.23, 0.02);
+  buckle.position.set(side * 0.064, 0.23, 0.02);
   root.add(buckle);
-
-  // Matte trekking pant cuff extending upward toward knee
-  const pant = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.22, 14), mats.pants);
-  pant.position.set(0, 0.41, 0.032);
-  root.add(pant);
 
   root.rotation.y = -side * deg(7);
   return disableCulling(root);
@@ -148,16 +147,17 @@ function createPoleModel(side, mats) {
   strap.position.set(-side * 0.015, 1.095, 0.028);
   root.add(strap);
 
-  const glovePalm = new THREE.Mesh(new THREE.SphereGeometry(0.034, 12, 10), mats.glove);
-  glovePalm.scale.set(1.02, 1.45, 0.95);
-  glovePalm.position.set(0, 1.095, 0.012);
+  // Winter mountaineering glove gripping the handle cleanly (forearm sleeve meets wrist directly)
+  const glovePalm = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), mats.glove);
+  glovePalm.scale.set(1.02, 1.42, 0.96);
+  glovePalm.position.set(0, 1.092, 0.012);
   root.add(glovePalm);
 
-  const wristCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.13, 12), mats.gaiter);
-  wristCuff.rotation.x = deg(58);
-  wristCuff.rotation.z = -side * deg(16);
-  wristCuff.position.set(side * 0.022, 1.055, 0.088);
-  root.add(wristCuff);
+  const gloveCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.034, 0.055, 12), mats.gaiter);
+  gloveCuff.rotation.x = deg(56);
+  gloveCuff.rotation.z = -side * deg(14);
+  gloveCuff.position.set(side * 0.008, 1.072, 0.044);
+  root.add(gloveCuff);
 
   return disableCulling(root);
 }
@@ -209,17 +209,15 @@ function createFlashlightRig(camera, scene, mats) {
   powerLed.position.set(0, 0.019, -0.022);
   root.add(powerLed);
 
-  // Winter gloved hand & forearm cuff gripping the flashlight
+  // Gloved hand gripping the flashlight + wrist anchor for articulated arm IK
   const gloveHand = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 10), mats.glove);
-  gloveHand.scale.set(1.06, 0.96, 1.38);
+  gloveHand.scale.set(1.06, 0.98, 1.36);
   gloveHand.position.set(0.008, -0.012, 0.018);
   root.add(gloveHand);
 
-  const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.15, 12), mats.gaiter);
-  wrist.rotation.x = deg(74);
-  wrist.rotation.z = deg(-14);
-  wrist.position.set(0.032, -0.042, 0.11);
-  root.add(wrist);
+  const wristAnchor = new THREE.Object3D();
+  wristAnchor.position.set(0.016, -0.022, 0.056);
+  root.add(wristAnchor);
 
   // Subtle volumetric light beam cone in front of lens
   const coneMat = new THREE.MeshBasicMaterial({
@@ -251,7 +249,124 @@ function createFlashlightRig(camera, scene, mats) {
     spotLight.target = lightTarget;
   }
 
-  return { root, lensMat, switchMat, coneMat, spotLight, lightTarget };
+  return { root, wristAnchor, lensMat, switchMat, coneMat, spotLight, lightTarget };
+}
+
+function createTorsoAndPelvis(mats) {
+  // Origin is at (0, 0, 0) = hiker ground baseline beneath eyes; offset slightly back (+Z)
+  // so looking down (-60..-85 deg) shows parka chest, straps, belt & pelvis without near-clipping.
+  const root = new THREE.Group();
+  root.name = 'HikerTorsoPelvis';
+
+  // Solid upper pelvis / trouser waist block (y = 0.82..0.94)
+  const pelvis = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.14, 0.21), mats.pants);
+  pelvis.scale.set(1.0, 1.0, 1.0);
+  pelvis.position.set(0, 0.87, 0.125);
+  root.add(pelvis);
+
+  // Flared parka lower hem (y = 0.90..1.00)
+  const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.195, 0.11, 16), mats.jacket);
+  hem.scale.set(1.06, 1.0, 0.64);
+  hem.position.set(0, 0.94, 0.135);
+  root.add(hem);
+
+  // 4 puffed horizontal winter down-parka baffles (y = 0.99..1.38)
+  const baffles = [
+    { y: 1.02, rx: 0.188, rz: 0.115, h: 0.105 },
+    { y: 1.12, rx: 0.194, rz: 0.118, h: 0.108 },
+    { y: 1.23, rx: 0.200, rz: 0.116, h: 0.112 },
+    { y: 1.33, rx: 0.208, rz: 0.110, h: 0.102 },
+  ];
+  baffles.forEach((bf, idx) => {
+    const seg = new THREE.Mesh(
+      new THREE.CylinderGeometry(bf.rx, bf.rx * 0.98, bf.h, 16),
+      idx === 3 ? mats.jacketDark : mats.jacket
+    );
+    seg.scale.set(1.0, 1.0, bf.rz / bf.rx);
+    seg.position.set(0, bf.y, 0.142);
+    root.add(seg);
+  });
+
+  // Reinforced upper shoulder yoke
+  const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.085, 0.19), mats.jacketDark);
+  shoulders.position.set(0, 1.375, 0.135);
+  root.add(shoulders);
+
+  // Front waterproof main zipper + amber zipper pull
+  const zipper = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.44, 0.014), mats.outsole);
+  zipper.position.set(0, 1.15, 0.024);
+  root.add(zipper);
+
+  const zipPull = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.028, 0.016), mats.lace);
+  zipPull.position.set(0, 1.34, 0.022);
+  root.add(zipPull);
+
+  // Padded collar ring (well below & behind eye level)
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.102, 0.09, 14), mats.jacketDark);
+  collar.position.set(0, 1.43, 0.145);
+  root.add(collar);
+
+  // Backpack shoulder straps draping down front chest + sternum strap + hip belt
+  for (const side of [-1, 1]) {
+    const strapFront = new THREE.Mesh(new THREE.BoxGeometry(0.052, 0.36, 0.024), mats.packStrap);
+    strapFront.position.set(side * 0.115, 1.22, 0.032);
+    strapFront.rotation.x = deg(8);
+    strapFront.rotation.z = side * deg(6);
+    root.add(strapFront);
+
+    const strapTop = new THREE.Mesh(new THREE.BoxGeometry(0.054, 0.032, 0.18), mats.packStrap);
+    strapTop.position.set(side * 0.125, 1.405, 0.13);
+    strapTop.rotation.x = deg(10);
+    root.add(strapTop);
+  }
+
+  const sternumStrap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.022, 0.018), mats.packStrap);
+  sternumStrap.position.set(0, 1.22, 0.018);
+  root.add(sternumStrap);
+
+  const sternumBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.026, 0.022), mats.lace);
+  sternumBuckle.position.set(0, 1.22, 0.016);
+  root.add(sternumBuckle);
+
+  // Padded backpack waist hip belt & buckle
+  const hipBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.192, 0.194, 0.068, 16), mats.packStrap);
+  hipBelt.scale.set(1.06, 1.0, 0.65);
+  hipBelt.position.set(0, 0.94, 0.135);
+  root.add(hipBelt);
+
+  const waistBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.044, 0.024), mats.outsole);
+  waistBuckle.position.set(0, 0.94, 0.012);
+  root.add(waistBuckle);
+
+  // Rear alpine backpack shell (casts authentic silhouette shadow on snow!)
+  const packShell = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.48, 0.18), mats.packBody);
+  packShell.position.set(0, 1.20, 0.30);
+  root.add(packShell);
+
+  const packLid = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.09, 0.20), mats.jacketDark);
+  packLid.position.set(0, 1.44, 0.295);
+  root.add(packLid);
+
+  return disableCulling(root);
+}
+
+function createLegRig(side, mats) {
+  // Unit-height cylinders (scale.y set dynamically via orientSegment)
+  const thighMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.068, 1.0, 14), mats.pants);
+  const kneeMesh = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), mats.kneePatch);
+  const shinMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.067, 0.059, 1.0, 14), mats.pants);
+  const boot = createBootModel(side, mats);
+  [thighMesh, kneeMesh, shinMesh].forEach((m) => disableCulling(m));
+  return { thighMesh, kneeMesh, shinMesh, boot };
+}
+
+function createArmRig(side, mats) {
+  const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 10), mats.jacketDark);
+  const upperArmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.048, 1.0, 12), mats.jacket);
+  const elbowMesh = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), mats.jacketDark);
+  const forearmMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.036, 1.0, 12), mats.jacket);
+  [shoulderCap, upperArmMesh, elbowMesh, forearmMesh].forEach((m) => disableCulling(m));
+  return { shoulderCap, upperArmMesh, elbowMesh, forearmMesh };
 }
 
 export function createFirstPersonHiker(camera = null, scene = null) {
@@ -261,13 +376,18 @@ export function createFirstPersonHiker(camera = null, scene = null) {
   const mats = {
     outsole: new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.92, metalness: 0.06 }),
     rand: new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.86, metalness: 0.08 }),
-    bootUpper: new THREE.MeshStandardMaterial({ color: 0x2d3644, roughness: 0.78, metalness: 0.05 }),
+    bootUpper: new THREE.MeshStandardMaterial({ color: 0x334052, roughness: 0.76, metalness: 0.05 }),
     toeCap: new THREE.MeshStandardMaterial({ color: 0x1c2129, roughness: 0.74, metalness: 0.1 }),
     snowDust: new THREE.MeshStandardMaterial({ color: 0xe6eef8, roughness: 0.94, metalness: 0.0 }),
     lace: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.65, metalness: 0.05 }),
     orangeRing: new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.45, metalness: 0.15 }),
-    gaiter: new THREE.MeshStandardMaterial({ color: 0x1e2532, roughness: 0.82, metalness: 0.08 }),
-    pants: new THREE.MeshStandardMaterial({ color: 0x242d3d, roughness: 0.88, metalness: 0.04 }),
+    gaiter: new THREE.MeshStandardMaterial({ color: 0x222b3a, roughness: 0.80, metalness: 0.08 }),
+    pants: new THREE.MeshStandardMaterial({ color: 0x2c374b, roughness: 0.86, metalness: 0.04 }),
+    kneePatch: new THREE.MeshStandardMaterial({ color: 0x1d2636, roughness: 0.86, metalness: 0.05 }),
+    jacket: new THREE.MeshStandardMaterial({ color: 0x264363, roughness: 0.72, metalness: 0.04 }),
+    jacketDark: new THREE.MeshStandardMaterial({ color: 0x182738, roughness: 0.78, metalness: 0.05 }),
+    packStrap: new THREE.MeshStandardMaterial({ color: 0x1d2633, roughness: 0.84, metalness: 0.04 }),
+    packBody: new THREE.MeshStandardMaterial({ color: 0x2b415c, roughness: 0.76, metalness: 0.04 }),
     metal: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.85 }),
     titanium: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.32, metalness: 0.78 }),
     shaftDark: new THREE.MeshStandardMaterial({ color: 0x252c38, roughness: 0.42, metalness: 0.62 }),
@@ -277,12 +397,22 @@ export function createFirstPersonHiker(camera = null, scene = null) {
     glove: new THREE.MeshStandardMaterial({ color: 0x1d2430, roughness: 0.84, metalness: 0.05 }),
   };
 
-  const leftBoot = createBootModel(-1, mats);
-  const rightBoot = createBootModel(1, mats);
+  const torso = createTorsoAndPelvis(mats);
+  const leftLeg = createLegRig(-1, mats);
+  const rightLeg = createLegRig(1, mats);
+  const leftArm = createArmRig(-1, mats);
+  const rightArm = createArmRig(1, mats);
   const leftPole = createPoleModel(-1, mats);
   const rightPole = createPoleModel(1, mats);
 
-  group.add(leftBoot, rightBoot, leftPole, rightPole);
+  group.add(
+    torso,
+    leftLeg.thighMesh, leftLeg.kneeMesh, leftLeg.shinMesh, leftLeg.boot,
+    rightLeg.thighMesh, rightLeg.kneeMesh, rightLeg.shinMesh, rightLeg.boot,
+    leftArm.shoulderCap, leftArm.upperArmMesh, leftArm.elbowMesh, leftArm.forearmMesh,
+    rightArm.shoulderCap, rightArm.upperArmMesh, rightArm.elbowMesh, rightArm.forearmMesh,
+    leftPole, rightPole
+  );
 
   const flashRig = createFlashlightRig(camera, scene, mats);
 
@@ -295,6 +425,27 @@ export function createFirstPersonHiker(camera = null, scene = null) {
   const camRightW = new THREE.Vector3();
   const camUpW = new THREE.Vector3();
   const matRot = new THREE.Matrix4();
+
+  // Reusable IK scratch vectors
+  const ikDiff = new THREE.Vector3();
+  const ikDir = new THREE.Vector3();
+  const ikBend = new THREE.Vector3();
+  const segMid = new THREE.Vector3();
+  const segDir = new THREE.Vector3();
+
+  const hipPos = new THREE.Vector3();
+  const anklePos = new THREE.Vector3();
+  const kneePos = new THREE.Vector3();
+  const kneeHint = new THREE.Vector3(0, 0, -1);
+
+  const shoulderPos = new THREE.Vector3();
+  const wristPos = new THREE.Vector3();
+  const elbowPos = new THREE.Vector3();
+  const elbowHint = new THREE.Vector3();
+  const tmpFlashWrist = new THREE.Vector3();
+  const leftWristPos = new THREE.Vector3();
+  const rightWristPos = new THREE.Vector3();
+
   let breathePhase = 0;
 
   function toWorldXZ(hx, hz, bodyYaw, lx, lz) {
@@ -303,45 +454,104 @@ export function createFirstPersonHiker(camera = null, scene = null) {
     return [hx + lx * c - lz * s, hz + lx * s + lz * c];
   }
 
-  function updateBoot(mesh, side, state, phaseOffset) {
+  function solveTwoBoneIK(start, end, lenA, lenB, poleHint, outJoint) {
+    ikDiff.subVectors(end, start);
+    const rawLen = ikDiff.length();
+    const d = clamp(rawLen, 0.12, (lenA + lenB) * 0.992);
+    if (rawLen > 1e-5) ikDir.copy(ikDiff).multiplyScalar(1 / rawLen);
+    else ikDir.set(0, -1, 0);
+
+    const cosAlpha = clamp((lenA * lenA + d * d - lenB * lenB) / (2 * lenA * d), -0.999, 0.999);
+    const sinAlpha = Math.sqrt(Math.max(0, 1 - cosAlpha * cosAlpha));
+
+    ikBend.copy(poleHint).addScaledVector(ikDir, -poleHint.dot(ikDir));
+    if (ikBend.lengthSq() < 1e-6) {
+      ikBend.set(0, 0, -1).cross(ikDir);
+      if (ikBend.lengthSq() < 1e-6) ikBend.set(1, 0, 0);
+    }
+    ikBend.normalize();
+
+    outJoint
+      .copy(start)
+      .addScaledVector(ikDir, lenA * cosAlpha)
+      .addScaledVector(ikBend, lenA * sinAlpha);
+  }
+
+  function orientSegment(mesh, pA, pB, extraPad = 0.035) {
+    segDir.subVectors(pB, pA);
+    const len = segDir.length();
+    if (len < 1e-4) return;
+    segMid.addVectors(pA, pB).multiplyScalar(0.5);
+    mesh.position.copy(segMid);
+    mesh.scale.set(1, len + extraPad, 1);
+    mesh.quaternion.setFromUnitVectors(upVec, segDir.multiplyScalar(1 / len));
+  }
+
+  function updateLeg(leg, side, state, baseY, phaseOffset) {
     const wb = state.walkBlend;
     const phase = state.stepPhase + phaseOffset;
     const stride = Math.sin(phase) * 0.14 * wb;
     const lift = Math.max(0, Math.cos(phase)) * 0.065 * wb;
 
     const lx = side * 0.142;
-    const lz = -0.25 - stride;
+    const lz = -0.295 - stride;
     const [wx, wz] = toWorldXZ(state.x, state.z, state.bodyYaw, lx, lz);
     const ground = floorHeightAt(wx, wz);
+    const footY = ground + lift;
 
-    mesh.position.set(lx, ground + lift, lz);
-    mesh.rotation.x = -Math.sin(phase) * deg(10) * wb;
+    leg.boot.position.set(lx, footY, lz);
+    leg.boot.rotation.x = -Math.sin(phase) * deg(10) * wb;
+
+    // 2-bone IK from pelvis hip down to gaiter ankle target
+    hipPos.set(side * 0.125, baseY + 0.91, 0.12);
+    anklePos.set(lx, footY + 0.16, lz + 0.025);
+    solveTwoBoneIK(hipPos, anklePos, 0.425, 0.415, kneeHint, kneePos);
+
+    leg.kneeMesh.position.copy(kneePos);
+    orientSegment(leg.thighMesh, hipPos, kneePos, 0.045);
+    orientSegment(leg.shinMesh, kneePos, anklePos, 0.045);
   }
 
-  function updatePole(mesh, side, state, phaseOffset, breathe) {
+  function computePoleTransform(mesh, side, state, phaseOffset, breathe, outWrist) {
     const wb = state.walkBlend;
     const phase = state.stepPhase + phaseOffset;
     const swing = Math.sin(phase) * 0.12 * wb;
     const lift = Math.max(0, Math.cos(phase)) * 0.06 * wb;
 
-    const tipX = side * 0.395;
-    const tipZ = -0.65 - swing;
+    const tipX = side * 0.39;
+    const tipZ = -0.66 - swing;
     const [wxTip, wzTip] = toWorldXZ(state.x, state.z, state.bodyYaw, tipX, tipZ);
     const tipGround = floorHeightAt(wxTip, wzTip);
 
     tipPos.set(tipX, tipGround + lift, tipZ);
 
-    const gripX = side * 0.33;
-    const gripZ = -0.42 - swing * 0.52;
+    const gripX = side * 0.335;
+    const gripZ = -0.45 - swing * 0.52;
     const [wxGrip, wzGrip] = toWorldXZ(state.x, state.z, state.bodyYaw, gripX, gripZ);
     const gripGround = floorHeightAt(wxGrip, wzGrip);
-    const desiredGripY = gripGround + 1.12 + breathe * (1 - wb * 0.6) + lift * 0.4;
+    const desiredGripY = gripGround + 1.04 + breathe * (1 - wb * 0.6) + lift * 0.4;
 
     gripTarget.set(gripX, Math.max(tipPos.y + 0.85, desiredGripY), gripZ);
     poleDir.subVectors(gripTarget, tipPos).normalize();
 
     mesh.position.copy(tipPos);
     mesh.quaternion.setFromUnitVectors(upVec, poleDir);
+
+    // Wrist anchor right at gloved handle cuff
+    outWrist.copy(tipPos).addScaledVector(poleDir, 1.075);
+  }
+
+  function updateArm(arm, side, baseY, wristTarget) {
+    shoulderPos.set(side * 0.205, baseY + 1.31, 0.135);
+    arm.shoulderCap.position.copy(shoulderPos);
+
+    wristPos.copy(wristTarget);
+    elbowHint.set(side * 0.55, -0.82, 0.28);
+    solveTwoBoneIK(shoulderPos, wristPos, 0.35, 0.33, elbowHint, elbowPos);
+
+    arm.elbowMesh.position.copy(elbowPos);
+    orientSegment(arm.upperArmMesh, shoulderPos, elbowPos, 0.04);
+    orientSegment(arm.forearmMesh, elbowPos, wristPos, 0.04);
   }
 
   function update(state, dt = 0.016, flashlightIntensity = 0) {
@@ -393,14 +603,27 @@ export function createFirstPersonHiker(camera = null, scene = null) {
     breathePhase += Math.min(dt, 0.1) * 1.9;
     const breathe = Math.sin(breathePhase) * 0.005;
 
+    // Position and orient hiker root FIRST so worldToLocal resolves accurately on current frame
     group.position.set(state.x, 0, state.z);
     group.rotation.y = -state.bodyYaw;
+    group.updateMatrixWorld(true);
 
-    updateBoot(leftBoot, -1, state, 0);
-    updateBoot(rightBoot, 1, state, Math.PI);
-    updatePole(leftPole, -1, state, Math.PI, breathe);
-    if (rightPole.visible) {
-      updatePole(rightPole, 1, state, 0, -breathe);
+    const baseY = state.y - 1.68;
+    torso.position.set(0, baseY + breathe, 0);
+
+    updateLeg(leftLeg, -1, state, baseY, 0);
+    updateLeg(rightLeg, 1, state, baseY, Math.PI);
+
+    computePoleTransform(leftPole, -1, state, Math.PI, breathe, leftWristPos);
+    updateArm(leftArm, -1, baseY, leftWristPos);
+
+    if (hasLight) {
+      flashRig.wristAnchor.getWorldPosition(tmpFlashWrist);
+      group.worldToLocal(tmpFlashWrist);
+      updateArm(rightArm, 1, baseY, tmpFlashWrist);
+    } else {
+      computePoleTransform(rightPole, 1, state, 0, -breathe, rightWristPos);
+      updateArm(rightArm, 1, baseY, rightWristPos);
     }
   }
 
