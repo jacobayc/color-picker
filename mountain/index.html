@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>선자령 설산 · 360° 3D 파노라마</title>
-  <meta name="description" content="대관령 선자령(1,157m) 능선과 동해 일출, 운해, 상고대 숲길, 설원 야영지를 360° 자유 시점과 드론 비행으로 감상하는 인터랙티브 3D 파노라마" />
+  <meta name="description" content="대관령 선자령(1,157m) 야간 은하수·텐트 야영지·동해 일출·운해·상고대 숲길을 직접 걷고 자동 등반하며 360° 산맥 드론 비행으로 감상하는 인터랙티브 3D 파노라마" />
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c1424'/%3E%3Ccircle cx='46' cy='20' r='7' fill='%23f59e0b'/%3E%3Cpath d='M8 48L24 22l10 14 8-10 14 22H8z' fill='%23e2e8f0'/%3E%3Cpath d='M24 22l5 7-4 3-5-4 4-6z' fill='%23ffffff'/%3E%3C/svg%3E" />
 
@@ -54,11 +54,15 @@
       <div class="brand-meta font-mono">
         <span>37°42'N 128°45'E</span>
         <span class="sep">·</span>
-        <span id="hud-alt">고도 1,159m</span>
+        <span id="hud-alt">고도 1,154m</span>
       </div>
     </div>
 
     <div class="time-group glass-panel" role="group" aria-label="시간대 선택">
+      <button type="button" class="seg-btn" data-time="night" title="야간 별밤 23:30 (N)">
+        <span>야간</span>
+        <small class="font-mono">23:30</small>
+      </button>
       <button type="button" class="seg-btn" data-time="dawn" title="여명 06:45">
         <span>여명</span>
         <small class="font-mono">06:45</small>
@@ -80,7 +84,7 @@
       <div class="compass-caret" aria-hidden="true"></div>
       <div id="compass-tape" class="compass-tape"></div>
     </div>
-    <div id="compass-readout" class="compass-readout font-mono">E 102° · 시선 -11°</div>
+    <div id="compass-readout" class="compass-readout font-mono">E 102° · 시선 -14°</div>
   </div>
 
   <!-- Top-Right: Camera Mode & Controls Help -->
@@ -94,13 +98,13 @@
 
     <section id="help-card" class="help-card glass-panel hidden" aria-label="조작 가이드">
       <div class="help-header">
-        <h2>카메라 조작 안내</h2>
+        <h2>카메라 · 산행 조작 안내</h2>
         <button type="button" id="help-close" class="help-close" aria-label="닫기">×</button>
       </div>
       <dl class="help-list">
         <div class="help-row">
           <dt>좌클릭 드래그</dt>
-          <dd>360° 시선 회전 / 드론 회전</dd>
+          <dd>360° 시선 회전 (자동 등반 중 자유 시선)</dd>
         </div>
         <div class="help-row">
           <dt>우클릭 드래그</dt>
@@ -108,7 +112,7 @@
         </div>
         <div class="help-row">
           <dt>마우스 휠 / 핀치</dt>
-          <dd>망원·광각 줌 / 드론 거리 조절</dd>
+          <dd>망원·광각 줌 / 드론 산맥 광역 줌</dd>
         </div>
         <div class="help-row">
           <dt>W A S D / 방향키</dt>
@@ -116,17 +120,54 @@
         </div>
         <div class="help-row">
           <dt>Q / E</dt>
-          <dd>드론 하강 · 상승 (계곡 아래로 비행)</dd>
+          <dd>드론 하강 · 상승 (계곡·고공 비행)</dd>
         </div>
         <div class="help-row">
-          <dt>숫자 1–5 · Tab</dt>
-          <dd>시점 이동 · 360°/드론 모드 전환</dd>
+          <dt>H · T · N · Tab</dt>
+          <dd>자동 등반 · 산맥 투어 · 야간 23:30 · 모드 전환</dd>
+        </div>
+        <div class="help-row">
+          <dt>숫자 1–5</dt>
+          <dd>전망대·계곡·산맥드론·숲길·야영지 이동</dd>
         </div>
       </dl>
     </section>
   </div>
 
-  <!-- Bottom-Center: Curated Viewpoints Dock -->
+  <!-- Contextual Auto-Hike Progress Bar -->
+  <div id="hike-bar" class="hike-bar glass-panel hidden" role="region" aria-label="자동 등반 진행 상태">
+    <div class="hike-top">
+      <span id="hike-stage" class="hike-stage">야영지 출발</span>
+      <span id="hike-pct" class="hike-pct font-mono">0%</span>
+    </div>
+    <div class="hike-track" aria-hidden="true">
+      <div id="hike-progress-fill" class="hike-fill"></div>
+    </div>
+    <div class="hike-actions">
+      <button type="button" id="hike-pause" class="hike-btn">일시정지</button>
+      <button type="button" id="hike-speed" class="hike-btn font-mono">1x</button>
+      <button type="button" id="hike-to-overlook" class="hike-btn hike-accent hidden">전망대로 계속</button>
+      <button type="button" id="hike-restart" class="hike-btn hidden">다시 걷기</button>
+      <button type="button" id="hike-close" class="hike-btn hike-close" aria-label="자동 등반 종료">×</button>
+    </div>
+  </div>
+
+  <!-- Bottom-Right: Contextual On-Screen Walk / Drone Controls -->
+  <div id="nav-pad" class="nav-pad glass-panel" aria-label="이동 보조 컨트롤">
+    <div id="walk-pad" class="pad-row">
+      <button type="button" class="nav-btn" data-vkey="forward" title="앞으로 걷기 (W)">▲ 걷기</button>
+      <button type="button" class="nav-btn" data-vkey="backward" title="뒤로 걷기 (S)">▼ 뒤로</button>
+      <button type="button" id="btn-camp-walk" class="nav-btn nav-highlight" title="야영지 등산로 입구에서 직접 걷기">야영지서 걷기</button>
+    </div>
+    <div id="drone-pad" class="pad-row hidden">
+      <button type="button" class="nav-btn" data-vkey="forward" title="드론 전진 (W)">▲ 전진</button>
+      <button type="button" class="nav-btn" data-vkey="up" title="고도 상승 (E)">상승</button>
+      <button type="button" class="nav-btn" data-vkey="down" title="고도 하강 (Q)">하강</button>
+      <button type="button" id="btn-drone-tour" class="nav-btn nav-highlight" title="백두대간·대관령 산맥 자동 선회 (T)">산맥 투어</button>
+    </div>
+  </div>
+
+  <!-- Bottom-Center: Curated Viewpoints Dock + Auto-Hike -->
   <nav id="view-dock" class="view-dock glass-panel" aria-label="주요 시점 프리셋">
     <button type="button" class="view-btn active" data-view="overlook">
       <span class="view-key font-mono">1</span>
@@ -138,7 +179,7 @@
     </button>
     <button type="button" class="view-btn" data-view="drone">
       <span class="view-key font-mono">3</span>
-      <span>능선 드론</span>
+      <span>산맥 드론</span>
     </button>
     <button type="button" class="view-btn" data-view="trail">
       <span class="view-key font-mono">4</span>
@@ -147,6 +188,11 @@
     <button type="button" class="view-btn" data-view="camp">
       <span class="view-key font-mono">5</span>
       <span>야영지</span>
+    </button>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <button type="button" id="btn-auto-hike" class="view-btn hike-trigger" title="야영지부터 정상석까지 자동 걷기 (H)">
+      <span class="view-key font-mono">H</span>
+      <span>자동 등반</span>
     </button>
   </nav>
 

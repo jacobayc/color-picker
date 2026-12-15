@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createRng, getHeight, getNormal, trailCenterX, noise2 } from './terrain.js';
+import { createRng, getHeight, getNormal, trailCenterX, noise2, HIKE_SUMMIT_WAYPOINTS } from './terrain.js';
 import {
   createHoarfrostCardTextures,
   createSummitStoneTexture,
   createSignpostTexture,
+  createTentGlowMap,
 } from './textures.js';
 
 export const OVERLOOK_DECK = {
@@ -470,6 +471,48 @@ export function buildMountainAssets(textures) {
     ropeSpanGeos.forEach((g) => g.dispose());
   }
 
+  // Hiking Trail Marker Posts + Alpine Orange Trail Ribbons (야영지 -> 정상석 길안내)
+  const hikeMarkerCurve = new THREE.CatmullRomCurve3(
+    HIKE_SUMMIT_WAYPOINTS.slice(0, 7).map(([wx, wz]) => new THREE.Vector3(wx, getHeight(wx, wz), wz))
+  );
+  const markerPostGeo = new THREE.CylinderGeometry(0.042, 0.052, 1.15, 6);
+  const ribbonMat = new THREE.MeshStandardMaterial({
+    color: 0xff5a1f,
+    emissive: new THREE.Color(0x3a1204),
+    roughness: 0.65,
+    side: THREE.DoubleSide,
+  });
+  const ribbonGeo = new THREE.PlaneGeometry(0.06, 0.34);
+  const markerPostGeos = [];
+  for (let i = 0; i < 10; i++) {
+    const t = i / 9;
+    const pt = hikeMarkerCurve.getPointAt(t);
+    const tang = hikeMarkerCurve.getTangentAt(t);
+    // Offset ~1.7m to the right edge of the hiking footpath
+    const rx = -tang.z;
+    const rz = tang.x;
+    const rLen = Math.hypot(rx, rz) || 1;
+    const mx = pt.x + (rx / rLen) * 1.72;
+    const mz = pt.z + (rz / rLen) * 1.72;
+    const my = getHeight(mx, mz);
+
+    const gPost = markerPostGeo.clone();
+    gPost.translate(mx, my + 0.45, mz);
+    markerPostGeos.push(gPost);
+
+    const ribbon = new THREE.Mesh(ribbonGeo, ribbonMat);
+    ribbon.position.set(mx + 0.05, my + 0.86, mz + 0.03);
+    ribbon.rotation.set(0.12, (i * 0.8) % Math.PI, -0.18);
+    group.add(ribbon);
+  }
+  markerPostGeo.dispose();
+  if (markerPostGeos.length) {
+    const markerPostsMesh = new THREE.Mesh(mergeGeometries(markerPostGeos), deckWoodMat);
+    markerPostsMesh.castShadow = true;
+    group.add(markerPostsMesh);
+    markerPostGeos.forEach((g) => g.dispose());
+  }
+
   // ---------------------------------------------------------------------------
   // 4. GNARLED HOARFROST OAKS (상고대 나무 숲) — Feathered Alpha-Cutout Cards!
   // ---------------------------------------------------------------------------
@@ -747,33 +790,34 @@ export function buildMountainAssets(textures) {
     // Hero campsite foreground cluster (around x = -5, z = 16 for close-up)
     { x: -5.2, z: 16.0, sc: 1.08, type: 'dome', glow: true },
     { x: -11.4, z: 18.6, sc: 1.02, type: 'tipi', glow: true },
-    { x: 1.8, z: 19.2, sc: 1.04, type: 'tunnel', glow: true },
+    { x: 4.0, z: 19.2, sc: 1.04, type: 'tunnel', glow: true },
     { x: -7.8, z: 24.4, sc: 1.02, type: 'dome', glow: true },
-    { x: -16.5, z: 22.8, sc: 0.96, type: 'dome', glow: false },
+    { x: -16.5, z: 22.8, sc: 0.96, type: 'dome', glow: true },
     { x: 7.8, z: 21.6, sc: 1.00, type: 'tipi', glow: true },
     { x: 12.6, z: 16.2, sc: 0.98, type: 'dome', glow: false },
     // Midground bowl
     { x: -12.0, z: 10.6, sc: 0.98, type: 'tunnel', glow: true },
-    { x: -5.6, z: 8.6, sc: 0.94, type: 'dome', glow: false },
+    { x: -5.6, z: 8.6, sc: 0.94, type: 'dome', glow: true },
     { x: -18.2, z: 8.2, sc: 0.92, type: 'tipi', glow: false },
     { x: 6.4, z: 11.4, sc: 1.00, type: 'dome', glow: true },
-    { x: 12.8, z: 8.4, sc: 0.95, type: 'tunnel', glow: false },
+    { x: 12.8, z: 8.4, sc: 0.95, type: 'tunnel', glow: true },
     { x: 17.6, z: 12.8, sc: 0.90, type: 'dome', glow: false },
     // Upper saddle toward summit
-    { x: -9.8, z: 1.8, sc: 0.92, type: 'dome', glow: false },
-    { x: -16.2, z: -1.4, sc: 0.88, type: 'tipi', glow: false },
+    { x: -9.8, z: 1.8, sc: 0.92, type: 'dome', glow: true },
+    { x: -16.2, z: -1.4, sc: 0.88, type: 'tipi', glow: true },
     { x: -4.4, z: -3.2, sc: 0.90, type: 'dome', glow: true },
-    { x: 6.4, z: 2.0, sc: 0.92, type: 'tunnel', glow: false },
+    { x: 6.4, z: 2.0, sc: 0.92, type: 'tunnel', glow: true },
     { x: 12.2, z: -1.2, sc: 0.90, type: 'dome', glow: false },
     // Southern approach tents
     { x: -9.2, z: 31.8, sc: 0.98, type: 'dome', glow: true },
-    { x: -2.4, z: 33.4, sc: 1.02, type: 'tipi', glow: false },
-    { x: 6.8, z: 31.0, sc: 0.96, type: 'dome', glow: false },
+    { x: -2.4, z: 33.4, sc: 1.02, type: 'tipi', glow: true },
+    { x: 6.8, z: 31.0, sc: 0.96, type: 'dome', glow: true },
     { x: 13.5, z: 28.4, sc: 0.94, type: 'tunnel', glow: false },
     { x: -15.4, z: 34.5, sc: 0.90, type: 'dome', glow: false },
     { x: 2.8, z: 40.5, sc: 0.95, type: 'dome', glow: true },
   ];
 
+  const tentGlowMap = createTentGlowMap();
   const snowBrickTransforms = [];
   const glowingTentMaterials = [];
   const campLanternLights = [];
@@ -792,22 +836,33 @@ export function buildMountainAssets(textures) {
     tentGroup.rotation.y = rotY;
     tentGroup.scale.setScalar(sc);
 
+    const glowSeed = rng() * 10.0;
+    const warmFabricEmissive = baseColor.clone().lerp(new THREE.Color(0xff9e3d), 0.58);
+
     const fabricMat = new THREE.MeshStandardMaterial({
       color: baseColor,
       roughness: 0.52,
       metalness: 0.04,
-      emissive: spot.glow ? baseColor.clone().multiplyScalar(0.55) : new THREE.Color(0x000000),
+      emissive: spot.glow ? warmFabricEmissive : new THREE.Color(0x000000),
+      emissiveMap: spot.glow ? tentGlowMap : null,
       emissiveIntensity: spot.glow ? 0.55 : 0.0,
     });
-    if (spot.glow) glowingTentMaterials.push(fabricMat);
+    if (spot.glow) {
+      fabricMat.userData = { glowType: 'fabric', glowSeed };
+      glowingTentMaterials.push(fabricMat);
+    }
 
     const doorMat = new THREE.MeshStandardMaterial({
       color: baseColor.clone().multiplyScalar(0.45),
       roughness: 0.65,
-      emissive: spot.glow ? new THREE.Color(0xff9a3c) : new THREE.Color(0x000000),
+      emissive: spot.glow ? new THREE.Color(0xffa43f) : new THREE.Color(0x000000),
+      emissiveMap: spot.glow ? tentGlowMap : null,
       emissiveIntensity: spot.glow ? 0.72 : 0.0,
     });
-    if (spot.glow) glowingTentMaterials.push(doorMat);
+    if (spot.glow) {
+      doorMat.userData = { glowType: 'door', glowSeed };
+      glowingTentMaterials.push(doorMat);
+    }
 
     if (spot.type === 'dome') {
       // Geodesic dome shell
@@ -1047,35 +1102,42 @@ export function buildMountainAssets(textures) {
   kettle.position.set(-0.18, 0.47, 0.95);
   propsGroup.add(stoveCan, kettle);
 
-  // Warm Camp Lantern on snow table
+  // Warm Camp Lantern on snow table (subtle camp accent so tent interiors dominate at night)
   const lanternBody = new THREE.Mesh(
     new THREE.CylinderGeometry(0.055, 0.06, 0.14, 10),
     new THREE.MeshStandardMaterial({
       color: 0xffedd5,
       emissive: new THREE.Color(0xff9d3b),
-      emissiveIntensity: 2.2,
+      emissiveIntensity: 1.4,
       roughness: 0.2,
     })
   );
   lanternBody.position.set(0.14, 0.37, 0.92);
+  lanternBody.material.userData = { glowType: 'lantern', glowSeed: 0 };
   glowingTentMaterials.push(lanternBody.material);
   propsGroup.add(lanternBody);
 
-  // 2 Warm Camp PointLights (hero cluster + upper cluster)
-  const heroLight = new THREE.PointLight(0xff9c42, 4.5, 16, 1.6);
-  heroLight.position.set(-4.2, getHeight(-4.2, 16.5) + 1.1, 16.5);
-  group.add(heroLight);
-  campLanternLights.push(heroLight);
-
-  const midLight = new THREE.PointLight(0xff9c42, 3.6, 15, 1.6);
-  midLight.position.set(5.2, getHeight(5.2, 12.0) + 1.0, 12.0);
-  group.add(midLight);
-  campLanternLights.push(midLight);
+  // 6 Warm Tent-Interior PointLights casting golden pools across snow windbreaks & trail
+  const campLightCoords = [
+    { x: -5.2,  z: 16.0, base: 3.8 },
+    { x: -11.4, z: 18.6, base: 3.4 },
+    { x: 4.0,   z: 19.2, base: 3.5 },
+    { x: -7.8,  z: 24.4, base: 3.2 },
+    { x: 6.4,   z: 11.4, base: 3.0 },
+    { x: -4.4,  z: -3.2, base: 2.8 },
+  ];
+  campLightCoords.forEach((lc) => {
+    const ptLight = new THREE.PointLight(0xff9b40, lc.base, 15, 1.6);
+    ptLight.position.set(lc.x, getHeight(lc.x, lc.z) + 1.05, lc.z);
+    ptLight.userData = { baseIntensity: lc.base };
+    group.add(ptLight);
+    campLanternLights.push(ptLight);
+  });
 
   group.add(propsGroup);
 
   // ---------------------------------------------------------------------------
-  // 8. ARTICULATED WIND TURBINES (6 North Ridge + 3 Daegwallyeong Plateau)
+  // 8. ARTICULATED WIND TURBINES (9 North Baekdudaegan Ridge + 5 West Plateau)
   // ---------------------------------------------------------------------------
   const turbineSpecs = [
     // Hero Baekdudaegan north ridge line
@@ -1085,10 +1147,16 @@ export function buildMountainAssets(textures) {
     { x: 8.0,   z: -128.0, sc: 0.96, yaw: -0.30, speed: 0.49, phase: 0.9 },
     { x: -22.0, z: -164.0, sc: 0.94, yaw: -0.24, speed: 0.45, phase: 2.4 },
     { x: 4.0,   z: -206.0, sc: 0.92, yaw: -0.28, speed: 0.48, phase: 4.1 },
-    // Distant Daegwallyeong western plateau turbines
-    { x: -72.0, z: 96.0,   sc: 0.95, yaw: -0.22, speed: 0.40, phase: 1.2 },
+    // Extended north Baekdudaegan ridge turbines for wide mountain-range flight
+    { x: -12.0, z: -275.0, sc: 0.94, yaw: -0.26, speed: 0.42, phase: 1.4 },
+    { x: 18.0,  z: -355.0, sc: 0.92, yaw: -0.30, speed: 0.47, phase: 3.6 },
+    { x: -28.0, z: -445.0, sc: 0.90, yaw: -0.24, speed: 0.44, phase: 0.8 },
+    // Daegwallyeong western plateau turbines
+    { x: -72.0,  z: 96.0,  sc: 0.95, yaw: -0.22, speed: 0.40, phase: 1.2 },
     { x: -102.0, z: 142.0, sc: 0.90, yaw: -0.25, speed: 0.44, phase: 2.7 },
-    { x: -46.0, z: 168.0,  sc: 0.88, yaw: -0.20, speed: 0.47, phase: 0.6 },
+    { x: -46.0,  z: 168.0, sc: 0.88, yaw: -0.20, speed: 0.47, phase: 0.6 },
+    { x: -235.0, z: 62.0,  sc: 0.92, yaw: -0.24, speed: 0.41, phase: 2.1 },
+    { x: -320.0, z: -88.0, sc: 0.90, yaw: -0.27, speed: 0.45, phase: 3.9 },
   ];
 
   const turbineBodyMat = new THREE.MeshStandardMaterial({

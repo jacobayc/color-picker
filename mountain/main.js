@@ -22,6 +22,7 @@ import {
   createEastSea,
   createGangneungLights,
   createSnowAndSteamParticles,
+  createStarfield,
 } from './atmosphere.js';
 import { MountainCameraController } from './camera.js';
 
@@ -34,6 +35,22 @@ const compassReadout = document.getElementById('compass-readout');
 const helpBtn = document.getElementById('help-btn');
 const helpCard = document.getElementById('help-card');
 const helpClose = document.getElementById('help-close');
+
+const hikeBar = document.getElementById('hike-bar');
+const hikeStage = document.getElementById('hike-stage');
+const hikePct = document.getElementById('hike-pct');
+const hikeFill = document.getElementById('hike-progress-fill');
+const hikePauseBtn = document.getElementById('hike-pause');
+const hikeSpeedBtn = document.getElementById('hike-speed');
+const hikeToOverlookBtn = document.getElementById('hike-to-overlook');
+const hikeRestartBtn = document.getElementById('hike-restart');
+const hikeCloseBtn = document.getElementById('hike-close');
+
+const btnAutoHike = document.getElementById('btn-auto-hike');
+const btnCampWalk = document.getElementById('btn-camp-walk');
+const btnDroneTour = document.getElementById('btn-drone-tour');
+const walkPad = document.getElementById('walk-pad');
+const dronePad = document.getElementById('drone-pad');
 
 let renderer;
 try {
@@ -74,8 +91,8 @@ const scene = new THREE.Scene();
 const initialPreset = TIME_PRESETS.sunrise;
 scene.fog = new THREE.FogExp2(initialPreset.fogColor.clone(), initialPreset.fogDensity);
 
-// Camera
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.35, 5200);
+// Camera (far = 7000 for expanded 3.2km ranges + 4.4km sky/stars)
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.35, 7000);
 
 // Postprocessing pipeline
 const composer = new EffectComposer(renderer);
@@ -144,9 +161,12 @@ scene.add(innerTerrain, outerTerrain);
 const assets = buildMountainAssets(textures);
 scene.add(assets.group);
 
-// Atmosphere, Sky, Sea of Clouds, East Sea, Dawn City Lights & Particles
+// Atmosphere, Sky, Starfield, Sea of Clouds, East Sea, Dawn/Night City Lights & Particles
 const skyDome = createSkyDome(initialPreset);
 scene.add(skyDome.mesh);
+
+const starfield = createStarfield(textures.flake, initialPreset, dpr);
+scene.add(starfield.group);
 
 const envState = { pmremGenerator: null, currentRT: null };
 scene.environment = updateEnvironmentMap(renderer, skyDome, envState);
@@ -223,9 +243,40 @@ function syncModeButtons(mode) {
   modeButtons.forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.mode === mode);
   });
+  walkPad.classList.toggle('hidden', mode !== 'look360');
+  dronePad.classList.toggle('hidden', mode !== 'drone');
 }
 
-const camCtrl = new MountainCameraController(camera, canvas, syncModeButtons);
+function syncHikeBar(state) {
+  btnAutoHike.classList.toggle('active', state.active);
+  hikeBar.classList.toggle('hidden', !state.active);
+  if (!state.active) return;
+
+  viewButtons.forEach((b) => b.classList.remove('active'));
+  const pct = Math.round(state.progress * 100);
+  hikeStage.textContent = state.stageLabel;
+  hikePct.textContent = `${pct}%`;
+  hikeFill.style.width = `${pct}%`;
+
+  hikePauseBtn.textContent = state.paused ? '계속' : '일시정지';
+  hikePauseBtn.classList.toggle('hidden', state.arrived);
+  hikeSpeedBtn.textContent = `${state.speedMult}x`;
+  hikeSpeedBtn.classList.toggle('hidden', state.arrived);
+
+  hikeToOverlookBtn.classList.toggle('hidden', !(state.arrived && state.segment === 'summit'));
+  hikeRestartBtn.classList.toggle('hidden', !state.arrived);
+}
+
+function syncDroneTourButton(active) {
+  btnDroneTour.classList.toggle('active', active);
+  btnDroneTour.textContent = active ? '투어 중지' : '산맥 투어';
+}
+
+const camCtrl = new MountainCameraController(camera, canvas, {
+  onModeChange: syncModeButtons,
+  onHikeStateChange: syncHikeBar,
+  onDroneTourChange: syncDroneTourButton,
+});
 
 viewButtons.forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -241,8 +292,62 @@ modeButtons.forEach((btn) => {
   });
 });
 
+// Auto-Hike Controls
+btnAutoHike.addEventListener('click', () => {
+  if (camCtrl.autoHike.active) {
+    camCtrl.stopAutoHike();
+  } else {
+    camCtrl.startAutoHike('summit');
+  }
+});
+
+hikePauseBtn.addEventListener('click', () => camCtrl.toggleAutoHikePause());
+hikeSpeedBtn.addEventListener('click', () => {
+  camCtrl.setAutoHikeSpeed(camCtrl.autoHike.speedMult === 1 ? 2 : 1);
+});
+hikeToOverlookBtn.addEventListener('click', () => camCtrl.startAutoHike('overlook'));
+hikeRestartBtn.addEventListener('click', () => camCtrl.startAutoHike('summit'));
+hikeCloseBtn.addEventListener('click', () => camCtrl.stopAutoHike());
+
+// On-Screen Nav Pad (Manual Camp Walk, Hold Walk/Fly, Drone Tour)
+btnCampWalk.addEventListener('click', () => {
+  viewButtons.forEach((b) => b.classList.remove('active'));
+  camCtrl.goToView('campWalk');
+});
+
+btnDroneTour.addEventListener('click', () => {
+  viewButtons.forEach((b) => b.classList.remove('active'));
+  camCtrl.toggleDroneTour();
+});
+
+document.querySelectorAll('#nav-pad .nav-btn[data-vkey]').forEach((btn) => {
+  const action = btn.dataset.vkey;
+  const press = (e) => {
+    e.preventDefault();
+    btn.classList.add('pressed');
+    camCtrl.setVirtualInput(action, true);
+  };
+  const release = () => {
+    btn.classList.remove('pressed');
+    camCtrl.setVirtualInput(action, false);
+  };
+  btn.addEventListener('pointerdown', press);
+  btn.addEventListener('pointerup', release);
+  btn.addEventListener('pointerleave', release);
+  btn.addEventListener('pointercancel', release);
+});
+
 // Time-of-Day Interpolation
 let activeTimeKey = 'sunrise';
+const currentAtmo = {
+  az: initialPreset.az,
+  el: initialPreset.el,
+  campGlow: initialPreset.campGlow,
+  starOpacity: initialPreset.starOpacity,
+  sunDiscOpacity: initialPreset.sunDiscOpacity,
+  moonOpacity: initialPreset.moonOpacity,
+};
+
 const timeAnim = {
   active: false,
   elapsed: 0,
@@ -275,15 +380,12 @@ function snapshotAtmosphereState() {
     oceanDeepColor: eastSea.uniforms.uDeepColor.value.clone(),
     campGlow: currentAtmo.campGlow,
     cityLightsOpacity: gangneungLights.uniforms.uOpacity.value,
+    starOpacity: currentAtmo.starOpacity,
+    sunDiscOpacity: currentAtmo.sunDiscOpacity,
+    moonOpacity: currentAtmo.moonOpacity,
     exposure: renderer.toneMappingExposure,
   };
 }
-
-const currentAtmo = {
-  az: initialPreset.az,
-  el: initialPreset.el,
-  campGlow: initialPreset.campGlow,
-};
 
 function setTimePreset(key) {
   const next = TIME_PRESETS[key];
@@ -320,7 +422,7 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Keyboard Shortcuts (1-5 Viewpoints, Tab Mode Toggle, Esc Help)
+// Keyboard Shortcuts (1-5 Viewpoints, H Auto-Hike, T Drone Tour, N Night Toggle, Tab Mode, Esc Help)
 const VIEW_ORDER = ['overlook', 'valley', 'drone', 'trail', 'camp'];
 window.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -329,6 +431,14 @@ window.addEventListener('keydown', (e) => {
     const viewName = VIEW_ORDER[Number(e.key) - 1];
     viewButtons.forEach((b) => b.classList.toggle('active', b.dataset.view === viewName));
     camCtrl.goToView(viewName);
+  } else if (e.code === 'KeyH') {
+    if (camCtrl.autoHike.active) camCtrl.stopAutoHike();
+    else camCtrl.startAutoHike('summit');
+  } else if (e.code === 'KeyT') {
+    viewButtons.forEach((b) => b.classList.remove('active'));
+    camCtrl.toggleDroneTour();
+  } else if (e.code === 'KeyN') {
+    setTimePreset(activeTimeKey === 'night' ? 'sunrise' : 'night');
   } else if (e.code === 'Tab') {
     e.preventDefault();
     camCtrl.setMode(camCtrl.mode === 'look360' ? 'drone' : 'look360');
@@ -365,6 +475,9 @@ function updateTimeTransition(dt) {
   currentAtmo.az = THREE.MathUtils.lerp(a.az, b.az, t);
   currentAtmo.el = THREE.MathUtils.lerp(a.el, b.el, t);
   currentAtmo.campGlow = THREE.MathUtils.lerp(a.campGlow, b.campGlow, t);
+  currentAtmo.starOpacity = THREE.MathUtils.lerp(a.starOpacity, b.starOpacity, t);
+  currentAtmo.sunDiscOpacity = THREE.MathUtils.lerp(a.sunDiscOpacity, b.sunDiscOpacity, t);
+  currentAtmo.moonOpacity = THREE.MathUtils.lerp(a.moonOpacity, b.moonOpacity, t);
 
   const sunDir = sunDirectionFromAngles(currentAtmo.az, currentAtmo.el);
   sunLight.position.copy(sunTarget.position).addScaledVector(sunDir, 195);
@@ -389,6 +502,9 @@ function updateTimeTransition(dt) {
   skyDome.uniforms.uHorizonColor.value.lerpColors(a.horizonColor, b.horizonColor, t);
   skyDome.uniforms.uSunColor.value.lerpColors(a.sunColor, b.sunColor, t);
   skyDome.uniforms.uFogColor.value.copy(scene.fog.color);
+  skyDome.uniforms.uStarOpacity.value = currentAtmo.starOpacity;
+  skyDome.uniforms.uSunDiscOpacity.value = currentAtmo.sunDiscOpacity;
+  skyDome.uniforms.uMoonOpacity.value = currentAtmo.moonOpacity;
 
   cloudSea.uniforms.uSunDir.value.copy(sunDir);
   cloudSea.uniforms.uTopColor.value.lerpColors(a.cloudTopColor, b.cloudTopColor, t);
@@ -437,14 +553,22 @@ function updateHUD(elapsed) {
     altEl.textContent = altStr;
   }
 
-  // Subtle camp lantern warm flicker & Time-of-Day glow scaling
-  const flicker = 0.92 + 0.08 * Math.sin(elapsed * 7.3) * Math.cos(elapsed * 4.1);
-  const glowFactor = currentAtmo.campGlow * flicker;
-  assets.campLanternLights.forEach((light, idx) => {
-    light.intensity = (idx === 0 ? 4.5 : 3.6) * glowFactor;
+  // Tent interior glow & 6 campsite PointLights (night radiates golden warmth from within tents)
+  const globalFlicker = 0.94 + 0.06 * Math.sin(elapsed * 6.5) * Math.cos(elapsed * 3.7);
+  assets.campLanternLights.forEach((light) => {
+    const base = light.userData?.baseIntensity || 3.4;
+    light.intensity = base * currentAtmo.campGlow * globalFlicker;
   });
+
   assets.glowingTentMaterials.forEach((mat) => {
-    mat.emissiveIntensity = (mat.color.r > 0.9 ? 2.2 : 0.62) * glowFactor;
+    const meta = mat.userData || {};
+    if (meta.glowType === 'lantern') {
+      mat.emissiveIntensity = Math.min(1.6, 0.72 * currentAtmo.campGlow) * globalFlicker;
+    } else {
+      const tentFlicker = 0.90 + 0.10 * Math.sin(elapsed * 2.8 + (meta.glowSeed || 0));
+      const baseStrength = meta.glowType === 'door' ? 1.12 : 0.88;
+      mat.emissiveIntensity = baseStrength * currentAtmo.campGlow * tentFlicker;
+    }
   });
 }
 
@@ -458,8 +582,10 @@ function animate() {
   updateTimeTransition(dt);
   camCtrl.update(dt);
 
-  // Keep sky dome centered on camera
+  // Keep sky dome & starfield centered on camera
   skyDome.mesh.position.copy(camera.position);
+  starfield.group.position.copy(camera.position);
+  starfield.update(elapsed, currentAtmo.starOpacity);
 
   // Animate atmosphere shaders
   skyDome.uniforms.uTime.value = elapsed;

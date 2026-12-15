@@ -12,6 +12,35 @@ export function sunDirectionFromAngles(azDeg, elDeg) {
 }
 
 export const TIME_PRESETS = {
+  night: {
+    label: '야간',
+    clock: '23:30 PM',
+    az: 245,
+    el: 38.0,
+    zenithColor: new THREE.Color(0x01030b),
+    midColor: new THREE.Color(0x040a1d),
+    horizonColor: new THREE.Color(0x0b162f),
+    sunColor: new THREE.Color(0x9ec0ff),
+    sunLightColor: new THREE.Color(0x89aef0),
+    sunIntensity: 0.44,
+    hemiSky: new THREE.Color(0x24365e),
+    hemiGround: new THREE.Color(0x0f1728),
+    hemiIntensity: 0.46,
+    fillColor: new THREE.Color(0x1e3054),
+    fillIntensity: 0.24,
+    fogColor: new THREE.Color(0x070e1f),
+    fogDensity: 0.00024,
+    cloudTopColor: new THREE.Color(0x243354),
+    cloudShadowColor: new THREE.Color(0x0a1122),
+    cloudRimColor: new THREE.Color(0x3b5280),
+    oceanDeepColor: new THREE.Color(0x030917),
+    campGlow: 2.35,
+    cityLightsOpacity: 1.45,
+    starOpacity: 1.0,
+    sunDiscOpacity: 0.0,
+    moonOpacity: 1.0,
+    exposure: 1.08,
+  },
   dawn: {
     label: '여명',
     clock: '06:45 AM',
@@ -34,8 +63,11 @@ export const TIME_PRESETS = {
     cloudShadowColor: new THREE.Color(0x283254),
     cloudRimColor: new THREE.Color(0xff9452),
     oceanDeepColor: new THREE.Color(0x081529),
-    campGlow: 1.35,
+    campGlow: 1.15,
     cityLightsOpacity: 1.0,
+    starOpacity: 0.35,
+    sunDiscOpacity: 0.85,
+    moonOpacity: 0.0,
     exposure: 1.02,
   },
   sunrise: {
@@ -60,8 +92,11 @@ export const TIME_PRESETS = {
     cloudShadowColor: new THREE.Color(0x4a597f),
     cloudRimColor: new THREE.Color(0xffbe6a),
     oceanDeepColor: new THREE.Color(0x0e2340),
-    campGlow: 0.75,
+    campGlow: 0.55,
     cityLightsOpacity: 0.48,
+    starOpacity: 0.0,
+    sunDiscOpacity: 1.0,
+    moonOpacity: 0.0,
     exposure: 1.04,
   },
   noon: {
@@ -88,6 +123,9 @@ export const TIME_PRESETS = {
     oceanDeepColor: new THREE.Color(0x143e6b),
     campGlow: 0.0,
     cityLightsOpacity: 0.0,
+    starOpacity: 0.0,
+    sunDiscOpacity: 1.0,
+    moonOpacity: 0.0,
     exposure: 0.98,
   },
 };
@@ -141,6 +179,9 @@ export function createSkyDome(initialPreset) {
     uHorizonColor: { value: initialPreset.horizonColor.clone() },
     uSunColor: { value: initialPreset.sunColor.clone() },
     uFogColor: { value: initialPreset.fogColor.clone() },
+    uStarOpacity: { value: initialPreset.starOpacity },
+    uSunDiscOpacity: { value: initialPreset.sunDiscOpacity },
+    uMoonOpacity: { value: initialPreset.moonOpacity },
     uTime: { value: 0 },
   };
 
@@ -162,6 +203,9 @@ export function createSkyDome(initialPreset) {
     uniform vec3 uHorizonColor;
     uniform vec3 uSunColor;
     uniform vec3 uFogColor;
+    uniform float uStarOpacity;
+    uniform float uSunDiscOpacity;
+    uniform float uMoonOpacity;
     uniform float uTime;
 
     ${GLSL_NOISE}
@@ -176,16 +220,35 @@ export function createSkyDome(initialPreset) {
 
       float sunDot = max(dot(rd, normalize(uSunDir)), 0.0);
 
-      // Mie forward scatter & golden solar corona
-      sky += uSunColor * pow(sunDot, 4.5) * 0.65;
-      sky += uSunColor * pow(sunDot, 26.0) * 1.15;
+      // Mie forward scatter & golden solar corona (day/sunrise/dawn)
+      if (uSunDiscOpacity > 0.005) {
+        sky += uSunColor * pow(sunDot, 4.5) * 0.65 * uSunDiscOpacity;
+        sky += uSunColor * pow(sunDot, 26.0) * 1.15 * uSunDiscOpacity;
+        float sunDisc = smoothstep(0.9985, 0.99945, sunDot);
+        sky = mix(sky, uSunColor * 4.2 + vec3(1.4), sunDisc * uSunDiscOpacity);
+      }
 
-      // HDR Sun Disc (> 2.5 triggers crisp natural bloom halo)
-      float sunDisc = smoothstep(0.9985, 0.99945, sunDot);
-      sky = mix(sky, uSunColor * 4.2 + vec3(1.4), sunDisc);
+      // Cool silver-blue winter moon disc & subtle lunar halo (night)
+      if (uMoonOpacity > 0.005) {
+        sky += vec3(0.45, 0.62, 0.95) * pow(sunDot, 16.0) * 0.22 * uMoonOpacity;
+        float moonDisc = smoothstep(0.9988, 0.99945, sunDot);
+        sky = mix(sky, vec3(1.55, 1.72, 2.05), moonDisc * uMoonOpacity);
+      }
 
-      // High-altitude windswept winter cirrus & stratocumulus
-      if (rd.y > 0.012) {
+      // Delicate winter Milky Way galactic band (은하수) across upper night sky
+      if (uStarOpacity > 0.005 && rd.y > 0.01) {
+        vec3 galNormal = normalize(vec3(0.55, 0.42, -0.72));
+        float planeDist = abs(dot(rd, galNormal));
+        float band = exp(-planeDist * planeDist * 26.0) * smoothstep(0.01, 0.26, rd.y);
+        vec2 gUv = vec2(rd.x * 2.4 + rd.z * 1.9, rd.y * 3.1 - rd.x * 1.4);
+        float dustRift = fbm4(gUv * 2.2);
+        float coreGlow = smoothstep(0.28, 0.85, dustRift) * band;
+        sky += vec3(0.14, 0.20, 0.36) * coreGlow * uStarOpacity * 1.25;
+      }
+
+      // High-altitude windswept winter cirrus & stratocumulus (attenuated at night for clear stars)
+      float cloudVis = 1.0 - uStarOpacity * 0.72;
+      if (rd.y > 0.012 && cloudVis > 0.05) {
         vec2 uv = rd.xz / (rd.y + 0.17);
         float c1 = fbm4(uv * vec2(0.55, 1.65) + vec2(uTime * 0.004, 0.0));
         float c2 = fbm3(uv * vec2(1.30, 2.90) - vec2(uTime * 0.003, 1.7));
@@ -193,9 +256,9 @@ export function createSkyDome(initialPreset) {
         density *= smoothstep(0.012, 0.14, rd.y) * (1.0 - smoothstep(0.42, 0.85, rd.y));
 
         vec3 cloudShadow = uMidColor * 0.72;
-        vec3 cloudLit = mix(uHorizonColor * 1.15, uSunColor * 1.65, pow(sunDot, 1.8));
+        vec3 cloudLit = mix(uHorizonColor * 1.15, uSunColor * 1.55, pow(sunDot, 1.8));
         float litFactor = clamp(0.22 + pow(sunDot, 1.4) * 0.92 + (1.0 - c2) * 0.22, 0.0, 1.0);
-        sky = mix(sky, mix(cloudShadow, cloudLit, litFactor), density * 0.74);
+        sky = mix(sky, mix(cloudShadow, cloudLit, litFactor), density * 0.74 * cloudVis);
       }
 
       // Seamless horizon haze matching scene exponential fog
@@ -206,7 +269,7 @@ export function createSkyDome(initialPreset) {
     }
   `;
 
-  const skyGeo = new THREE.SphereGeometry(3200, 40, 24);
+  const skyGeo = new THREE.SphereGeometry(4400, 40, 24);
   const skyMat = new THREE.ShaderMaterial({
     uniforms,
     vertexShader,
@@ -298,9 +361,9 @@ export function createSeaOfClouds(initialPreset) {
       float alpha = smoothstep(0.32, 0.72, billow);
       alpha *= smoothstep(0.0, 0.55, vClearance);
 
-      // Fade gracefully near extreme 2.5km perimeter
+      // Fade gracefully near extreme 3.4km perimeter
       float dist = length(vWorldPos - cameraPosition);
-      float edgeFade = 1.0 - smoothstep(1450.0, 2550.0, dist);
+      float edgeFade = 1.0 - smoothstep(1800.0, 3400.0, dist);
       alpha *= edgeFade * 0.88;
       if (alpha < 0.01) discard;
 
@@ -328,13 +391,13 @@ export function createSeaOfClouds(initialPreset) {
   ];
 
   layers.forEach((layer, idx) => {
-    const width = 2300;
-    const depth = 2700;
+    const width = 3000;
+    const depth = 3600;
     const segs = 64;
     const geo = new THREE.PlaneGeometry(width, depth, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
-    const centerX = 1160;
+    const centerX = 1450;
     const pos = geo.attributes.position;
     const clearance = new Float32Array(pos.count);
 
@@ -438,7 +501,7 @@ export function createEastSea(initialPreset) {
     }
   `;
 
-  const geo = new THREE.PlaneGeometry(2700, 5200, 1, 1);
+  const geo = new THREE.PlaneGeometry(3800, 6600, 1, 1);
   geo.rotateX(-Math.PI / 2);
   const mat = new THREE.ShaderMaterial({
     uniforms,
@@ -449,7 +512,7 @@ export function createEastSea(initialPreset) {
 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = 'east-sea';
-  mesh.position.set(1920, SEA_LEVEL, 0);
+  mesh.position.set(2450, SEA_LEVEL, 0);
   return { mesh, uniforms };
 }
 
@@ -677,3 +740,239 @@ export function createSnowAndSteamParticles(flakeTex, stoveOrigin, initialPreset
     steamUniforms,
   };
 }
+
+/**
+ * 4,500-star twinkling alpine winter sky + Milky Way dense band + 3 periodic shooting stars.
+ */
+export function createStarfield(flakeTex, initialPreset, pixelRatio = 1) {
+  const rng = createRng(20261215);
+  const group = new THREE.Group();
+  group.name = 'night-starfield';
+
+  const totalStars = 4500;
+  const generalCount = 2700;
+  const radius = 3900;
+
+  const positions = new Float32Array(totalStars * 3);
+  const colors = new Float32Array(totalStars * 3);
+  const sizes = new Float32Array(totalStars);
+  const phases = new Float32Array(totalStars);
+  const speeds = new Float32Array(totalStars);
+
+  // Orthonormal basis for tilted Winter Milky Way plane (matches SkyDome galNormal)
+  const galNormal = new THREE.Vector3(0.55, 0.42, -0.72).normalize();
+  const galU = new THREE.Vector3(1, 0, 0).cross(galNormal).normalize();
+  const galV = new THREE.Vector3().crossVectors(galNormal, galU).normalize();
+
+  const dir = new THREE.Vector3();
+  const spectralPalette = [
+    new THREE.Color(0xb9d5ff), // O/B blue-white
+    new THREE.Color(0xdbeafe), // A cool white
+    new THREE.Color(0xffffff), // F crisp white
+    new THREE.Color(0xffe4b5), // G/K warm gold
+    new THREE.Color(0xffcfa0), // M pale amber
+  ];
+
+  for (let i = 0; i < totalStars; i++) {
+    if (i < generalCount) {
+      // Full upper-hemisphere distribution down slightly past horizon (-0.04)
+      const u = rng();
+      const y = -0.04 + u * 1.04;
+      const theta = rng() * Math.PI * 2;
+      const rHoriz = Math.sqrt(Math.max(0, 1 - y * y));
+      dir.set(Math.cos(theta) * rHoriz, y, Math.sin(theta) * rHoriz);
+    } else {
+      // Dense Milky Way star river along tilted galactic plane
+      const lon = rng() * Math.PI * 2;
+      // Gaussian-like spread around galactic equator
+      const spread = (rng() + rng() + rng() - 1.5) * 0.19;
+      dir
+        .copy(galU)
+        .multiplyScalar(Math.cos(lon))
+        .addScaledVector(galV, Math.sin(lon))
+        .addScaledVector(galNormal, spread)
+        .normalize();
+      if (dir.y < -0.05) dir.y = Math.abs(dir.y);
+    }
+
+    positions[i * 3]     = dir.x * radius;
+    positions[i * 3 + 1] = dir.y * radius;
+    positions[i * 3 + 2] = dir.z * radius;
+
+    const sp = spectralPalette[Math.floor(rng() * spectralPalette.length)];
+    // Power-law brightness so a handful of magnitude-1 stars gleam brightly
+    const mag = Math.pow(rng(), 4.2);
+    const hdrGain = 0.72 + mag * 1.55;
+    colors[i * 3]     = sp.r * hdrGain;
+    colors[i * 3 + 1] = sp.g * hdrGain;
+    colors[i * 3 + 2] = sp.b * hdrGain;
+
+    const baseSize = i < generalCount ? 2.1 + mag * 7.4 : 1.7 + mag * 4.8;
+    sizes[i] = baseSize * Math.min(pixelRatio, 1.8);
+    phases[i] = rng() * Math.PI * 2;
+    speeds[i] = 1.4 + rng() * 3.8;
+  }
+
+  const starGeo = new THREE.BufferGeometry();
+  starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  starGeo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+  starGeo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  starGeo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+  starGeo.setAttribute('aSpeed', new THREE.BufferAttribute(speeds, 1));
+
+  const uniforms = {
+    uTime: { value: 0 },
+    uOpacity: { value: initialPreset.starOpacity },
+    uSprite: { value: flakeTex },
+  };
+
+  const starMat = new THREE.ShaderMaterial({
+    uniforms,
+    vertexShader: `
+      attribute vec3 aColor;
+      attribute float aSize;
+      attribute float aPhase;
+      attribute float aSpeed;
+      uniform float uTime;
+      uniform float uOpacity;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        vColor = aColor;
+        float tw = 0.68 + 0.32 * sin(uTime * aSpeed + aPhase);
+        vTwinkle = tw * smoothstep(-160.0, 420.0, position.y);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = uOpacity > 0.005 ? aSize : 0.0;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      uniform sampler2D uSprite;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      void main() {
+        if (uOpacity < 0.005) discard;
+        float a = texture2D(uSprite, gl_PointCoord).a * vTwinkle * uOpacity;
+        if (a < 0.015) discard;
+        gl_FragColor = vec4(vColor * a, 1.0);
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    fog: false,
+  });
+
+  const starPoints = new THREE.Points(starGeo, starMat);
+  starPoints.frustumCulled = false;
+  starPoints.renderOrder = 1;
+  group.add(starPoints);
+
+  // 3 Periodic Shooting Stars (유성)
+  const meteors = [];
+  const meteorGeo = new THREE.PlaneGeometry(210, 7);
+  for (let m = 0; m < 3; m++) {
+    const mUniforms = { uAlpha: { value: 0 } };
+    const mMat = new THREE.ShaderMaterial({
+      uniforms: mUniforms,
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uAlpha;
+        varying vec2 vUv;
+        void main() {
+          if (uAlpha < 0.01) discard;
+          // Bright head at x=1, long fading tail toward x=0
+          float tail = pow(clamp(vUv.x, 0.0, 1.0), 3.2);
+          float core = exp(-pow((vUv.y - 0.5) * 4.5, 2.0));
+          float a = tail * core * uAlpha;
+          vec3 col = mix(vec3(0.6, 0.8, 1.0), vec3(1.8, 1.9, 2.2), tail);
+          gl_FragColor = vec4(col * a, 1.0);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      fog: false,
+    });
+    const mesh = new THREE.Mesh(meteorGeo, mMat);
+    mesh.visible = false;
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    meteors.push({
+      mesh,
+      uniforms: mUniforms,
+      active: false,
+      startTime: 2.0 + m * 4.2,
+      duration: 0.85,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+    });
+  }
+
+  function spawnMeteor(meteor, now) {
+    const az = rng() * Math.PI * 2;
+    const el = 0.28 + rng() * 0.65;
+    const r = 3400;
+    const p0 = new THREE.Vector3(
+      Math.cos(el) * Math.sin(az) * r,
+      Math.sin(el) * r,
+      -Math.cos(el) * Math.cos(az) * r
+    );
+    // Tangent travel diagonally downward across the sky
+    const tang = new THREE.Vector3(-Math.cos(az), -0.45 - rng() * 0.35, -Math.sin(az)).normalize();
+    const p1 = p0.clone().addScaledVector(tang, 680 + rng() * 260);
+    meteor.startPos.copy(p0);
+    meteor.endPos.copy(p1);
+    meteor.startTime = now;
+    meteor.duration = 0.78 + rng() * 0.28;
+    meteor.active = true;
+    meteor.mesh.visible = true;
+  }
+
+  function update(elapsed, starOpacity) {
+    uniforms.uTime.value = elapsed;
+    uniforms.uOpacity.value = starOpacity;
+    starPoints.visible = starOpacity > 0.005;
+
+    for (let i = 0; i < meteors.length; i++) {
+      const m = meteors[i];
+      if (starOpacity < 0.45) {
+        m.active = false;
+        m.mesh.visible = false;
+        continue;
+      }
+      if (!m.active) {
+        if (elapsed >= m.startTime) {
+          spawnMeteor(m, elapsed);
+        }
+        continue;
+      }
+      const prog = (elapsed - m.startTime) / m.duration;
+      if (prog >= 1) {
+        m.active = false;
+        m.mesh.visible = false;
+        m.startTime = elapsed + 3.8 + rng() * 5.2;
+        continue;
+      }
+      m.mesh.position.lerpVectors(m.startPos, m.endPos, prog);
+      // Orient streak plane along velocity direction while facing origin
+      const travel = new THREE.Vector3().subVectors(m.endPos, m.startPos).normalize();
+      const toCenter = m.mesh.position.clone().negate().normalize();
+      const side = new THREE.Vector3().crossVectors(travel, toCenter).normalize();
+      const normal = new THREE.Vector3().crossVectors(side, travel).normalize();
+      const rotM = new THREE.Matrix4().makeBasis(travel, side, normal);
+      m.mesh.quaternion.setFromRotationMatrix(rotM);
+      m.uniforms.uAlpha.value = Math.sin(prog * Math.PI) * starOpacity * 1.3;
+    }
+  }
+
+  return { group, uniforms, update };
+}
+

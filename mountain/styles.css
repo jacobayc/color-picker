@@ -1,11 +1,11 @@
 :root {
-  --glass-bg: rgba(11, 18, 30, 0.52);
-  --glass-bg-hover: rgba(18, 28, 45, 0.68);
+  --glass-bg: rgba(11, 18, 30, 0.54);
+  --glass-bg-hover: rgba(18, 28, 45, 0.72);
   --glass-border: rgba(255, 255, 255, 0.14);
   --glass-shadow: 0 12px 32px rgba(4, 9, 20, 0.36);
   --text-primary: #f8fafc;
-  --text-secondary: rgba(226, 232, 240, 0.78);
-  --text-muted: rgba(148, 163, 184, 0.76);
+  --text-secondary: rgba(226, 232, 240, 0.8);
+  --text-muted: rgba(148, 163, 184, 0.78);
   --accent: #f59e0b;
   --accent-bright: #fbbf24;
   --accent-ink: #0f172a;
@@ -214,12 +214,12 @@ body {
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
-  padding: 5px 11px;
+  padding: 5px 10px;
   border-radius: 999px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   white-space: nowrap;
   transition: background-color 0.18s ease, color 0.18s ease;
 }
@@ -251,7 +251,7 @@ body {
   left: 50%;
   transform: translateX(-50%);
   z-index: 18;
-  width: min(370px, calc(100vw - 32px));
+  width: min(350px, calc(100vw - 32px));
   padding: 6px 12px 7px;
   border-radius: 14px;
   pointer-events: none;
@@ -371,7 +371,7 @@ body {
   position: absolute;
   top: 44px;
   right: 0;
-  width: 300px;
+  width: 325px;
   padding: 14px 16px;
   border-radius: 16px;
   z-index: 30;
@@ -433,6 +433,151 @@ body {
   text-align: right;
 }
 
+/* Contextual Auto-Hike Progress Bar */
+.hike-bar {
+  position: fixed;
+  bottom: 70px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 21;
+  width: min(390px, calc(100vw - 24px));
+  padding: 9px 12px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.hike-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hike-stage {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hike-pct {
+  font-size: 11px;
+  color: var(--accent-bright);
+  font-weight: 600;
+}
+
+.hike-track {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.hike-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  transition: width 0.12s linear;
+}
+
+.hike-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hike-btn {
+  appearance: none;
+  border: 0;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.hike-btn:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.hike-btn.hike-accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.hike-btn.hike-close {
+  margin-left: auto;
+  padding: 4px 9px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+/* Bottom-Right On-Screen Nav Pad */
+.nav-pad {
+  position: fixed;
+  right: 16px;
+  bottom: 18px;
+  z-index: 20;
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.pad-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.nav-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: rgba(248, 250, 252, 0.88);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.nav-btn:active,
+.nav-btn.pressed {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.nav-btn.nav-highlight {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+}
+
+.nav-btn.nav-highlight:hover {
+  background: rgba(245, 158, 11, 0.3);
+}
+
+.nav-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
 /* Bottom Viewpoints Dock */
 .view-dock {
   position: fixed;
@@ -454,6 +599,14 @@ body {
   display: none;
 }
 
+.dock-divider {
+  width: 1px;
+  height: 18px;
+  background: rgba(255, 255, 255, 0.18);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
 .view-btn {
   appearance: none;
   border: 0;
@@ -462,7 +615,7 @@ body {
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 500;
-  padding: 7px 13px;
+  padding: 7px 12px;
   border-radius: 999px;
   cursor: pointer;
   display: inline-flex;
@@ -483,6 +636,10 @@ body {
   font-weight: 600;
 }
 
+.view-btn.hike-trigger:not(.active) {
+  color: #fde68a;
+}
+
 .view-key {
   font-size: 10px;
   opacity: 0.65;
@@ -493,16 +650,23 @@ body {
 }
 
 /* Responsive Adjustments */
-@media (max-width: 1020px) {
+@media (max-width: 1180px) {
   .compass-bar {
     top: auto;
     bottom: 68px;
     width: min(320px, calc(100vw - 32px));
     padding: 5px 10px;
   }
+  .nav-pad {
+    bottom: 68px;
+    right: 12px;
+  }
+  .hike-bar {
+    bottom: 132px;
+  }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 720px) {
   .hud-brand {
     top: 12px;
     left: 12px;
@@ -542,6 +706,17 @@ body {
     display: none;
   }
   .compass-bar {
+    display: none;
+  }
+  .nav-pad {
     bottom: 58px;
+    right: 12px;
+  }
+  .nav-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+  .hike-bar {
+    bottom: 104px;
   }
 }

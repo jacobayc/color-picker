@@ -561,3 +561,52 @@ export function createSnowFlakeTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+
+/**
+ * Generates an interior lantern glow emissive map for backpacking tents.
+ * Top rainfly cap and bottom snow skirt stay darker while lower-mid ripstop
+ * panels glow warmly from an internal lantern, accented by subtle pole seams.
+ */
+export function createTentGlowMap() {
+  const w = 256;
+  const h = 256;
+  const canvas = makeCanvas(w, h);
+  const ctx = canvas.getContext('2d');
+
+  // Vertical interior glow distribution (y=0 top cap -> y=256 ground skirt)
+  const vGrad = ctx.createLinearGradient(0, 0, 0, h);
+  vGrad.addColorStop(0.00, '#140903');
+  vGrad.addColorStop(0.22, '#421e0a');
+  vGrad.addColorStop(0.42, '#ffb65c');
+  vGrad.addColorStop(0.66, '#ffdf9a');
+  vGrad.addColorStop(0.84, '#ff9c3d');
+  vGrad.addColorStop(0.94, '#59280d');
+  vGrad.addColorStop(1.00, '#1c0d04');
+  ctx.fillStyle = vGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle horizontal ripstop stitch bands
+  ctx.fillStyle = 'rgba(20, 8, 2, 0.22)';
+  for (let i = 1; i <= 5; i++) {
+    ctx.fillRect(0, (i / 6) * h, w, 2);
+  }
+
+  // 8 subtle vertical pole-sleeve / seam shadows
+  for (let s = 0; s < 8; s++) {
+    const sx = (s / 8) * w;
+    const seamGrad = ctx.createLinearGradient(sx - 5, 0, sx + 5, 0);
+    seamGrad.addColorStop(0.0, 'rgba(20, 8, 2, 0.0)');
+    seamGrad.addColorStop(0.5, 'rgba(20, 8, 2, 0.42)');
+    seamGrad.addColorStop(1.0, 'rgba(20, 8, 2, 0.0)');
+    ctx.fillStyle = seamGrad;
+    ctx.fillRect(sx - 5, 0, 10, h);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+

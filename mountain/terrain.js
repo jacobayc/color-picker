@@ -90,6 +90,25 @@ export function trailCenterX(z) {
   return Math.sin(z * 0.044) * 3.4 + Math.cos(z * 0.021) * 1.6 - 1.2;
 }
 
+export const HIKE_SUMMIT_WAYPOINTS = [
+  [-1.6, 28.0],
+  [-1.3, 21.0],
+  [-0.5, 13.0],
+  [0.2, 4.5],
+  [0.7, -3.5],
+  [1.4, -9.2],
+  [5.4, -10.5],
+  [9.8, -11.6],
+];
+
+export const HIKE_OVERLOOK_WAYPOINTS = [
+  [9.8, -11.6],
+  [13.8, -9.8],
+  [17.8, -7.2],
+  [20.6, -6.0],
+  [24.8, -5.8],
+];
+
 /**
  * Distance from point (x, z) to a finite 2D line segment (ax, az) -> (bx, bz).
  */
@@ -104,7 +123,7 @@ function distToSegment(x, z, ax, az, bx, bz) {
 }
 
 /**
- * Continuous 4.8km x 4.8km Seonjaryeong & surrounding Taebaek heightfield.
+ * Continuous 6.4km x 6.4km Seonjaryeong & surrounding Taebaek heightfield.
  * Summit knoll sits at ~92m (1,157m ASL). East (+X) plunges steeply toward
  * valleys, Sea of Clouds, and East Sea (-102m).
  */
@@ -182,11 +201,12 @@ export function getHeight(x, z) {
     const dCamp = Math.hypot((x + 4.0) / 21.0, (z - 25.0) / 22.0);
     const campFlatten = Math.exp(-(dCamp * dCamp) * 1.4);
 
-    // Compacted snow trail along trailCenterX(z) and side spur to eastern overlook deck
+    // Compacted snow trail along trailCenterX(z), summit stone spur, and overlook deck spur
     const trailMask = smoothstep(-85, -70, z) * (1.0 - smoothstep(55, 72, z));
     const dMainTrail = Math.abs(x - trailCenterX(z));
-    const dDeckSpur = distToSegment(x, z, -0.4, -14.0, 20.5, -6.0);
-    const dTrail = Math.min(dMainTrail, dDeckSpur);
+    const dSummitSpur = distToSegment(x, z, 0.8, -8.5, 9.8, -11.6);
+    const dDeckSpur = distToSegment(x, z, 9.8, -11.6, 20.6, -6.0);
+    const dTrail = Math.min(dMainTrail, dSummitSpur, dDeckSpur);
     const trailDip = Math.exp(-(dTrail * dTrail) / 3.4) * 0.34 * trailMask;
     const trailBerm = Math.exp(-Math.pow((dTrail - 2.3) / 1.05, 2)) * 0.13 * trailMask;
 
@@ -232,8 +252,9 @@ function computeTerrainVertexColor(x, y, z, ny, targetColor) {
   // Compacted snow trail footprint tint
   if (Math.hypot(x, z) < 120) {
     const dMainTrail = Math.abs(x - trailCenterX(z));
-    const dDeckSpur = distToSegment(x, z, -0.4, -14.0, 20.5, -6.0);
-    const dTrail = Math.min(dMainTrail, dDeckSpur);
+    const dSummitSpur = distToSegment(x, z, 0.8, -8.5, 9.8, -11.6);
+    const dDeckSpur = distToSegment(x, z, 9.8, -11.6, 20.6, -6.0);
+    const dTrail = Math.min(dMainTrail, dSummitSpur, dDeckSpur);
     const tr = Math.exp(-(dTrail * dTrail) / 3.2) * (1.0 - smoothstep(65, 85, Math.abs(z)));
     r = mix(r, 0.77 - fineVar * 0.04, tr);
     g = mix(g, 0.84 - fineVar * 0.03, tr);
@@ -339,11 +360,11 @@ export function buildInnerTerrain(snowTextures) {
  * Inner ring tucks seamlessly beneath the inner mesh edge for zero seams.
  */
 export function buildOuterTerrain(snowTextures) {
-  const numRings = 72;
+  const numRings = 78;
   const segsPerSide = 56;
   const ringVerts = segsPerSide * 4;
   const minR = 152.0;
-  const maxR = 2400.0;
+  const maxR = 3200.0;
 
   const positions = [];
   const uvs = [];
