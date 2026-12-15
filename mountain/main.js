@@ -1,0 +1,502 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+import {
+  createSnowTextures,
+  createRockTextures,
+  createBarkTextures,
+  createWoodDeckTextures,
+  createSnowFlakeTexture,
+} from './textures.js';
+import { buildInnerTerrain, buildOuterTerrain } from './terrain.js';
+import { buildMountainAssets } from './assets.js';
+import {
+  TIME_PRESETS,
+  sunDirectionFromAngles,
+  createSkyDome,
+  updateEnvironmentMap,
+  createSeaOfClouds,
+  createEastSea,
+  createGangneungLights,
+  createSnowAndSteamParticles,
+} from './atmosphere.js';
+import { MountainCameraController } from './camera.js';
+
+const canvas = document.getElementById('mountain-canvas');
+const loadingVeil = document.getElementById('loading-veil');
+const webglFallback = document.getElementById('webgl-fallback');
+const altEl = document.getElementById('hud-alt');
+const compassTape = document.getElementById('compass-tape');
+const compassReadout = document.getElementById('compass-readout');
+const helpBtn = document.getElementById('help-btn');
+const helpCard = document.getElementById('help-card');
+const helpClose = document.getElementById('help-close');
+
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    canvas,
+    antialias: true,
+    powerPreference: 'high-performance',
+  });
+} catch (err) {
+  loadingVeil.classList.add('fade-out');
+  webglFallback.classList.remove('hidden');
+  throw err;
+}
+
+if (!renderer.getContext()) {
+  loadingVeil.classList.add('fade-out');
+  webglFallback.classList.remove('hidden');
+  throw new Error('WebGL context unavailable');
+}
+
+const glCtx = renderer.getContext();
+const dbgInfo = glCtx.getExtension('WEBGL_DEBUG_RENDERER_INFO');
+const rendererStr = dbgInfo ? String(glCtx.getParameter(dbgInfo.UNMASKED_RENDERER_WEBGL) || '') : '';
+const isSoftwareGL = /swiftshader|llvmpipe|softpipe|software/i.test(rendererStr);
+
+const dpr = isSoftwareGL ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(dpr);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = TIME_PRESETS.sunrise.exposure;
+
+// Scene & Fog
+const scene = new THREE.Scene();
+const initialPreset = TIME_PRESETS.sunrise;
+scene.fog = new THREE.FogExp2(initialPreset.fogColor.clone(), initialPreset.fogDensity);
+
+// Camera
+const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.35, 5200);
+
+// Postprocessing pipeline
+const composer = new EffectComposer(renderer);
+const renderPass = new RenderPass(scene, camera);
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.34,
+  0.65,
+  0.88
+);
+const outputPass = new OutputPass();
+composer.addPass(renderPass);
+if (!isSoftwareGL) {
+  composer.addPass(bloomPass);
+}
+composer.addPass(outputPass);
+
+// Lighting Rig
+const sunTarget = new THREE.Object3D();
+sunTarget.position.set(4, 80, 0);
+scene.add(sunTarget);
+
+const initialSunDir = sunDirectionFromAngles(initialPreset.az, initialPreset.el);
+const sunLight = new THREE.DirectionalLight(initialPreset.sunLightColor.clone(), initialPreset.sunIntensity);
+sunLight.position.copy(sunTarget.position).addScaledVector(initialSunDir, 195);
+sunLight.target = sunTarget;
+sunLight.castShadow = true;
+const shadowRes = isSoftwareGL ? 1024 : 1536;
+sunLight.shadow.mapSize.set(shadowRes, shadowRes);
+sunLight.shadow.camera.left = -115;
+sunLight.shadow.camera.right = 115;
+sunLight.shadow.camera.top = 115;
+sunLight.shadow.camera.bottom = -115;
+sunLight.shadow.camera.near = 20;
+sunLight.shadow.camera.far = 420;
+sunLight.shadow.bias = -0.0004;
+sunLight.shadow.normalBias = 0.08;
+scene.add(sunLight);
+
+const hemiLight = new THREE.HemisphereLight(
+  initialPreset.hemiSky.clone(),
+  initialPreset.hemiGround.clone(),
+  initialPreset.hemiIntensity
+);
+scene.add(hemiLight);
+
+const fillLight = new THREE.DirectionalLight(initialPreset.fillColor.clone(), initialPreset.fillIntensity);
+fillLight.position.set(-140, 120, 90);
+scene.add(fillLight);
+
+// Procedural PBR Textures
+const textures = {
+  snow: createSnowTextures(),
+  rock: createRockTextures(),
+  bark: createBarkTextures(),
+  wood: createWoodDeckTextures(),
+  flake: createSnowFlakeTexture(),
+};
+
+// Terrain
+const innerTerrain = buildInnerTerrain(textures.snow);
+const outerTerrain = buildOuterTerrain(textures.snow);
+scene.add(innerTerrain, outerTerrain);
+
+// Assets
+const assets = buildMountainAssets(textures);
+scene.add(assets.group);
+
+// Atmosphere, Sky, Sea of Clouds, East Sea, Dawn City Lights & Particles
+const skyDome = createSkyDome(initialPreset);
+scene.add(skyDome.mesh);
+
+const envState = { pmremGenerator: null, currentRT: null };
+scene.environment = updateEnvironmentMap(renderer, skyDome, envState);
+scene.environmentIntensity = 0.65;
+
+const cloudSea = createSeaOfClouds(initialPreset);
+scene.add(cloudSea.group);
+
+const eastSea = createEastSea(initialPreset);
+scene.add(eastSea.mesh);
+
+const gangneungLights = createGangneungLights(textures.flake, initialPreset);
+scene.add(gangneungLights.points);
+
+const particles = createSnowAndSteamParticles(textures.flake, assets.stoveOrigin, initialPreset);
+scene.add(particles.snowPoints, particles.steamPoints);
+
+// 360° Dynamic Compass Tape Setup
+const COMPASS_PX_PER_DEG = 2.8;
+const COMPASS_LABELS = new Map([
+  [0,   { text: 'N',  sub: '오대산', cardinal: true }],
+  [45,  { text: 'NE', sub: '', cardinal: false }],
+  [90,  { text: 'E',  sub: '동해·강릉', cardinal: true }],
+  [135, { text: 'SE', sub: '', cardinal: false }],
+  [180, { text: 'S',  sub: '발왕산', cardinal: true }],
+  [225, { text: 'SW', sub: '', cardinal: false }],
+  [270, { text: 'W',  sub: '대관령', cardinal: true }],
+  [315, { text: 'NW', sub: '', cardinal: false }],
+]);
+
+(function buildCompassTape() {
+  const frag = document.createDocumentFragment();
+  for (let cycle = -1; cycle <= 1; cycle++) {
+    for (let deg = 0; deg < 360; deg += 15) {
+      const totalDeg = cycle * 360 + deg;
+      const tick = document.createElement('div');
+      const info = COMPASS_LABELS.get(deg);
+      tick.className = 'compass-tick' + (info ? ' major' : '') + (info && info.cardinal ? ' cardinal' : '');
+      tick.style.left = `${(totalDeg + 360) * COMPASS_PX_PER_DEG}px`;
+
+      const line = document.createElement('span');
+      line.className = 'compass-tick-line';
+      tick.appendChild(line);
+
+      if (info) {
+        const lbl = document.createElement('span');
+        lbl.className = 'compass-tick-label';
+        lbl.textContent = info.text;
+        tick.appendChild(lbl);
+        if (info.sub) {
+          const sub = document.createElement('span');
+          sub.className = 'compass-tick-sub';
+          sub.textContent = info.sub;
+          tick.appendChild(sub);
+        }
+      }
+      frag.appendChild(tick);
+    }
+  }
+  compassTape.appendChild(frag);
+})();
+
+function cardinalName(deg) {
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  return dirs[Math.round(deg / 45) % 8];
+}
+
+// Camera Controller & UI Sync
+const modeButtons = document.querySelectorAll('.mode-group .seg-btn[data-mode]');
+const viewButtons = document.querySelectorAll('#view-dock .view-btn[data-view]');
+const timeButtons = document.querySelectorAll('.time-group .seg-btn[data-time]');
+
+function syncModeButtons(mode) {
+  modeButtons.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.mode === mode);
+  });
+}
+
+const camCtrl = new MountainCameraController(camera, canvas, syncModeButtons);
+
+viewButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    viewButtons.forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    camCtrl.goToView(btn.dataset.view);
+  });
+});
+
+modeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    camCtrl.setMode(btn.dataset.mode);
+  });
+});
+
+// Time-of-Day Interpolation
+let activeTimeKey = 'sunrise';
+const timeAnim = {
+  active: false,
+  elapsed: 0,
+  duration: 0.95,
+  from: null,
+  to: TIME_PRESETS.sunrise,
+  needsEnvUpdate: false,
+};
+
+function snapshotAtmosphereState() {
+  return {
+    az: currentAtmo.az,
+    el: currentAtmo.el,
+    zenithColor: skyDome.uniforms.uZenithColor.value.clone(),
+    midColor: skyDome.uniforms.uMidColor.value.clone(),
+    horizonColor: skyDome.uniforms.uHorizonColor.value.clone(),
+    sunColor: skyDome.uniforms.uSunColor.value.clone(),
+    sunLightColor: sunLight.color.clone(),
+    sunIntensity: sunLight.intensity,
+    hemiSky: hemiLight.color.clone(),
+    hemiGround: hemiLight.groundColor.clone(),
+    hemiIntensity: hemiLight.intensity,
+    fillColor: fillLight.color.clone(),
+    fillIntensity: fillLight.intensity,
+    fogColor: scene.fog.color.clone(),
+    fogDensity: scene.fog.density,
+    cloudTopColor: cloudSea.uniforms.uTopColor.value.clone(),
+    cloudShadowColor: cloudSea.uniforms.uShadowColor.value.clone(),
+    cloudRimColor: cloudSea.uniforms.uRimColor.value.clone(),
+    oceanDeepColor: eastSea.uniforms.uDeepColor.value.clone(),
+    campGlow: currentAtmo.campGlow,
+    cityLightsOpacity: gangneungLights.uniforms.uOpacity.value,
+    exposure: renderer.toneMappingExposure,
+  };
+}
+
+const currentAtmo = {
+  az: initialPreset.az,
+  el: initialPreset.el,
+  campGlow: initialPreset.campGlow,
+};
+
+function setTimePreset(key) {
+  const next = TIME_PRESETS[key];
+  if (!next || key === activeTimeKey) return;
+  activeTimeKey = key;
+  timeButtons.forEach((b) => b.classList.toggle('active', b.dataset.time === key));
+
+  timeAnim.from = snapshotAtmosphereState();
+  timeAnim.to = next;
+  timeAnim.elapsed = 0;
+  timeAnim.active = true;
+  timeAnim.needsEnvUpdate = true;
+}
+
+timeButtons.forEach((btn) => {
+  btn.addEventListener('click', () => setTimePreset(btn.dataset.time));
+});
+
+// Controls Help Popover
+function toggleHelp(force) {
+  const show = typeof force === 'boolean' ? force : helpCard.classList.contains('hidden');
+  helpCard.classList.toggle('hidden', !show);
+  helpBtn.setAttribute('aria-expanded', String(show));
+}
+
+helpBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  toggleHelp();
+});
+helpClose.addEventListener('click', () => toggleHelp(false));
+document.addEventListener('click', (e) => {
+  if (!helpCard.classList.contains('hidden') && !helpCard.contains(e.target) && e.target !== helpBtn) {
+    toggleHelp(false);
+  }
+});
+
+// Keyboard Shortcuts (1-5 Viewpoints, Tab Mode Toggle, Esc Help)
+const VIEW_ORDER = ['overlook', 'valley', 'drone', 'trail', 'camp'];
+window.addEventListener('keydown', (e) => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+
+  if (e.key >= '1' && e.key <= '5') {
+    const viewName = VIEW_ORDER[Number(e.key) - 1];
+    viewButtons.forEach((b) => b.classList.toggle('active', b.dataset.view === viewName));
+    camCtrl.goToView(viewName);
+  } else if (e.code === 'Tab') {
+    e.preventDefault();
+    camCtrl.setMode(camCtrl.mode === 'look360' ? 'drone' : 'look360');
+  } else if (e.code === 'Escape') {
+    toggleHelp(false);
+  }
+});
+
+// Resize Handler
+window.addEventListener('resize', () => {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  bloomPass.setSize(w, h);
+});
+
+// Animation Loop
+const clock = new THREE.Clock();
+let firstFrame = true;
+let lastReadoutStr = '';
+let lastAltStr = '';
+
+function updateTimeTransition(dt) {
+  if (!timeAnim.active) return;
+  timeAnim.elapsed += Math.min(dt, 0.25);
+  const raw = Math.min(1, timeAnim.elapsed / timeAnim.duration);
+  const t = raw * raw * (3 - 2 * raw);
+  const a = timeAnim.from;
+  const b = timeAnim.to;
+
+  currentAtmo.az = THREE.MathUtils.lerp(a.az, b.az, t);
+  currentAtmo.el = THREE.MathUtils.lerp(a.el, b.el, t);
+  currentAtmo.campGlow = THREE.MathUtils.lerp(a.campGlow, b.campGlow, t);
+
+  const sunDir = sunDirectionFromAngles(currentAtmo.az, currentAtmo.el);
+  sunLight.position.copy(sunTarget.position).addScaledVector(sunDir, 195);
+  sunLight.color.lerpColors(a.sunLightColor, b.sunLightColor, t);
+  sunLight.intensity = THREE.MathUtils.lerp(a.sunIntensity, b.sunIntensity, t);
+  renderer.shadowMap.needsUpdate = true;
+
+  hemiLight.color.lerpColors(a.hemiSky, b.hemiSky, t);
+  hemiLight.groundColor.lerpColors(a.hemiGround, b.hemiGround, t);
+  hemiLight.intensity = THREE.MathUtils.lerp(a.hemiIntensity, b.hemiIntensity, t);
+
+  fillLight.color.lerpColors(a.fillColor, b.fillColor, t);
+  fillLight.intensity = THREE.MathUtils.lerp(a.fillIntensity, b.fillIntensity, t);
+
+  scene.fog.color.lerpColors(a.fogColor, b.fogColor, t);
+  scene.fog.density = THREE.MathUtils.lerp(a.fogDensity, b.fogDensity, t);
+  renderer.toneMappingExposure = THREE.MathUtils.lerp(a.exposure, b.exposure, t);
+
+  skyDome.uniforms.uSunDir.value.copy(sunDir);
+  skyDome.uniforms.uZenithColor.value.lerpColors(a.zenithColor, b.zenithColor, t);
+  skyDome.uniforms.uMidColor.value.lerpColors(a.midColor, b.midColor, t);
+  skyDome.uniforms.uHorizonColor.value.lerpColors(a.horizonColor, b.horizonColor, t);
+  skyDome.uniforms.uSunColor.value.lerpColors(a.sunColor, b.sunColor, t);
+  skyDome.uniforms.uFogColor.value.copy(scene.fog.color);
+
+  cloudSea.uniforms.uSunDir.value.copy(sunDir);
+  cloudSea.uniforms.uTopColor.value.lerpColors(a.cloudTopColor, b.cloudTopColor, t);
+  cloudSea.uniforms.uShadowColor.value.lerpColors(a.cloudShadowColor, b.cloudShadowColor, t);
+  cloudSea.uniforms.uRimColor.value.lerpColors(a.cloudRimColor, b.cloudRimColor, t);
+  cloudSea.uniforms.uFogColor.value.copy(scene.fog.color);
+  cloudSea.uniforms.uFogDensity.value = scene.fog.density;
+
+  eastSea.uniforms.uSunDir.value.copy(sunDir);
+  eastSea.uniforms.uSunColor.value.copy(skyDome.uniforms.uSunColor.value);
+  eastSea.uniforms.uDeepColor.value.lerpColors(a.oceanDeepColor, b.oceanDeepColor, t);
+  eastSea.uniforms.uSkyHorizon.value.copy(skyDome.uniforms.uHorizonColor.value);
+  eastSea.uniforms.uFogColor.value.copy(scene.fog.color);
+  eastSea.uniforms.uFogDensity.value = scene.fog.density;
+
+  particles.snowUniforms.uSunColor.value.copy(skyDome.uniforms.uSunColor.value);
+  gangneungLights.uniforms.uOpacity.value = THREE.MathUtils.lerp(a.cityLightsOpacity, b.cityLightsOpacity, t);
+
+  if (raw >= 1) {
+    timeAnim.active = false;
+    if (timeAnim.needsEnvUpdate) {
+      timeAnim.needsEnvUpdate = false;
+      scene.environment = updateEnvironmentMap(renderer, skyDome, envState);
+    }
+  }
+}
+
+function updateHUD(elapsed) {
+  const { headingDeg, pitchDeg, altitudeM } = camCtrl.getTelemetry();
+
+  const viewportWidth = compassTape.parentElement ? compassTape.parentElement.clientWidth : 340;
+  const offsetPx = viewportWidth * 0.5 - (headingDeg + 360) * COMPASS_PX_PER_DEG;
+  compassTape.style.transform = `translate3d(${offsetPx.toFixed(1)}px, 0, 0)`;
+
+  const degRound = Math.round(headingDeg) % 360;
+  const signPitch = pitchDeg > 0 ? `+${pitchDeg}` : `${pitchDeg}`;
+  const readoutStr = `${cardinalName(degRound)} ${String(degRound).padStart(3, '0')}° · 시선 ${signPitch}°`;
+  if (readoutStr !== lastReadoutStr) {
+    lastReadoutStr = readoutStr;
+    compassReadout.textContent = readoutStr;
+  }
+
+  const altStr = `고도 ${altitudeM.toLocaleString('ko-KR')}m`;
+  if (altStr !== lastAltStr) {
+    lastAltStr = altStr;
+    altEl.textContent = altStr;
+  }
+
+  // Subtle camp lantern warm flicker & Time-of-Day glow scaling
+  const flicker = 0.92 + 0.08 * Math.sin(elapsed * 7.3) * Math.cos(elapsed * 4.1);
+  const glowFactor = currentAtmo.campGlow * flicker;
+  assets.campLanternLights.forEach((light, idx) => {
+    light.intensity = (idx === 0 ? 4.5 : 3.6) * glowFactor;
+  });
+  assets.glowingTentMaterials.forEach((mat) => {
+    mat.emissiveIntensity = (mat.color.r > 0.9 ? 2.2 : 0.62) * glowFactor;
+  });
+}
+
+let frameCounter = 0;
+
+function animate() {
+  const frameStart = performance.now();
+  const dt = clock.getDelta();
+  const elapsed = clock.elapsedTime;
+
+  updateTimeTransition(dt);
+  camCtrl.update(dt);
+
+  // Keep sky dome centered on camera
+  skyDome.mesh.position.copy(camera.position);
+
+  // Animate atmosphere shaders
+  skyDome.uniforms.uTime.value = elapsed;
+  cloudSea.uniforms.uTime.value = elapsed;
+  eastSea.uniforms.uTime.value = elapsed;
+  gangneungLights.uniforms.uTime.value = elapsed;
+  particles.snowUniforms.uTime.value = elapsed;
+  particles.steamUniforms.uTime.value = elapsed;
+
+  // Rotate wind turbines & blink aviation beacons
+  assets.turbineRotors.forEach((t) => {
+    t.rotor.rotation.z = -elapsed * t.speed + t.phase;
+  });
+  assets.beaconLights.forEach((b) => {
+    const pulse = Math.pow(Math.max(0, Math.sin(elapsed * 2.4 + b.phase)), 6.0);
+    b.material.color.setRGB(0.2 + 2.4 * pulse, 0.03 * pulse, 0.03 * pulse);
+  });
+
+  if (frameCounter % 6 === 0) {
+    renderer.shadowMap.needsUpdate = true;
+  }
+  frameCounter++;
+
+  updateHUD(elapsed);
+  composer.render();
+
+  if (firstFrame) {
+    firstFrame = false;
+    loadingVeil.classList.add('fade-out');
+  }
+
+  const renderMs = performance.now() - frameStart;
+  if (isSoftwareGL || renderMs > 120) {
+    setTimeout(() => requestAnimationFrame(animate), isSoftwareGL ? 260 : 60);
+  } else {
+    requestAnimationFrame(animate);
+  }
+}
+
+animate();
