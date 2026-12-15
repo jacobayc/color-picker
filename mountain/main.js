@@ -33,6 +33,7 @@ const altEl = document.getElementById('hud-alt');
 const compassTape = document.getElementById('compass-tape');
 const compassReadout = document.getElementById('compass-readout');
 const helpBtn = document.getElementById('help-btn');
+const fsBtn = document.getElementById('fs-btn');
 const helpCard = document.getElementById('help-card');
 const helpClose = document.getElementById('help-close');
 
@@ -422,7 +423,50 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Keyboard Shortcuts (1-5 Viewpoints, H Auto-Hike, T Drone Tour, N Night Toggle, Tab Mode, Esc Help)
+// Fullscreen Toggle (hides browser URL bar & OS chrome)
+const ICON_EXPAND =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" /></svg>';
+const ICON_COMPRESS =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" /></svg>';
+
+function isFullscreenActive() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function syncFullscreenUI() {
+  const active = isFullscreenActive();
+  fsBtn.classList.toggle('active', active);
+  fsBtn.setAttribute('aria-pressed', String(active));
+  fsBtn.title = active ? '전체 화면 종료 (F / Esc)' : '전체 화면 (F)';
+  fsBtn.innerHTML = active ? ICON_COMPRESS : ICON_EXPAND;
+}
+
+function toggleFullscreen() {
+  if (!isFullscreenActive()) {
+    const el = document.documentElement;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (req) {
+      Promise.resolve(req.call(el)).catch(() => {});
+    }
+  } else {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (exit) {
+      Promise.resolve(exit.call(document)).catch(() => {});
+    }
+  }
+}
+
+fsBtn.addEventListener('click', toggleFullscreen);
+document.addEventListener('fullscreenchange', () => {
+  syncFullscreenUI();
+  handleResize();
+});
+document.addEventListener('webkitfullscreenchange', () => {
+  syncFullscreenUI();
+  handleResize();
+});
+
+// Keyboard Shortcuts (1-5 Viewpoints, H Auto-Hike, T Drone Tour, N Night Toggle, F Fullscreen, Tab Mode, Esc Help)
 const VIEW_ORDER = ['overlook', 'valley', 'drone', 'trail', 'camp'];
 window.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
@@ -439,6 +483,8 @@ window.addEventListener('keydown', (e) => {
     camCtrl.toggleDroneTour();
   } else if (e.code === 'KeyN') {
     setTimePreset(activeTimeKey === 'night' ? 'sunrise' : 'night');
+  } else if (e.code === 'KeyF') {
+    toggleFullscreen();
   } else if (e.code === 'Tab') {
     e.preventDefault();
     camCtrl.setMode(camCtrl.mode === 'look360' ? 'drone' : 'look360');
@@ -448,7 +494,7 @@ window.addEventListener('keydown', (e) => {
 });
 
 // Resize Handler
-window.addEventListener('resize', () => {
+function handleResize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   camera.aspect = w / Math.max(1, h);
@@ -456,7 +502,8 @@ window.addEventListener('resize', () => {
   renderer.setSize(w, h);
   composer.setSize(w, h);
   bloomPass.setSize(w, h);
-});
+}
+window.addEventListener('resize', handleResize);
 
 // Animation Loop
 const clock = new THREE.Clock();

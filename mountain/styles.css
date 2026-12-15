@@ -367,6 +367,17 @@ body {
   transform: translateY(-1px);
 }
 
+.icon-btn.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.icon-btn svg {
+  width: 15px;
+  height: 15px;
+  display: block;
+}
+
 .help-card {
   position: absolute;
   top: 44px;
