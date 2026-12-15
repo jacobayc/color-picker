@@ -113,7 +113,7 @@ composer.addPass(outputPass);
 
 // Lighting Rig
 const sunTarget = new THREE.Object3D();
-sunTarget.position.set(4, 98, -142);
+sunTarget.position.set(4, 99, -314);
 scene.add(sunTarget);
 
 const initialSunDir = sunDirectionFromAngles(initialPreset.az, initialPreset.el);
@@ -306,7 +306,8 @@ btnAutoHike.addEventListener('click', () => {
 
 hikePauseBtn.addEventListener('click', () => camCtrl.toggleAutoHikePause());
 hikeSpeedBtn.addEventListener('click', () => {
-  camCtrl.setAutoHikeSpeed(camCtrl.autoHike.speedMult === 1 ? 2 : 1);
+  const cur = camCtrl.autoHike.speedMult;
+  camCtrl.setAutoHikeSpeed(cur === 1 ? 2 : cur === 2 ? 4 : 1);
 });
 hikeFullCourseBtn.addEventListener('click', () => {
   camCtrl.startAutoHike(camCtrl.autoHike.segment === 'full' ? 'summit' : 'full');
@@ -470,12 +471,12 @@ document.addEventListener('webkitfullscreenchange', () => {
   handleResize();
 });
 
-// Keyboard Shortcuts (1-5 Viewpoints, H Auto-Hike, T Drone Tour, N Night Toggle, F Fullscreen, Tab Mode, Esc Help)
-const VIEW_ORDER = ['summit', 'forestRoad', 'valley', 'drone', 'camp'];
+// Keyboard Shortcuts (1-6 Viewpoints, H Auto-Hike, T Drone Tour, N Night Toggle, F Fullscreen, Tab Mode, Esc Help)
+const VIEW_ORDER = ['summit', 'snowTrail', 'forestRoad', 'valley', 'drone', 'camp'];
 window.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
 
-  if (e.key >= '1' && e.key <= '5') {
+  if (e.key >= '1' && e.key <= '6') {
     const viewName = VIEW_ORDER[Number(e.key) - 1];
     viewButtons.forEach((b) => b.classList.toggle('active', b.dataset.view === viewName));
     camCtrl.goToView(viewName);

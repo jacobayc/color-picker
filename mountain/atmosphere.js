@@ -599,16 +599,16 @@ export function createGangneungLights(flakeTex, initialPreset) {
 export function createSnowParticles(flakeTex, initialPreset) {
   const rng = createRng(9901);
 
-  // 1,150 snowflakes + 350 fast ridge spindrift wisps across x ∈ [-190, 190], z ∈ [-175, 255]
-  const totalSnow = 1500;
+  // 1,380 snowflakes + 420 fast ridge spindrift wisps across x ∈ [-190, 190], z ∈ [-365, 265]
+  const totalSnow = 1800;
   const pos = new Float32Array(totalSnow * 3);
   const phase = new Float32Array(totalSnow);
   const kind = new Float32Array(totalSnow); // 0 = airborne snow, 1 = low ridge spindrift
 
   for (let i = 0; i < totalSnow; i++) {
-    const isSpindrift = i >= 1150;
+    const isSpindrift = i >= 1380;
     const x = (rng() - 0.5) * 380;
-    const z = -175 + rng() * 430;
+    const z = -365 + rng() * 630;
     const groundY = getHeight(x, z);
     const y = isSpindrift ? groundY + 0.35 + rng() * 2.6 : groundY + 2.0 + rng() * 48.0;
     pos[i * 3]     = x;

@@ -81,7 +81,7 @@ export function ridgedFbm2(x, z, octaves = 5) {
  * so the eastern escarpment stays crisp along the entire trail, then snakes outward.
  */
 export function ridgeSpineX(z) {
-  const outerFactor = smoothstep(180, 520, Math.abs(z - 20));
+  const outerFactor = smoothstep(320, 620, Math.abs(z + 45));
   return (Math.sin(z * 0.0028) * 52.0 + Math.cos(z * 0.007) * 16.0) * outerFactor;
 }
 
@@ -98,14 +98,19 @@ const TRAIL_Z_ANCHORS = [
   [36,  -1.8],
   [22,  -1.8],
   [6,   -1.2],
-  [-14, -0.4],
-  [-36, -2.5],
-  [-60, -4.0],
-  [-86, -1.5],
-  [-112, 1.5],
-  [-132, 3.6],
-  [-142.2, 4.6],
-  [-165, 3.8],
+  [-18, -0.4],
+  [-46, -2.8],
+  [-76, -4.4],
+  [-108, -1.6],
+  [-138, 4.8],
+  [-168, -2.2],
+  [-198, -6.4],
+  [-228, -0.8],
+  [-256, 5.2],
+  [-284, 1.4],
+  [-306, 3.8],
+  [-314, 4.0],
+  [-335, 3.8],
 ];
 
 /**
@@ -128,20 +133,25 @@ export function trailCenterX(z) {
   return 0;
 }
 
-// Parkji -> Wind Turbine Ridge -> Seonjaryeong 1,157m Summit Stone (~175m)
+// Parkji -> Wind Turbine Meadow -> Serpentine Winter Scrub Snow Trail -> Seonjaryeong 1,157m Summit Plaza (~355m)
 export const HIKE_SUMMIT_WAYPOINTS = [
   [-1.8, 22.0],
   [-1.2, 6.0],
-  [-0.4, -14.0],
-  [-2.5, -36.0],
-  [-4.0, -60.0],
-  [-1.5, -86.0],
-  [1.5, -112.0],
-  [3.6, -132.0],
-  [4.6, -142.2],
+  [-0.4, -18.0],
+  [-2.8, -46.0],
+  [-4.4, -76.0],
+  [-1.6, -108.0],
+  [4.8, -138.0],
+  [-2.2, -168.0],
+  [-6.4, -198.0],
+  [-0.8, -228.0],
+  [5.2, -256.0],
+  [1.4, -284.0],
+  [3.8, -304.0],
+  [4.0, -310.2],
 ];
 
-// Full Course: Fir Forest Road -> KT Tower Ridge -> Saebong -> Parkji -> Turbines -> 1,157m Summit Stone (~410m)
+// Full Course: Fir Forest Road -> KT Tower Ridge -> Saebong -> Parkji -> Scrub Snow Trail -> 1,157m Summit (~590m)
 export const HIKE_FULL_COURSE_WAYPOINTS = [
   [-4.0, 226.0],
   [-2.2, 198.0],
@@ -165,28 +175,30 @@ function distToSegment(x, z, ax, az, bx, bz) {
 }
 
 /**
- * Continuous 6.8km x 6.8km Seonjaryeong & surrounding Taebaek heightfield.
- * South (+Z) -> North (-Z) climbs from Fir Forest Road (y≈50m) past KT Tower (y≈78m)
- * & Saebong Overlook (y≈75m), through Sheltered Backpacking Parkji (y≈83m),
- * along the Wind Turbine Ridge (y≈89m), up to the Treeless Summit Dome (y≈96.2m = 1,157m ASL).
+ * Continuous 7.2km x 7.2km Seonjaryeong & surrounding Taebaek heightfield.
+ * South (+Z) -> North (-Z) climbs from Fir Forest Road (y≈53m) past KT Tower (y≈71m)
+ * & Saebong Overlook (y≈69m), through Sheltered Backpacking Parkji (y≈79m),
+ * across Wind-Turbine Meadow & Winding Winter Scrub Trail, up to the Treeless Summit Plaza (z=-318 => 1,157m ASL).
  */
 export function getHeight(x, z) {
   const rx = ridgeSpineX(z);
   const dxRidge = x - rx;
 
   // Base South-to-North ridge climb along Baekdudaegan
-  const climbT = smoothstep(265.0, -145.0, z);
+  const climbT = smoothstep(265.0, -315.0, z);
   const outerUndulation =
     Math.sin(z * 0.008) * 7.5 +
     Math.cos(z * 0.0038) * 12.0 +
     (fbm2(x * 0.0034 + 4.1, z * 0.0034 + 2.3, 4) - 0.5) * 26.0;
-  const outerFactor = smoothstep(190.0, 360.0, Math.abs(z - 40)) + (1.0 - smoothstep(190.0, 360.0, Math.abs(z - 40))) * smoothstep(45.0, 140.0, Math.abs(dxRidge));
+  const outerFactor =
+    smoothstep(310.0, 480.0, Math.abs(z + 45)) +
+    (1.0 - smoothstep(310.0, 480.0, Math.abs(z + 45))) * smoothstep(45.0, 140.0, Math.abs(dxRidge));
   let y = mix(50.0, 91.5, climbT) + outerUndulation * clamp(outerFactor, 0, 1);
 
-  // Beyond north of summit (z < -165), gently roll into Gongsinbong / Odaesan ridge
-  if (z < -165.0) {
-    const northRoll = smoothstep(-165.0, -450.0, z);
-    y -= northRoll * 10.0;
+  // Beyond north of summit (z < -335), dip slightly into saddle before Odaesan / Hwangbyeongsan peaks rise
+  if (z < -335.0) {
+    const northRoll = smoothstep(-335.0, -620.0, z);
+    y -= northRoll * 14.0;
   }
 
   // 2. Dramatic Eastern Yeongdong Escarpment (+X plunging down toward conifer valleys, Sea of Clouds & East Sea)
@@ -208,7 +220,7 @@ export function getHeight(x, z) {
     y += (spurs + gullies) * spurMask;
 
     // Coastal mountain headlands framing Gangneung bay on NE and SE
-    const bayNorthSouth = smoothstep(380.0, 980.0, Math.abs(z));
+    const bayNorthSouth = smoothstep(460.0, 1080.0, Math.abs(z));
     const coastalMask = smoothstep(180.0, 540.0, dxRidge) * (1.0 - smoothstep(1300.0, 2350.0, dxRidge));
     const coastalRange = ridgedFbm2(x * 0.0020 + 1.9, z * 0.0020 + 9.4, 5) * 155.0;
     y += bayNorthSouth * coastalMask * coastalRange;
@@ -227,25 +239,24 @@ export function getHeight(x, z) {
     y += westPeaksMask * westPeaks;
   }
 
-  // 4. Distant Northern (오대산·곤신봉) & Southern (능경봉·발왕산) mountain ranges
-  if (Math.abs(z - 35) > 250.0 && dxRidge < 340.0) {
-    const nsMask = smoothstep(250.0, 680.0, Math.abs(z - 35)) * (1.0 - smoothstep(120.0, 360.0, dxRidge));
-    const nsPeaks = (ridgedFbm2(x * 0.0017 + 18.2, z * 0.0017 + 4.7, 5) - 0.24) * 160.0;
+  // 4. Distant Northern (오대산·황병산) & Southern (능경봉·발왕산) snow-capped mountain ranges
+  if (Math.abs(z + 45) > 360.0 && dxRidge < 360.0) {
+    const nsMask = smoothstep(360.0, 740.0, Math.abs(z + 45)) * (1.0 - smoothstep(140.0, 380.0, dxRidge));
+    const nsPeaks = (ridgedFbm2(x * 0.0017 + 18.2, z * 0.0017 + 4.7, 5) - 0.20) * 185.0;
     y += nsMask * nsPeaks;
   }
 
-  // 5. Local Corridor Shaping (Fir Forest Road -> KT Knoll -> Saebong -> Parkji -> Turbines -> 1,157m Summit Dome)
-  const corridorZ = smoothstep(285.0, 240.0, z) * smoothstep(-195.0, -155.0, z);
+  // 5. Local Corridor Shaping (Fir Road -> KT Knoll -> Saebong -> Parkji -> Turbines -> Scrub Trail -> Summit)
+  const corridorZ = smoothstep(295.0, 250.0, z) * smoothstep(-375.0, -330.0, z);
   const corridorX = smoothstep(-95.0, -45.0, dxRidge) * (1.0 - smoothstep(19.5, 24.0, dxRidge));
   const corridorWeight = corridorZ * corridorX;
 
   if (corridorWeight > 0.001) {
-    // Broad cross-ridge dome
     const dome = Math.exp(-((x - 0.5) * (x - 0.5)) / 1500.0) * 3.8;
     const drifts = (fbm2(x * 0.042 + 3.1, z * 0.042 + 6.7, 3) - 0.5) * 2.0;
     const microDrifts = (fbm2(x * 0.13 + 1.4, z * 0.13 + 9.2, 2) - 0.5) * 0.34;
 
-    // KT Tower Hilltop Knoll at (-26, +134) rising above the forestry road
+    // KT Tower Hilltop Knoll at (-26, +134)
     const dKT = Math.hypot((x + 26.0) * 0.85, z - 134.0);
     const ktKnoll = Math.exp(-(dKT * dKT) / 390.0) * 10.5;
 
@@ -253,30 +264,35 @@ export function getHeight(x, z) {
     const dParkji = Math.hypot((x + 2.0) / 24.0, (z - 2.0) / 32.0);
     const parkjiFlatten = Math.exp(-(dParkji * dParkji) * 1.35);
 
-    // Treeless Seonjaryeong Summit Dome at (4.0, -145.0) => y ≈ 96.2m (1,157m ASL!)
-    const dSummit = Math.hypot((x - 4.0) * 0.88, z + 145.0);
-    const summitDome = Math.exp(-(dSummit * dSummit) / 720.0) * 5.2;
+    // Treeless Seonjaryeong Summit Dome at (4.0, -316.0)
+    const dSummit = Math.hypot((x - 4.0) * 0.88, z + 316.0);
+    const summitDome = Math.exp(-(dSummit * dSummit) / 760.0) * 5.2;
 
-    // Snow-banked Forestry Road (z >= 92, wider 5.2m) vs Beaten Ridge Trail (z < 92) + Saebong spur
+    // Level summit clearing around (4.0, -315.0) (r ≈ 13m) for monument, fence, notice sign, and benches
+    const dTerrace = Math.hypot((x - 4.0) / 13.0, (z + 315.0) / 13.0);
+    const terraceFlat = Math.exp(-(dTerrace * dTerrace) * 1.6);
+
+    // Snow-packed Forestry Road (z >= 92), Meadow Trail, and Winding Scrub Snow Trail (z ∈ [-302, -96])
     const roadBlend = smoothstep(82.0, 108.0, z);
+    const scrubBlend = smoothstep(-96.0, -125.0, z) * smoothstep(-310.0, -290.0, z);
     const dMainTrail = Math.abs(x - trailCenterX(z));
     const dSaebongSpur = distToSegment(x, z, 4.0, 104.0, 21.5, 106.0);
     const dTrail = Math.min(dMainTrail, dSaebongSpur);
 
-    const trailHalfWidthSq = mix(3.4, 9.8, roadBlend);
-    const bermOffset = mix(2.3, 3.6, roadBlend);
-    const trailDip = Math.exp(-(dTrail * dTrail) / trailHalfWidthSq) * mix(0.32, 0.52, roadBlend);
-    const trailBerm = Math.exp(-Math.pow((dTrail - bermOffset) / 1.15, 2)) * mix(0.14, 0.42, roadBlend);
+    const trailHalfWidthSq = mix(mix(3.4, 2.5, scrubBlend), 9.8, roadBlend);
+    const bermOffset = mix(mix(2.3, 2.0, scrubBlend), 3.6, roadBlend);
+    const trailDip = Math.exp(-(dTrail * dTrail) / trailHalfWidthSq) * (mix(0.32, 0.52, roadBlend) + 0.08 * scrubBlend) * (1.0 - terraceFlat * 0.85);
+    const trailBerm = Math.exp(-Math.pow((dTrail - bermOffset) / 1.05, 2)) * (mix(0.14, 0.42, roadBlend) + 0.34 * scrubBlend) * (1.0 - terraceFlat * 0.85);
 
     // Smooth Saebong Deck pad at (21.2, 106.0) right before cliff drop
     const dSaebongPad = Math.hypot((x - 21.2) / 3.8, (z - 106.0) / 5.0);
     const saebongPad = Math.exp(-(dSaebongPad * dSaebongPad) * 1.6);
 
-    // Keep summit terrace around (4.0, -146.0) gently level for the massive stone monument
-    const dTerrace = Math.hypot((x - 4.0) / 6.5, (z + 146.0) / 6.5);
-    const terraceFlat = Math.exp(-(dTerrace * dTerrace) * 1.8);
-
-    const flatten = Math.max(parkjiFlatten * 0.72, terraceFlat * 0.85, roadBlend * Math.exp(-(dMainTrail * dMainTrail) / 16.0) * 0.85);
+    const flatten = Math.max(
+      parkjiFlatten * 0.72,
+      terraceFlat * 0.88,
+      roadBlend * Math.exp(-(dMainTrail * dMainTrail) / 16.0) * 0.85
+    );
     const localBase =
       mix(48.5, 90.2, climbT) +
       dome +
@@ -292,8 +308,8 @@ export function getHeight(x, z) {
   }
 
   // Deep sea floor smoothly below SEA_LEVEL far to the east
-  if (dxRidge > 740.0 && Math.abs(z) < 1050.0) {
-    const openSea = smoothstep(740.0, 960.0, dxRidge) * (1.0 - smoothstep(550.0, 1050.0, Math.abs(z)));
+  if (dxRidge > 740.0 && Math.abs(z) < 1150.0) {
+    const openSea = smoothstep(740.0, 960.0, dxRidge) * (1.0 - smoothstep(620.0, 1150.0, Math.abs(z)));
     y = mix(y, -108.0, openSea);
   }
 
@@ -321,20 +337,32 @@ function computeTerrainVertexColor(x, y, z, ny, targetColor) {
   let b = 1.00;
 
   // Compacted snow forestry road & hiking trail footprint tint
-  if (z > -160 && z < 260 && Math.abs(x) < 42) {
+  if (z > -324 && z < 260 && Math.abs(x) < 42) {
     const roadBlend = smoothstep(82.0, 108.0, z);
+    const scrubBlend = smoothstep(-96.0, -125.0, z) * smoothstep(-314.0, -292.0, z);
     const dMainTrail = Math.abs(x - trailCenterX(z));
     const dSaebongSpur = distToSegment(x, z, 4.0, 104.0, 21.5, 106.0);
     const dTrail = Math.min(dMainTrail, dSaebongSpur);
-    const widthSq = mix(3.2, 8.8, roadBlend);
-    const tr = Math.exp(-(dTrail * dTrail) / widthSq) * smoothstep(262, 240, z) * smoothstep(-162, -145, z);
+    const widthSq = mix(mix(3.2, 2.2, scrubBlend), 8.8, roadBlend);
+    const tr = Math.exp(-(dTrail * dTrail) / widthSq) * smoothstep(262, 240, z) * smoothstep(-326, -304, z);
     r = mix(r, 0.78 - fineVar * 0.04, tr);
     g = mix(g, 0.85 - fineVar * 0.03, tr);
     b = mix(b, 0.94, tr);
+
+    // Subtle frozen winter alpine earth peeking beneath dense scrub edge berms (matching image_2.png)
+    const scrubEdge =
+      scrubBlend *
+      Math.exp(-Math.pow((dMainTrail - 2.35) / 0.7, 2)) *
+      smoothstep(0.45, 0.82, nVar);
+    if (scrubEdge > 0.01) {
+      r = mix(r, 0.48, scrubEdge * 0.36);
+      g = mix(g, 0.42, scrubEdge * 0.36);
+      b = mix(b, 0.36, scrubEdge * 0.36);
+    }
   }
 
   // Winter conifer forest undertone on slopes outside the treeless upper summit plateau
-  const notSummit = smoothstep(-95.0, -20.0, z) + smoothstep(32.0, 75.0, Math.abs(x));
+  const notSummit = smoothstep(-265.0, -140.0, z) + smoothstep(32.0, 75.0, Math.abs(x));
   const forestBelt = smoothstep(76.0, 16.0, y) * smoothstep(0.64, 0.88, ny) * clamp(notSummit, 0, 1);
   if (forestBelt > 0.01) {
     const pineR = 0.16 + nVar * 0.08;
@@ -370,15 +398,15 @@ function computeTerrainVertexColor(x, y, z, ny, targetColor) {
 }
 
 /**
- * High-detail 440m (X) x 540m (Z) inner mesh centered at (0, 35) covering
- * the Fir Forest Road (z=+245), KT Tower, Saebong, Parkji, Wind Turbines, and 1,157m Summit.
+ * High-detail 440m (X) x 680m (Z) inner mesh centered at (0, -45) covering z ∈ [-385, +295]:
+ * Fir Forest Road (z=+245), KT Tower, Saebong, Parkji, Wind Turbines, Scrub Snow Trail, and 1,157m Summit Plaza.
  */
 export function buildInnerTerrain(snowTextures) {
   const width = 440;
-  const depth = 540;
-  const centerZ = 35;
-  const segX = 200;
-  const segZ = 240;
+  const depth = 680;
+  const centerZ = -45;
+  const segX = 210;
+  const segZ = 320;
 
   const geo = new THREE.PlaneGeometry(width, depth, segX, segZ);
   geo.rotateX(-Math.PI / 2);
@@ -409,11 +437,11 @@ export function buildInnerTerrain(snowTextures) {
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
   const normalMap = snowTextures.normalMap.clone();
-  normalMap.repeat.set(60, 74);
+  normalMap.repeat.set(60, 92);
   normalMap.needsUpdate = true;
 
   const roughnessMap = snowTextures.roughnessMap.clone();
-  roughnessMap.repeat.set(60, 74);
+  roughnessMap.repeat.set(60, 92);
   roughnessMap.needsUpdate = true;
 
   const mat = new THREE.MeshStandardMaterial({
@@ -433,17 +461,17 @@ export function buildInnerTerrain(snowTextures) {
 }
 
 /**
- * Concentric rectangular-ring outer terrain mesh centered at (0, 35)
- * from (212m x 262m) out to 3400m with zero seams.
+ * Concentric rectangular-ring outer terrain mesh centered at (0, -45)
+ * from (212m x 332m) out to 3600m with zero seams.
  */
 export function buildOuterTerrain(snowTextures) {
-  const numRings = 78;
+  const numRings = 80;
   const segsPerSide = 60;
   const ringVerts = segsPerSide * 4;
   const minHalfX = 212.0;
-  const minHalfZ = 262.0;
-  const maxHalf = 3400.0;
-  const centerZ = 35.0;
+  const minHalfZ = 332.0;
+  const maxHalf = 3600.0;
+  const centerZ = -45.0;
 
   const positions = [];
   const uvs = [];

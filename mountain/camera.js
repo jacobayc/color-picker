@@ -45,9 +45,16 @@ function shortestAngleTarget(current, target) {
 export const VIEW_PRESETS = {
   summit: {
     mode: 'look360',
-    pos: new THREE.Vector3(4.9, floorHeightAt(4.9, -142.0) + 1.68, -142.0),
-    yaw: Math.atan2(SUMMIT_STONE_POS.x - 4.9, -(SUMMIT_STONE_POS.z - (-142.0))),
-    pitch: deg(3),
+    pos: new THREE.Vector3(4.0, floorHeightAt(4.0, -310.2) + 1.68, -310.2),
+    yaw: deg(0),
+    pitch: deg(6),
+    fov: 54,
+  },
+  snowTrail: {
+    mode: 'look360',
+    pos: new THREE.Vector3(trailCenterX(-188), floorHeightAt(trailCenterX(-188), -188) + 1.68, -188.0),
+    yaw: Math.atan2(trailCenterX(-212) - trailCenterX(-188), 24),
+    pitch: deg(2),
     fov: 58,
   },
   forestRoad: {
@@ -67,10 +74,10 @@ export const VIEW_PRESETS = {
   },
   drone: {
     mode: 'drone',
-    target: new THREE.Vector3(0, 78, 15),
-    dist: 196,
-    yaw: deg(26),
-    pitch: deg(-22),
+    target: new THREE.Vector3(0, 82, -85),
+    dist: 240,
+    yaw: deg(24),
+    pitch: deg(-20),
     fov: 52,
   },
   camp: {
@@ -130,7 +137,7 @@ export class MountainCameraController {
     this.stepPhase = 0;
     this.bobOffset = 0;
 
-    // Hike Curves (Parkji -> Summit Stone ~175m, Full Daegwallyeong Forest Road -> Summit Stone ~410m)
+    // Hike Curves (Parkji -> Summit Stone ~355m, Full Daegwallyeong Forest Road -> Summit Stone ~590m)
     this.hikeCurves = {
       summit: buildGroundCurve(HIKE_SUMMIT_WAYPOINTS),
       full: buildGroundCurve(HIKE_FULL_COURSE_WAYPOINTS),
@@ -150,13 +157,13 @@ export class MountainCameraController {
     // Wide Mountain-Range Drone Tour Curve
     this.droneTourCurve = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(-95, 165, 195),
-        new THREE.Vector3(-155, 200, -140),
-        new THREE.Vector3(25, 230, -340),
-        new THREE.Vector3(270, 155, -110),
-        new THREE.Vector3(340, 120, 130),
-        new THREE.Vector3(120, 150, 275),
-        new THREE.Vector3(-170, 180, 250),
+        new THREE.Vector3(-115, 175, 225),
+        new THREE.Vector3(-165, 210, -160),
+        new THREE.Vector3(15, 240, -420),
+        new THREE.Vector3(260, 165, -210),
+        new THREE.Vector3(345, 130, 115),
+        new THREE.Vector3(120, 160, 260),
+        new THREE.Vector3(-180, 185, 240),
       ],
       true,
       'centripetal',
@@ -467,7 +474,7 @@ export class MountainCameraController {
   }
 
   setAutoHikeSpeed(mult) {
-    this.autoHike.speedMult = mult === 2 ? 2 : 1;
+    this.autoHike.speedMult = mult === 4 ? 4 : mult === 2 ? 2 : 1;
     if (this.autoHike.active) this._emitHikeState(true);
   }
 
@@ -487,16 +494,17 @@ export class MountainCameraController {
     const p = this.autoHike.progress;
     if (this.autoHike.segment === 'full') {
       if (this.autoHike.arrived || p >= 0.995) return '선자령 정상석 (1,157m) 도착!';
-      if (p < 0.22) return '대관령 전나무 숲길 통과 중';
-      if (p < 0.42) return 'KT송신소 · 새봉 갈림길 지나가는 중';
-      if (p < 0.65) return '백패킹 박지 통과 중';
-      if (p < 0.90) return '풍력발전기 설원 능선 오르는 중';
+      if (p < 0.16) return '대관령 전나무 숲길 통과 중';
+      if (p < 0.30) return 'KT송신소 · 새봉 갈림길 지나가는 중';
+      if (p < 0.44) return '백패킹 박지 통과 중';
+      if (p < 0.62) return '풍력발전기 바람의 언덕 지나가는 중';
+      if (p < 0.93) return '겨울 관목 눈길 등산로 걷는 중';
       return '선자령 정상석 접근 중';
     }
     if (this.autoHike.arrived || p >= 0.995) return '선자령 정상석 (1,157m) 도착!';
-    if (p < 0.25) return '백패킹 박지 출발';
-    if (p < 0.62) return '풍력발전기 설원 능선 오르는 중';
-    if (p < 0.88) return '정상 고원 능선길 진입';
+    if (p < 0.15) return '백패킹 박지 출발';
+    if (p < 0.38) return '풍력발전기 설원 능선 오르는 중';
+    if (p < 0.88) return '겨울 관목 눈길 등산로 걷는 중';
     return '선자령 정상석 접근 중';
   }
 
@@ -598,7 +606,7 @@ export class MountainCameraController {
       const stepDt = Math.min(dt, 0.12);
 
       if (!this.autoHike.paused && !this.autoHike.arrived) {
-        const baseSpeed = this.autoHike.segment === 'full' ? 4.6 : 3.6;
+        const baseSpeed = this.autoHike.segment === 'full' ? 7.2 : 5.5;
         const speedMps = baseSpeed * this.autoHike.speedMult;
         this.autoHike.progress = clamp(this.autoHike.progress + (speedMps * stepDt) / totalLen, 0, 1);
         this.stepPhase += stepDt * 7.8 * this.autoHike.speedMult;
@@ -612,7 +620,7 @@ export class MountainCameraController {
         let targetBaseYaw = Math.atan2(tang.x, -tang.z);
         let targetBasePitch = clamp(Math.asin(clamp(tang.y, -0.5, 0.5)) * 0.55, deg(-15), deg(16));
 
-        const blendStart = this.autoHike.segment === 'full' ? 0.92 : 0.84;
+        const blendStart = this.autoHike.segment === 'full' ? 0.94 : 0.90;
         if (this.autoHike.progress > blendStart) {
           const blend = THREE.MathUtils.smoothstep(this.autoHike.progress, blendStart, 1.0);
           const dxS = SUMMIT_STONE_POS.x - this.pos.x;
@@ -620,7 +628,7 @@ export class MountainCameraController {
           const stoneYaw = Math.atan2(dxS, -dzS);
           const unwrappedStone = shortestAngleTarget(targetBaseYaw, stoneYaw);
           targetBaseYaw = THREE.MathUtils.lerp(targetBaseYaw, unwrappedStone, blend);
-          targetBasePitch = THREE.MathUtils.lerp(targetBasePitch, deg(3), blend);
+          targetBasePitch = THREE.MathUtils.lerp(targetBasePitch, deg(6), blend);
           this.autoHike.lookYawOffset = THREE.MathUtils.lerp(this.autoHike.lookYawOffset, 0, blend * 0.25);
           this.autoHike.lookPitchOffset = THREE.MathUtils.lerp(this.autoHike.lookPitchOffset, 0, blend * 0.25);
         }
@@ -652,11 +660,11 @@ export class MountainCameraController {
     // 2. Wide Mountain-Range Drone Tour
     if (this.droneTour.active) {
       const tourDt = Math.min(dt, 0.12);
-      this.droneTour.t = (this.droneTour.t + tourDt / 56.0) % 1.0;
+      this.droneTour.t = (this.droneTour.t + tourDt / 60.0) % 1.0;
       const tourPos = this.droneTourCurve.getPointAt(this.droneTour.t);
       const tourTang = this.droneTourCurve.getTangentAt(this.droneTour.t);
 
-      const centerFocus = new THREE.Vector3(6, 76, 15);
+      const centerFocus = new THREE.Vector3(4, 80, -85);
       const toCenter = centerFocus.clone().sub(tourPos).normalize();
       const lookVec = toCenter.lerp(tourTang, 0.25).normalize();
 

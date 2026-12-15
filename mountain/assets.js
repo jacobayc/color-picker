@@ -4,7 +4,11 @@ import { createRng, getHeight, getNormal, trailCenterX, noise2, HIKE_SUMMIT_WAYP
 import {
   createHoarfrostCardTextures,
   createSnowPineBoughTexture,
+  createPaleGraniteTexture,
   createSummitStoneTexture,
+  createSummitPlaqueTexture,
+  createSummitNoticeTexture,
+  createWinterScrubTexture,
   createTrailMapTexture,
   createSignpostTexture,
   createTentGlowMap,
@@ -20,7 +24,7 @@ export const SAEBONG_DECK = {
 
 export const SUMMIT_STONE_POS = {
   x: 4.0,
-  z: -148.0,
+  z: -318.0,
 };
 
 export const KT_TOWER_POS = {
@@ -208,6 +212,79 @@ function createWinterReedClusterGeo() {
   return merged;
 }
 
+/**
+ * 3 intersecting alpha-cutout planes forming a dense dark-brown winter scrub shrub (~1.8m wide x 1.75m tall).
+ */
+function createWinterScrubBushGeo() {
+  const planes = [];
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const p = new THREE.Vector3();
+  const s = new THREE.Vector3(1, 1, 1);
+
+  for (let i = 0; i < 3; i++) {
+    const plane = new THREE.PlaneGeometry(1.85, 1.78, 2, 2);
+    const tilt = (i - 1) * 0.08;
+    q.setFromEuler(new THREE.Euler(tilt, (i * Math.PI) / 3, 0, 'YXZ'));
+    p.set(0, 0.84, 0);
+    m.compose(p, q, s);
+    plane.applyMatrix4(m);
+    planes.push(plane);
+  }
+  const merged = mergeGeometries(planes);
+  planes.forEach((g) => g.dispose());
+
+  // Soft upward-biased normals so bare winter twigs catch low-angle winter sun naturally
+  const norm = merged.attributes.normal;
+  for (let i = 0; i < norm.count; i++) {
+    const nx = norm.getX(i) * 0.55;
+    const ny = Math.max(0.35, Math.abs(norm.getY(i)) * 0.85 + 0.35);
+    const nz = norm.getZ(i) * 0.55;
+    const len = Math.hypot(nx, ny, nz) || 1;
+    norm.setXYZ(i, nx / len, ny / len, nz / len);
+  }
+  return merged;
+}
+
+/**
+ * Alpha-cutout green chain-link steel mesh fence texture matching left enclosure in image.png.
+ */
+function createGreenFenceTexture() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  ctx.strokeStyle = '#16a34a';
+  ctx.lineWidth = 4.5;
+  const step = 32;
+  for (let offset = -size; offset < size * 2; offset += step) {
+    ctx.beginPath();
+    ctx.moveTo(offset, 0);
+    ctx.lineTo(offset + size, size);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(offset + size, 0);
+    ctx.lineTo(offset, size);
+    ctx.stroke();
+  }
+
+  ctx.strokeStyle = '#15803d';
+  ctx.lineWidth = 7;
+  ctx.strokeRect(2, 2, size - 4, size - 4);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(3, 1.5);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function buildMountainAssets(textures) {
   const rng = createRng(11572026);
   const group = new THREE.Group();
@@ -257,109 +334,308 @@ export function buildMountainAssets(textures) {
   const beaconGeo = new THREE.SphereGeometry(0.24, 8, 8);
 
   // ---------------------------------------------------------------------------
-  // 1. SEONJARYEONG 1,157m TREELESS SUMMIT MONOLITH PLATEAU (선자령 정상석)
+  // 1. REAL SEONJARYEONG 1,157m SUMMIT MONOLITH & PLAZA (백두대간선자령 정상석)
   // ---------------------------------------------------------------------------
   const summitGroup = new THREE.Group();
   const sX = SUMMIT_STONE_POS.x;
   const sZ = SUMMIT_STONE_POS.z;
   const sY = getHeight(sX, sZ);
-  summitGroup.position.set(sX, sY - 0.10, sZ);
-  // Face oncoming hikers from the southern turbine trailhead (4.6, -142.2)
-  summitGroup.rotation.y = 0.14;
+  summitGroup.position.set(sX, sY - 0.08, sZ);
+  // Face due South (+Z) squarely toward incoming snow trail hikers
+  summitGroup.rotation.y = 0.0;
 
-  const graniteBodyMat = new THREE.MeshStandardMaterial({
-    map: textures.rock.map,
-    normalMap: textures.rock.normalMap,
-    color: 0x8a929e,
-    roughness: 0.84,
-    metalness: 0.04,
+  const paleGranite = createPaleGraniteTexture();
+  const paleGraniteMat = new THREE.MeshStandardMaterial({
+    map: paleGranite.map,
+    bumpMap: paleGranite.bumpMap,
+    bumpScale: 0.025,
+    color: 0xffffff,
+    roughness: 0.86,
+    metalness: 0.03,
   });
 
-  // Natural flat stone terrace apron under the monolith
-  const terraceGeo = new THREE.CylinderGeometry(2.35, 2.75, 0.24, 12);
-  const terraceMesh = new THREE.Mesh(terraceGeo, graniteBodyMat);
-  terraceMesh.position.y = 0.12;
-  terraceMesh.receiveShadow = true;
-  summitGroup.add(terraceMesh);
+  // Gravel-and-snow inner plaza pad inside granite curb (4.8m x 3.8m)
+  const padMat = new THREE.MeshStandardMaterial({
+    map: paleGranite.map,
+    color: 0xd8d5cd,
+    roughness: 0.94,
+    metalness: 0.01,
+  });
+  const innerPad = new THREE.Mesh(new THREE.BoxGeometry(4.85, 0.22, 3.85), padMat);
+  innerPad.position.y = 0.09;
+  innerPad.receiveShadow = true;
+  summitGroup.add(innerPad);
 
-  // Sculpted stepped granite plinth (0.52m tall)
-  const plinthGeo = new THREE.CylinderGeometry(1.26, 1.48, 0.56, 9);
-  const plinth = new THREE.Mesh(plinthGeo, graniteBodyMat);
-  plinth.position.y = 0.46;
-  plinth.castShadow = true;
-  plinth.receiveShadow = true;
-  summitGroup.add(plinth);
+  // Corner winter snow drifts inside curb border
+  [
+    [-1.85, 1.45, 0.78, 0.58],
+    [1.92, 1.42, 0.68, 0.54],
+    [-1.88, -1.42, 0.85, 0.62],
+    [1.82, -1.48, 0.72, 0.56],
+  ].forEach(([dx, dz, rx, rz]) => {
+    const cornerDrift = new THREE.Mesh(new THREE.SphereGeometry(0.45, 8, 5), snowCapMat);
+    cornerDrift.scale.set(rx, 0.22, rz);
+    cornerDrift.position.set(dx, 0.20, dz);
+    cornerDrift.receiveShadow = true;
+    summitGroup.add(cornerDrift);
+  });
 
-  // 3.2m Hero Seonjaryeong Pale-Gray Granite Monolith
-  const monolithGeo = new THREE.BoxGeometry(1.22, 2.52, 0.66, 5, 10, 3);
-  const mPos = monolithGeo.attributes.position;
-  for (let i = 0; i < mPos.count; i++) {
-    const vx = mPos.getX(i);
-    const vy = mPos.getY(i);
-    const vz = mPos.getZ(i);
-    const hT = (vy + 1.26) / 2.52;
-    const taper = 1.0 - hT * 0.24;
-    const edgeNoise = (noise2(vx * 3.2 + vy * 2.1, vz * 3.0 + vy * 1.4) - 0.5) * 0.11;
-    // Keep front (+Z) face relatively planar so engraved tablet aligns flush
-    const zVal = vz > 0.16 ? vz * taper : vz * taper + edgeNoise;
-    mPos.setXYZ(
-      i,
-      vx * taper + (Math.abs(vx) > 0.35 ? edgeNoise : 0),
-      vy + Math.sin((vx + 0.45) * 2.6) * 0.05 * hT,
-      zVal
-    );
+  // 22-block Rectangular Granite Curb Enclosure (5.2m x 4.2m)
+  const curbGeo = new THREE.BoxGeometry(0.72, 0.34, 0.30, 3, 2, 2);
+  const curbPos = curbGeo.attributes.position;
+  for (let i = 0; i < curbPos.count; i++) {
+    const vx = curbPos.getX(i);
+    const vy = curbPos.getY(i);
+    const vz = curbPos.getZ(i);
+    if (vy > 0.10) {
+      const n = (noise2(vx * 7.2 + 1.1, vz * 7.2 + 2.3) - 0.5) * 0.035;
+      curbPos.setXYZ(i, vx * 0.96, vy + n, vz * 0.92);
+    }
   }
-  monolithGeo.computeVertexNormals();
-  const monolith = new THREE.Mesh(monolithGeo, graniteBodyMat);
-  monolith.position.y = 1.94;
-  monolith.castShadow = true;
-  monolith.receiveShadow = true;
-  summitGroup.add(monolith);
+  curbGeo.computeVertexNormals();
 
-  // Engraved vertical granite face tablet (백두대간 / 선 자 령 / 해발 1,157m)
-  const summitTex = createSummitStoneTexture();
-  const facePlate = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.92, 1.88),
-    new THREE.MeshStandardMaterial({
-      map: summitTex.map,
-      bumpMap: summitTex.bumpMap,
-      bumpScale: 0.035,
-      roughness: 0.58,
-      metalness: 0.08,
-    })
+  // 7 front blocks + 7 back blocks + 4 left blocks + 4 right blocks = 22 total blocks
+  for (let i = 0; i < 7; i++) {
+    const bx = -2.28 + i * 0.76;
+    for (const side of [1, -1]) {
+      const blk = new THREE.Mesh(curbGeo, paleGraniteMat);
+      blk.position.set(bx, 0.16, side * 2.08 + (rng() - 0.5) * 0.03);
+      blk.rotation.y = (rng() - 0.5) * 0.05;
+      blk.castShadow = true;
+      blk.receiveShadow = true;
+      summitGroup.add(blk);
+    }
+  }
+  for (let i = 0; i < 4; i++) {
+    const bz = -1.24 + i * 0.825;
+    for (const side of [-1, 1]) {
+      const blk = new THREE.Mesh(curbGeo, paleGraniteMat);
+      blk.position.set(side * 2.58 + (rng() - 0.5) * 0.03, 0.16, bz);
+      blk.rotation.y = Math.PI * 0.5 + (rng() - 0.5) * 0.05;
+      blk.castShadow = true;
+      blk.receiveShadow = true;
+      summitGroup.add(blk);
+    }
+  }
+
+  // Broad Sculpted Dome-Shouldered Granite Pedestal (2.38m x 1.16m x 1.24m)
+  const pedGeo = new THREE.BoxGeometry(2.38, 1.16, 1.24, 16, 12, 8);
+  const pPos = pedGeo.attributes.position;
+  for (let i = 0; i < pPos.count; i++) {
+    let vx = pPos.getX(i);
+    let vy = pPos.getY(i);
+    let vz = pPos.getZ(i);
+    const hT = THREE.MathUtils.clamp((vy + 0.58) / 1.16, 0, 1);
+    const nx = vx / 1.19;
+    const nz = vz / 0.62;
+    // Rounded boulder shoulders peaking gently across upper horizontal span
+    const shoulderDrop = Math.pow(Math.abs(nx), 2.3) * 0.34 * hT + Math.pow(Math.abs(nz), 2.2) * 0.16 * hT;
+    const radialTaper = 1.0 - Math.pow(hT, 1.8) * 0.16;
+    const n = (noise2(vx * 2.4 + 4.1, vz * 2.4 + vy * 2.1) - 0.5) * 0.07;
+    // Keep center front plaque mount planar
+    const isPlaqueZone = vz > 0.38 && Math.abs(vx) < 0.45 && vy < 0.25 && vy > -0.45;
+    vx = vx * radialTaper + (isPlaqueZone ? 0 : n * 0.55);
+    vy = vy - shoulderDrop + (isPlaqueZone ? 0 : n * 0.35);
+    vz = vz * radialTaper + (isPlaqueZone ? 0 : n * 0.55);
+    pPos.setXYZ(i, vx, vy, vz);
+  }
+  pedGeo.computeVertexNormals();
+  const pedestal = new THREE.Mesh(pedGeo, paleGraniteMat);
+  pedestal.position.set(0, 0.76, 0);
+  pedestal.castShadow = true;
+  pedestal.receiveShadow = true;
+  summitGroup.add(pedestal);
+
+  // Polished Black Granite Coordinate Plaque embedded into front pedestal
+  const plaqueTex = createSummitPlaqueTexture();
+  const plaqueMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.68, 0.44, 0.045),
+    [
+      darkMetalMat,
+      darkMetalMat,
+      darkMetalMat,
+      darkMetalMat,
+      new THREE.MeshStandardMaterial({ map: plaqueTex, roughness: 0.24, metalness: 0.18 }),
+      darkMetalMat,
+    ]
   );
-  facePlate.position.set(0, 1.90, 0.302);
-  facePlate.rotation.x = -0.0314;
-  facePlate.receiveShadow = true;
-  summitGroup.add(facePlate);
+  plaqueMesh.position.set(0, 0.66, 0.605);
+  plaqueMesh.rotation.x = -0.05;
+  plaqueMesh.castShadow = true;
+  summitGroup.add(plaqueMesh);
 
-  // Snow cap banked across top shoulder & base windward skirt of the stone
-  const stoneSnow = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), snowCapMat);
-  stoneSnow.scale.set(1.22, 0.32, 0.72);
-  stoneSnow.position.set(0, 3.18, -0.04);
-  summitGroup.add(stoneSnow);
+  // Towering 4.2m Sculpted Vertical Granite Stele (1.26m x 2.85m x 0.64m on pedestal top)
+  const steleGeo = new THREE.BoxGeometry(1.26, 2.85, 0.64, 14, 28, 6);
+  const stPos = steleGeo.attributes.position;
+  for (let i = 0; i < stPos.count; i++) {
+    let vx = stPos.getX(i);
+    let vy = stPos.getY(i);
+    let vz = stPos.getZ(i);
+    const hT = THREE.MathUtils.clamp((vy + 1.425) / 2.85, 0, 1);
+    const nx = vx / 0.63;
+
+    // Gentle vertical boulder contour & rounded natural peak above hT = 0.84
+    const peakTaper = hT > 0.84 ? Math.pow((hT - 0.84) / 0.16, 1.45) * 0.44 : 0.0;
+    const widthFactor = 1.0 - hT * 0.08 - peakTaper + Math.sin(hT * Math.PI * 2.2) * 0.045;
+    const crownDrop = Math.pow(Math.abs(nx), 2.1) * 0.30 * Math.pow(hT, 3.0);
+
+    const edgeWobble = (noise2(vy * 2.3 + 2.7, vx * 3.1 + vz * 3.4) - 0.5) * 0.095;
+    const zTaper = 1.0 - hT * 0.18;
+
+    // Keep front text face (+Z) cleanly planar with soft edge relief only along far margins/top crest
+    const isFrontFace = vz > 0.24;
+    const marginMask = THREE.MathUtils.smoothstep(Math.abs(nx), 0.72, 1.0);
+    vx = vx * widthFactor + (isFrontFace ? marginMask * edgeWobble * 0.55 : edgeWobble * 0.85);
+    vy = vy - crownDrop + (isFrontFace ? 0 : edgeWobble * 0.35);
+    vz = isFrontFace
+      ? 0.32 * zTaper - marginMask * 0.025
+      : vz * zTaper + edgeWobble * 0.75;
+
+    stPos.setXYZ(i, vx, vy, vz);
+  }
+  steleGeo.computeVertexNormals();
+
+  const summitTex = createSummitStoneTexture();
+  const steleFrontMat = new THREE.MeshStandardMaterial({
+    map: summitTex.map,
+    bumpMap: summitTex.bumpMap,
+    bumpScale: 0.05,
+    color: 0xffffff,
+    roughness: 0.82,
+    metalness: 0.03,
+  });
+  const steleMesh = new THREE.Mesh(steleGeo, [
+    paleGraniteMat,
+    paleGraniteMat,
+    paleGraniteMat,
+    paleGraniteMat,
+    steleFrontMat,
+    paleGraniteMat,
+  ]);
+  steleMesh.position.set(0, 2.58, 0);
+  steleMesh.castShadow = true;
+  steleMesh.receiveShadow = true;
+  summitGroup.add(steleMesh);
 
   group.add(summitGroup);
 
-  // Legacy smaller stone marker nearby at (6.5, -146.6)
-  const legacyGroup = new THREE.Group();
-  legacyGroup.position.set(6.5, getHeight(6.5, -146.6) - 0.06, -146.6);
-  legacyGroup.rotation.y = -0.18;
-  const legacyStone = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.94, 0.28), graniteBodyMat);
-  legacyStone.position.y = 0.47;
-  legacyStone.castShadow = true;
-  legacyStone.receiveShadow = true;
-  const legacyCap = new THREE.Mesh(new THREE.SphereGeometry(0.24, 6, 4), snowCapMat);
-  legacyCap.scale.set(1.1, 0.35, 0.75);
-  legacyCap.position.y = 0.95;
-  legacyGroup.add(legacyStone, legacyCap);
-  group.add(legacyGroup);
+  // Forest-Green Steel-Mesh Protective Fence Enclosure on Left (x = -7.2..-2.2, z = -324..-319)
+  const fenceGroup = new THREE.Group();
+  const greenPoleMat = new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.45, metalness: 0.42 });
+  const greenMeshTex = createGreenFenceTexture();
+  const greenMeshMat = new THREE.MeshStandardMaterial({
+    map: greenMeshTex,
+    alphaTest: 0.25,
+    transparent: false,
+    side: THREE.DoubleSide,
+    roughness: 0.55,
+  });
 
-  // National Triangulation Survey Mark (삼각점) at (1.5, -147.2)
-  const trigX = 1.5, trigZ = -147.2;
+  const fencePanels = [
+    [-7.2, -319.0, -2.2, -319.0],
+    [-2.2, -319.0, -2.2, -324.0],
+    [-2.2, -324.0, -7.2, -324.0],
+    [-7.2, -324.0, -7.2, -319.0],
+  ];
+  const fenceH = 1.52;
+  fencePanels.forEach(([x0, z0, x1, z1]) => {
+    const y0 = getHeight(x0, z0);
+    const y1 = getHeight(x1, z1);
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const yaw = Math.atan2(x1 - x0, z1 - z0);
+
+    // Posts (including midpoint)
+    [0, 0.5, 1].forEach((t) => {
+      const px = THREE.MathUtils.lerp(x0, x1, t);
+      const pz = THREE.MathUtils.lerp(z0, z1, t);
+      const py = getHeight(px, pz);
+      const fPost = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, fenceH + 0.18, 6), greenPoleMat);
+      fPost.position.set(px, py + fenceH * 0.5, pz);
+      fPost.castShadow = true;
+      fenceGroup.add(fPost);
+    });
+
+    // Top & bottom horizontal green rails
+    for (const rh of [0.16, fenceH - 0.04]) {
+      const railGeo = makeSegmentCylinder(
+        new THREE.Vector3(x0, y0 + rh, z0),
+        new THREE.Vector3(x1, y1 + rh, z1),
+        0.024, 0.024, 5
+      );
+      if (railGeo) fenceGroup.add(new THREE.Mesh(railGeo, greenPoleMat));
+    }
+
+    // Wire-mesh panel plane
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(len, fenceH - 0.22), greenMeshMat);
+    panel.position.set((x0 + x1) * 0.5, (y0 + y1) * 0.5 + fenceH * 0.5 + 0.06, (z0 + z1) * 0.5);
+    panel.rotation.y = yaw + Math.PI * 0.5;
+    fenceGroup.add(panel);
+  });
+
+  // Small brown wooden ecology sign mounted inside green fence facing plaza (just like image.png)
+  const ecoTex = createSignpostTexture('고산초지 보호구역', '자연생태 복원 관찰지');
+  const ecoSign = new THREE.Mesh(
+    new THREE.BoxGeometry(0.92, 0.58, 0.05),
+    [deckWoodMat, deckWoodMat, deckWoodMat, deckWoodMat, new THREE.MeshStandardMaterial({ map: ecoTex, roughness: 0.72 }), deckWoodMat]
+  );
+  ecoSign.position.set(-4.7, getHeight(-4.7, -320.2) + 0.85, -320.2);
+  ecoSign.rotation.x = -0.35;
+  ecoSign.rotation.y = 0.25;
+  fenceGroup.add(ecoSign);
+  group.add(fenceGroup);
+
+  // White-and-Green 안내문 Notice Board on Right-Rear (x=+9.2, z=-321.5)
+  const noticeX = 9.2, noticeZ = -321.5;
+  const noticeGroup = new THREE.Group();
+  noticeGroup.position.set(noticeX, getHeight(noticeX, noticeZ) - 0.08, noticeZ);
+  noticeGroup.rotation.y = -0.14;
+  for (const px of [-0.54, 0.54]) {
+    const nPost = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.042, 1.88, 6), greenPoleMat);
+    nPost.position.set(px, 0.94, 0);
+    nPost.castShadow = true;
+    noticeGroup.add(nPost);
+  }
+  const noticeTex = createSummitNoticeTexture();
+  const noticeBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(1.36, 1.02, 0.045),
+    [
+      greenPoleMat, greenPoleMat, greenPoleMat, greenPoleMat,
+      new THREE.MeshStandardMaterial({ map: noticeTex, roughness: 0.62 }),
+      greenPoleMat,
+    ]
+  );
+  noticeBoard.position.set(0, 1.38, 0);
+  noticeBoard.castShadow = true;
+  noticeGroup.add(noticeBoard);
+  group.add(noticeGroup);
+
+  // Two Pale Granite Resting Benches on Right Edge (x=+9.6, z=-314.0 & x=+10.2, z=-310.2)
+  [
+    { x: 9.6, z: -314.0, ry: -Math.PI * 0.45 },
+    { x: 10.2, z: -310.2, ry: -Math.PI * 0.52 },
+  ].forEach((b) => {
+    const bGroup = new THREE.Group();
+    bGroup.position.set(b.x, getHeight(b.x, b.z) - 0.06, b.z);
+    bGroup.rotation.y = b.ry;
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.14, 0.46), paleGraniteMat);
+    seat.position.y = 0.42;
+    seat.castShadow = true;
+    seat.receiveShadow = true;
+    bGroup.add(seat);
+    for (const lx of [-0.54, 0.54]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.38), paleGraniteMat);
+      leg.position.set(lx, 0.18, 0);
+      leg.castShadow = true;
+      bGroup.add(leg);
+    }
+    group.add(bGroup);
+  });
+
+  // National Triangulation Survey Mark (삼각점) at (0.4, -313.6)
+  const trigX = 0.4, trigZ = -313.6;
   const trigGroup = new THREE.Group();
   trigGroup.position.set(trigX, getHeight(trigX, trigZ) - 0.04, trigZ);
-  const trigPost = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.32, 0.22), graniteBodyMat);
+  const trigPost = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.32, 0.22), paleGraniteMat);
   trigPost.position.y = 0.16;
   const trigBrass = new THREE.Mesh(
     new THREE.CylinderGeometry(0.055, 0.055, 0.03, 12),
@@ -368,7 +644,7 @@ export function buildMountainAssets(textures) {
   trigBrass.position.y = 0.325;
   trigGroup.add(trigPost, trigBrass);
   for (const [cx, cz] of [[-0.55, -0.55], [0.55, -0.55], [-0.55, 0.55], [0.55, 0.55]]) {
-    const corner = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.10), graniteBodyMat);
+    const corner = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.18, 0.10), paleGraniteMat);
     corner.position.set(cx, 0.09, cz);
     trigGroup.add(corner);
   }
@@ -399,15 +675,15 @@ export function buildMountainAssets(textures) {
     group.add(spGroup);
   }
 
-  // Summit Baekdudaegan signpost (0.4, -143.6)
-  addSignpost(0.4, -143.6, 0.18, [
+  // Summit Baekdudaegan signpost (-2.8, -310.8)
+  addSignpost(-2.8, -310.8, 0.22, [
     { title: '← 곤신봉 4.8km', sub: '매봉 · 소황병산', side: -1, yawOffset: 0.12 },
     { title: '대관령 5.7km →', sub: '국사성황당 · 새봉', side: 1, yawOffset: -0.10 },
   ]);
 
-  // Solar Multi-Purpose Rescue Location Post (다목적 위치표지판 선자령 01-12) at (-1.8, -144.8)
+  // Solar Multi-Purpose Rescue Location Post (다목적 위치표지판 선자령 01-12) at (11.4, -318.2)
   const rescueGroup = new THREE.Group();
-  rescueGroup.position.set(-1.8, getHeight(-1.8, -144.8) - 0.1, -144.8);
+  rescueGroup.position.set(11.4, getHeight(11.4, -318.2) - 0.1, -318.2);
   const rescuePole = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 2.85, 8), darkMetalMat);
   rescuePole.position.y = 1.42;
   rescuePole.castShadow = true;
@@ -506,7 +782,7 @@ export function buildMountainAssets(textures) {
 
   // Concrete corner foundation piers
   for (const [fx, fz] of [[-baseHalf, -baseHalf], [baseHalf, -baseHalf], [baseHalf, baseHalf], [-baseHalf, baseHalf]]) {
-    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.2, 0.65), graniteBodyMat);
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.2, 0.65), paleGraniteMat);
     pier.position.set(fx, 0.35, fz);
     pier.castShadow = true;
     ktGroup.add(pier);
@@ -765,16 +1041,17 @@ export function buildMountainAssets(textures) {
     { title: '새봉 전망대 →', sub: '동해 조망 120m', side: 1, yawOffset: -0.15 },
     { title: '← 선자령 정상 2.1km', sub: '백패킹 박지 1.2km', side: -1, yawOffset: 0.15 },
   ]);
-  addSignpost(trailCenterX(-32) + 2.5, -32.0, -0.25, [
-    { title: '선자령 정상 0.4km ↑', sub: '풍력 능선길', side: 0, yawOffset: 0 },
+  addSignpost(trailCenterX(-112) + 2.5, -112.0, -0.25, [
+    { title: '선자령 정상 0.2km ↑', sub: '겨울 관목 눈길', side: 0, yawOffset: 0 },
   ]);
 
-  // Hiking trail ribbon marker posts along parkji -> summit ridge
+  // Wooden trail marker posts through open Parkji -> Turbine meadow (z > -115)
   const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.55, side: THREE.DoubleSide });
   const ribbonGeo = new THREE.PlaneGeometry(0.11, 0.36);
   const markerPostGeos = [];
   for (let i = 0; i < HIKE_SUMMIT_WAYPOINTS.length - 1; i++) {
     const [wx, wz] = HIKE_SUMMIT_WAYPOINTS[i];
+    if (wz <= -115) continue;
     const side = i % 2 === 0 ? 1.55 : -1.55;
     const mx = wx + side;
     const my = getHeight(mx, wz);
@@ -812,10 +1089,10 @@ export function buildMountainAssets(textures) {
     if (Math.hypot(x - SAEBONG_DECK.x, z - SAEBONG_DECK.z) < 7.5) return false;
     // Keep backpacking parkji saddle open
     if (z >= -40 && z <= 48 && Math.abs(x) < 28) return false;
-    // CRITICAL: Keep Seonjaryeong 1,157m summit broad treeless plateau (r > 32m tree-free!)
-    if (Math.hypot(x - SUMMIT_STONE_POS.x, z - SUMMIT_STONE_POS.z) < 34.0) return false;
-    // Also keep exposed high wind-turbine spine bare above z < -20
-    if (z < -20 && Math.abs(x) < 26) return false;
+    // Keep upper alpine turbine meadow & winter scrub trail corridor free of tall conifers
+    if (z < -15 && Math.abs(x) < 42) return false;
+    // CRITICAL: Keep Seonjaryeong 1,157m summit broad treeless plateau (r > 42m conifer-free!)
+    if (Math.hypot(x - SUMMIT_STONE_POS.x, z - SUMMIT_STONE_POS.z) < 42.0) return false;
     return true;
   }
 
@@ -858,24 +1135,24 @@ export function buildMountainAssets(textures) {
   }
 
   // B. Mid & upper sheltered forest flanks west & east of parkji / lower slopes (~1,200 additional trees)
-  for (let i = 0; i < 650; i++) {
-    const z = -125 + rng() * 390;
+  for (let i = 0; i < 820; i++) {
+    const z = -345 + rng() * 610;
     const side = rng() > 0.5 ? 1 : -1;
-    const distFromSpine = 28 + rng() * 125;
+    const distFromSpine = 34 + rng() * 130;
     const x = side * distFromSpine;
     if (!canPlaceFir(x, z, 5.0)) continue;
     const n = getNormal(x, z);
     if (n.y < 0.42) continue;
-    const nearFlag = Math.abs(x) < 58 && z > -55 && z < 235;
+    const nearFlag = Math.abs(x) < 62 && z > -145 && z < 235;
     addFirInstance(x, z, 0.85 + rng() * 0.75, nearFlag);
   }
 
   // C. Deep outer Baekdudaegan valley & mountain flank forest fills (~650 background trees)
-  for (let i = 0; i < 720; i++) {
+  for (let i = 0; i < 760; i++) {
     const angle = rng() * Math.PI * 2;
-    const r = 135 + rng() * 290;
+    const r = 135 + rng() * 330;
     const x = Math.cos(angle) * r;
-    const z = 30 + Math.sin(angle) * r * 1.15;
+    const z = -45 + Math.sin(angle) * r * 1.15;
     if (!canPlaceFir(x, z, 6.0)) continue;
     const n = getNormal(x, z);
     if (n.y < 0.46) continue;
@@ -1078,7 +1355,131 @@ export function buildMountainAssets(textures) {
   spawnFrostCards(frostCardsB, frostCardTexs[1]);
 
   // ---------------------------------------------------------------------------
-  // 7. ~360 WINTER ALPINE REEDS (겨울 억새) ALONG RIDGE & SUMMIT GRASSLANDS
+  // 6B. WINDING WINTER SCRUB-OAK SNOW TRAIL (z = -108 -> -300 + SUMMIT PLAZA RIM)
+  // ---------------------------------------------------------------------------
+  const scrubGeo = createWinterScrubBushGeo();
+  const scrubTexs = createWinterScrubTexture();
+  const scrubBucketA = [];
+  const scrubBucketB = [];
+
+  function pushScrub(x, z, sc, idx) {
+    if (Math.abs(x - trailCenterX(z)) < 2.15) return;
+    if (Math.hypot(x - SUMMIT_STONE_POS.x, z - SUMMIT_STONE_POS.z) < 12.2) return;
+    const n = getNormal(x, z);
+    if (n.y < 0.45) return;
+
+    const y = getHeight(x, z) - 0.08;
+    const mat = new THREE.Matrix4().compose(
+      new THREE.Vector3(x, y, z),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(
+        (rng() - 0.5) * 0.14,
+        rng() * Math.PI * 2,
+        (rng() - 0.5) * 0.14
+      )),
+      new THREE.Vector3(sc * (0.9 + rng() * 0.25), sc, sc * (0.9 + rng() * 0.25))
+    );
+    const shade = 0.84 + rng() * 0.22;
+    const col = new THREE.Color().setRGB(shade, shade * 0.96, shade * 0.92);
+    (idx % 2 === 0 ? scrubBucketA : scrubBucketB).push({ matrix: mat, color: col });
+  }
+
+  let scrubIdx = 0;
+  // Dense immediate scrub thickets hugging both banks of the ~200m serpentine snow trail
+  for (let z = -108; z >= -298; z -= 0.78) {
+    const cx = trailCenterX(z);
+    for (const side of [-1, 1]) {
+      const xNear = cx + side * (2.25 + rng() * 3.15);
+      pushScrub(xNear, z + (rng() - 0.5) * 0.65, 0.78 + rng() * 0.42, scrubIdx++);
+      if (rng() > 0.25) {
+        const xMid = cx + side * (5.2 + rng() * 9.5);
+        pushScrub(xMid, z + (rng() - 0.5) * 1.4, 0.90 + rng() * 0.55, scrubIdx++);
+      }
+    }
+  }
+
+  // Broader winter scrub hillside spreading west/east off the trail shoulders
+  for (let i = 0; i < 260; i++) {
+    const z = -302 + rng() * 195;
+    const cx = trailCenterX(z);
+    const side = rng() > 0.5 ? 1 : -1;
+    const x = cx + side * (11.5 + rng() * 16.5);
+    pushScrub(x, z, 0.95 + rng() * 0.70, scrubIdx++);
+  }
+
+  // Summit plaza perimeter scrub framing horizon & green fence / notice board
+  for (let i = 0; i < 220; i++) {
+    const ang = rng() * Math.PI * 2;
+    const rad = 12.6 + rng() * 23.0;
+    const x = SUMMIT_STONE_POS.x + Math.cos(ang) * rad;
+    const z = (SUMMIT_STONE_POS.z + 2.0) + Math.sin(ang) * rad;
+    if (z > -316 && Math.abs(x - trailCenterX(z)) < 3.4) continue;
+    pushScrub(x, z, 0.85 + rng() * 0.65, scrubIdx++);
+  }
+
+  function spawnScrubTier(items, tex) {
+    if (!items.length) return;
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex,
+      alphaTest: 0.30,
+      transparent: false,
+      side: THREE.DoubleSide,
+      roughness: 0.90,
+      metalness: 0.02,
+    });
+    const inst = new THREE.InstancedMesh(scrubGeo, mat, items.length);
+    inst.castShadow = true;
+    inst.receiveShadow = true;
+    inst.customDepthMaterial = new THREE.MeshDepthMaterial({
+      depthPacking: THREE.RGBADepthPacking,
+      map: tex,
+      alphaTest: 0.30,
+      side: THREE.DoubleSide,
+    });
+    items.forEach((it, idx) => {
+      inst.setMatrixAt(idx, it.matrix);
+      inst.setColorAt(idx, it.color);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    group.add(inst);
+  }
+
+  spawnScrubTier(scrubBucketA, scrubTexs[0]);
+  spawnScrubTier(scrubBucketB, scrubTexs[1]);
+
+  // 18 Small Colored Hiking Trail Ribbons tied onto scrub-edge twigs along z = -120 -> -290
+  const scrubRibbonColors = [0xfacc15, 0xf472b6, 0xf97316];
+  const scrubRibbonMats = scrubRibbonColors.map((hex) =>
+    new THREE.MeshStandardMaterial({ color: hex, roughness: 0.5, side: THREE.DoubleSide })
+  );
+  const scrubTwigGeo = new THREE.CylinderGeometry(0.012, 0.020, 1.45, 4);
+  const scrubRibbonPlane = new THREE.PlaneGeometry(0.075, 0.28);
+  const twigStubGeos = [];
+  for (let i = 0; i < 18; i++) {
+    const rz = -122 - i * 9.8;
+    const side = i % 2 === 0 ? 1 : -1;
+    const rx = trailCenterX(rz) + side * (2.15 + (i % 3) * 0.14);
+    const ry = getHeight(rx, rz);
+
+    const twig = scrubTwigGeo.clone();
+    twig.rotateZ(side * 0.24);
+    twig.translate(rx, ry + 0.66, rz);
+    twigStubGeos.push(twig);
+
+    const rMesh = new THREE.Mesh(scrubRibbonPlane, scrubRibbonMats[i % scrubRibbonMats.length]);
+    rMesh.position.set(rx - side * 0.14, ry + 1.24 + (i % 2) * 0.12, rz + 0.03);
+    rMesh.rotation.set(0.08, (i * 1.1) % Math.PI, side * -0.14);
+    group.add(rMesh);
+  }
+  if (twigStubGeos.length) {
+    const twigsMesh = new THREE.Mesh(mergeGeometries(twigStubGeos), barkMat);
+    twigsMesh.castShadow = true;
+    group.add(twigsMesh);
+    twigStubGeos.forEach((g) => g.dispose());
+  }
+
+  // ---------------------------------------------------------------------------
+  // 7. ~440 WINTER ALPINE REEDS (겨울 억새) ALONG SUMMIT CLEARING & SCRUB EDGES
   // ---------------------------------------------------------------------------
   const reedGeo = createWinterReedClusterGeo();
   const reedMat = new THREE.MeshStandardMaterial({
@@ -1088,14 +1489,19 @@ export function buildMountainAssets(textures) {
     side: THREE.DoubleSide,
   });
   const reedTransforms = [];
-  for (let i = 0; i < 360; i++) {
-    const z = -168 + rng() * 310;
-    const x = (rng() - 0.5) * 54;
+  for (let i = 0; i < 440; i++) {
+    const nearSummit = i < 140;
+    const z = nearSummit
+      ? SUMMIT_STONE_POS.z + (rng() - 0.5) * 42
+      : -340 + rng() * 490;
+    const x = nearSummit
+      ? SUMMIT_STONE_POS.x + (rng() - 0.5) * 42
+      : (rng() - 0.5) * 56;
     if (Math.abs(x - trailCenterX(z)) < 2.2) continue;
-    if (Math.hypot(x - SUMMIT_STONE_POS.x, z - SUMMIT_STONE_POS.z) < 3.4) continue;
+    if (Math.hypot(x - SUMMIT_STONE_POS.x, z - SUMMIT_STONE_POS.z) < 4.4) continue;
     if (Math.hypot(x - SAEBONG_DECK.x, z - SAEBONG_DECK.z) < 4.8) continue;
     const y = getHeight(x, z) - 0.04;
-    const sc = 0.75 + rng() * 0.75;
+    const sc = 0.78 + rng() * 0.75;
     reedTransforms.push(
       new THREE.Matrix4().compose(
         new THREE.Vector3(x, y, z),
@@ -1113,10 +1519,10 @@ export function buildMountainAssets(textures) {
   // Granite Outcrops scattered along exposed ridges
   const rockGeo = createGraniteRockGeo();
   const rockTransforms = [];
-  for (let i = 0; i < 42; i++) {
-    const x = (rng() > 0.5 ? 1 : -1) * (10 + rng() * 44);
-    const z = -165 + rng() * 340;
-    if (Math.hypot(x - SUMMIT_STONE_POS.x, z - SUMMIT_STONE_POS.z) < 4.5) continue;
+  for (let i = 0; i < 54; i++) {
+    const x = (rng() > 0.5 ? 1 : -1) * (10 + rng() * 46);
+    const z = -345 + rng() * 520;
+    if (Math.hypot(x - SUMMIT_STONE_POS.x, z - SUMMIT_STONE_POS.z) < 12.5) continue;
     if (Math.abs(x - trailCenterX(z)) < 4.5) continue;
     const y = getHeight(x, z) - 0.2;
     const sc = 0.7 + rng() * 1.4;
@@ -1494,20 +1900,23 @@ export function buildMountainAssets(textures) {
   });
 
   // ---------------------------------------------------------------------------
-  // 9. 14 ARTICULATED WIND TURBINES ON NORTH & WEST CRESTS
+  // 9. 16 ARTICULATED WIND TURBINES ON MEADOW, NW SUMMIT HORIZON & WEST PLATEAU
   // ---------------------------------------------------------------------------
   const turbineSpecs = [
-    // Wind turbine crest section between parkji and summit (z = -48 .. -124)
-    { x: -24.0, z: -52.0, sc: 1.15, yaw: -0.28, speed: 0.44, phase: 0.4 },
-    { x: 24.5,  z: -68.0, sc: 1.08, yaw: -0.34, speed: 0.50, phase: 1.9 },
-    { x: -21.0, z: -92.0, sc: 1.02, yaw: -0.26, speed: 0.41, phase: 3.1 },
-    { x: 26.0,  z: -116.0, sc: 0.98, yaw: -0.31, speed: 0.47, phase: 0.9 },
-    // Beyond summit along northern Baekdudaegan spine
-    { x: -22.0, z: -188.0, sc: 0.96, yaw: -0.29, speed: 0.43, phase: 2.2 },
-    { x: 18.0,  z: -248.0, sc: 0.95, yaw: -0.32, speed: 0.46, phase: 4.4 },
-    { x: -12.0, z: -315.0, sc: 0.94, yaw: -0.26, speed: 0.42, phase: 1.4 },
-    { x: 18.0,  z: -390.0, sc: 0.92, yaw: -0.30, speed: 0.47, phase: 3.6 },
-    { x: -28.0, z: -475.0, sc: 0.90, yaw: -0.24, speed: 0.44, phase: 0.8 },
+    // Wind turbine meadow crest north of parkji (바람의 언덕 z = -48 .. -118)
+    { x: -24.0, z: -48.0,  sc: 1.15, yaw: -0.28, speed: 0.44, phase: 0.4 },
+    { x: 24.5,  z: -68.0,  sc: 1.08, yaw: -0.34, speed: 0.50, phase: 1.9 },
+    { x: -21.0, z: -94.0,  sc: 1.02, yaw: -0.26, speed: 0.41, phase: 3.1 },
+    { x: 26.0,  z: -118.0, sc: 0.98, yaw: -0.31, speed: 0.47, phase: 0.9 },
+    // Flanking mid-distance outside winter scrub trail corridor
+    { x: -44.0, z: -185.0, sc: 0.98, yaw: -0.29, speed: 0.43, phase: 2.2 },
+    { x: 46.0,  z: -245.0, sc: 0.96, yaw: -0.32, speed: 0.46, phase: 4.4 },
+    // NW & North Baekdudaegan horizon behind summit (visible past left green fence in image.png)
+    { x: -46.0,  z: -372.0, sc: 1.02, yaw: -0.25, speed: 0.43, phase: 1.4 },
+    { x: -82.0,  z: -425.0, sc: 0.96, yaw: -0.28, speed: 0.46, phase: 3.2 },
+    { x: -26.0,  z: -468.0, sc: 0.94, yaw: -0.27, speed: 0.42, phase: 2.0 },
+    { x: -118.0, z: -488.0, sc: 0.92, yaw: -0.24, speed: 0.45, phase: 0.7 },
+    { x: 22.0,   z: -520.0, sc: 0.92, yaw: -0.30, speed: 0.47, phase: 3.6 },
     // Daegwallyeong western plateau turbines
     { x: -72.0,  z: 78.0,  sc: 0.95, yaw: -0.22, speed: 0.40, phase: 1.2 },
     { x: -102.0, z: 128.0, sc: 0.90, yaw: -0.25, speed: 0.44, phase: 2.7 },

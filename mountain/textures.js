@@ -521,96 +521,201 @@ export function createSnowPineBoughTexture() {
   return tex;
 }
 
+function paintPaleGraniteCanvas(cCtx, bCtx, w, h, seed) {
+  const rng = createTexRng(seed);
+
+  // Bright pale silver-white Korean granite base matching real Seonjaryeong stone
+  const baseGrad = cCtx.createLinearGradient(0, 0, w, h);
+  baseGrad.addColorStop(0.0, '#d7dce3');
+  baseGrad.addColorStop(0.5, '#cbd2db');
+  baseGrad.addColorStop(1.0, '#c0c7d1');
+  cCtx.fillStyle = baseGrad;
+  cCtx.fillRect(0, 0, w, h);
+
+  bCtx.fillStyle = '#9a9a9a';
+  bCtx.fillRect(0, 0, w, h);
+
+  // Subtle bush-hammered chisel horizontal tooth bands & natural boulder tone drift
+  for (let i = 0; i < 420; i++) {
+    const x = rng() * w;
+    const y = rng() * h;
+    const bw = 14 + rng() * 38;
+    const bh = 6 + rng() * 14;
+    const delta = Math.floor((rng() - 0.5) * 18);
+    cCtx.fillStyle = `rgba(${208 + delta}, ${214 + delta}, ${222 + delta}, 0.14)`;
+    cCtx.fillRect(x, y, bw, bh);
+  }
+
+  // Fine quartz, feldspar, and dark biotite mica salt-and-pepper granite speckles
+  const speckCount = Math.round((w * h) / 14);
+  for (let i = 0; i < speckCount; i++) {
+    const x = rng() * w;
+    const y = rng() * h;
+    const r = 0.8 + rng() * 2.2;
+    const roll = rng();
+    if (roll < 0.24) {
+      // Dark biotite grain
+      const lum = 56 + Math.floor(rng() * 52);
+      cCtx.fillStyle = `rgba(${lum}, ${lum + 3}, ${lum + 7}, 0.42)`;
+      bCtx.fillStyle = 'rgb(122,122,122)';
+    } else if (roll < 0.58) {
+      // Bright quartz sparkle
+      const lum = 228 + Math.floor(rng() * 26);
+      cCtx.fillStyle = `rgba(${lum}, ${lum + 1}, 255, 0.45)`;
+      bCtx.fillStyle = 'rgb(174,174,174)';
+    } else {
+      // Mid pale-gray feldspar grain
+      const lum = 165 + Math.floor(rng() * 44);
+      cCtx.fillStyle = `rgba(${lum}, ${lum + 3}, ${lum + 8}, 0.36)`;
+      bCtx.fillStyle = 'rgb(148,148,148)';
+    }
+    cCtx.fillRect(x, y, r, r);
+    bCtx.fillRect(x, y, r, r);
+  }
+}
+
 /**
- * Generates high-contrast weathered pale-gray Korean granite summit monolith texture (선자령 1,157m) + bump map.
+ * Tileable 512x512 pale silver-white Korean granite texture + bumpMap for pedestal, sides, curb, and benches.
+ */
+export function createPaleGraniteTexture() {
+  const size = 512;
+  const colorCanvas = makeCanvas(size, size);
+  const bumpCanvas = makeCanvas(size, size);
+  paintPaleGraniteCanvas(
+    colorCanvas.getContext('2d'),
+    bumpCanvas.getContext('2d'),
+    size,
+    size,
+    1158
+  );
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.colorSpace = THREE.NoColorSpace;
+
+  return { map, bumpMap };
+}
+
+/**
+ * Real Seonjaryeong summit stele front face (1024x1536): pale silver-white Korean granite
+ * with circular 白頭大幹 ridge seal, deep-carved 7-char vertical '백두대간선자령', and bottom mileage inscription.
  */
 export function createSummitStoneTexture() {
-  const w = 512;
-  const h = 768;
-  const rng = createTexRng(1157);
+  const w = 1024;
+  const h = 1536;
 
   const colorCanvas = makeCanvas(w, h);
   const cCtx = colorCanvas.getContext('2d');
   const bumpCanvas = makeCanvas(w, h);
   const bCtx = bumpCanvas.getContext('2d');
 
-  // Pale-gray weathered natural granite base (matching real Seonjaryeong stone)
-  const baseGrad = cCtx.createLinearGradient(0, 0, w, h);
-  baseGrad.addColorStop(0.0, '#8b929d');
-  baseGrad.addColorStop(0.5, '#727985');
-  baseGrad.addColorStop(1.0, '#5a606c');
-  cCtx.fillStyle = baseGrad;
+  paintPaleGraniteCanvas(cCtx, bCtx, w, h, 1157);
+
+  // Faint natural vertical stone weathering streak (no dark box backdrop!)
+  const weatherGrad = cCtx.createLinearGradient(0, 0, w, 0);
+  weatherGrad.addColorStop(0.0, 'rgba(130, 140, 154, 0.14)');
+  weatherGrad.addColorStop(0.2, 'rgba(255, 255, 255, 0.0)');
+  weatherGrad.addColorStop(0.8, 'rgba(255, 255, 255, 0.0)');
+  weatherGrad.addColorStop(1.0, 'rgba(120, 130, 144, 0.16)');
+  cCtx.fillStyle = weatherGrad;
   cCtx.fillRect(0, 0, w, h);
 
-  bCtx.fillStyle = '#929292';
-  bCtx.fillRect(0, 0, w, h);
+  // Subtle snow wisps dusted only near the bottom base seam
+  const baseSnowGrad = cCtx.createLinearGradient(0, h - 75, 0, h);
+  baseSnowGrad.addColorStop(0.0, 'rgba(244, 248, 255, 0.0)');
+  baseSnowGrad.addColorStop(1.0, 'rgba(244, 248, 255, 0.58)');
+  cCtx.fillStyle = baseSnowGrad;
+  cCtx.fillRect(0, h - 75, w, 75);
 
-  // Granite mineral speckles & natural stone fissures
-  for (let i = 0; i < 12000; i++) {
-    const x = rng() * w;
-    const y = rng() * h;
-    const r = 1 + rng() * 3.4;
-    const lum = 78 + Math.floor(rng() * 105);
-    cCtx.fillStyle = `rgba(${lum}, ${lum + 3}, ${lum + 7}, 0.52)`;
-    cCtx.fillRect(x, y, r, r);
+  const drawSealAndInscriptions = (ctx, ink, highlightInk) => {
+    // 1. Circular Baekdudaegan Mountain Ridge Seal (y = 205, r = 68)
+    const sx = w * 0.5;
+    const sy = 205;
+    const sr = 68;
 
-    const bLum = 110 + Math.floor(rng() * 70);
-    bCtx.fillStyle = `rgb(${bLum},${bLum},${bLum})`;
-    bCtx.fillRect(x, y, r, r);
-  }
+    ctx.save();
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = ink;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+    ctx.stroke();
 
-  // Subtle chiseled dark granite face panel
-  cCtx.fillStyle = 'rgba(42, 47, 56, 0.42)';
-  cCtx.fillRect(58, 64, w - 116, h - 128);
-  cCtx.strokeStyle = 'rgba(226, 232, 240, 0.25)';
-  cCtx.lineWidth = 3;
-  cCtx.strokeRect(58, 64, w - 116, h - 128);
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr - 9, 0, Math.PI * 2);
+    ctx.stroke();
 
-  // Snow drifts caught along upper shoulder fissures
-  const snowGrad = cCtx.createLinearGradient(0, 0, 0, 120);
-  snowGrad.addColorStop(0, 'rgba(246, 250, 255, 0.94)');
-  snowGrad.addColorStop(0.45, 'rgba(232, 240, 252, 0.52)');
-  snowGrad.addColorStop(1, 'rgba(232, 240, 252, 0)');
-  cCtx.fillStyle = snowGrad;
-  cCtx.fillRect(0, 0, w, 120);
+    // Etched Baekdudaegan ridge silhouette inside seal
+    ctx.lineWidth = 3.2;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(sx - 50, sy + 24);
+    ctx.lineTo(sx - 28, sy - 6);
+    ctx.lineTo(sx - 12, sy + 8);
+    ctx.lineTo(sx + 6, sy - 26);
+    ctx.lineTo(sx + 26, sy + 4);
+    ctx.lineTo(sx + 40, sy - 10);
+    ctx.lineTo(sx + 52, sy + 24);
+    ctx.stroke();
 
-  const drawChiseledText = (ctx, fill, shadow) => {
+    ctx.beginPath();
+    ctx.moveTo(sx - 44, sy + 32);
+    ctx.quadraticCurveTo(sx, sy + 18, sx + 44, sy + 32);
+    ctx.stroke();
+
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.font = '700 20px "Noto Serif KR", "Batang", "AppleMyungjo", serif';
+    ctx.fillText('白 頭 大 幹', sx, sy - 33);
+    ctx.restore();
 
-    if (shadow) {
-      ctx.shadowColor = shadow;
-      ctx.shadowBlur = 4;
-      ctx.shadowOffsetY = 2;
-    } else {
-      ctx.shadowColor = 'transparent';
-    }
+    // 2. Seven Bold Vertical Calligraphy Characters: 백 두 대 간 선 자 령 (y = 352..1168, step = 136)
+    const chars = ['백', '두', '대', '간', '선', '자', '령'];
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = '900 130px "Noto Serif KR", "Batang", "AppleMyungjo", "Pretendard", serif';
+    ctx.lineJoin = 'round';
+    chars.forEach((ch, idx) => {
+      const cy = 352 + idx * 136;
+      if (highlightInk) {
+        ctx.fillStyle = highlightInk;
+        ctx.fillText(ch, sx + 3, cy - 3);
+      }
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = ink;
+      ctx.strokeText(ch, sx, cy);
+      ctx.fillStyle = ink;
+      ctx.fillText(ch, sx, cy);
+    });
+    ctx.restore();
 
-    // Top small calligraphy: 백두대간
-    ctx.fillStyle = fill;
-    ctx.font = '700 32px "Pretendard", "Apple SD Gothic Neo", sans-serif';
-    ctx.fillText('백 두 대 간', w * 0.5, 134);
-
-    // Bold large vertical calligraphy: 선 자 령
-    ctx.font = '900 108px "Pretendard", "Apple SD Gothic Neo", sans-serif';
-    ctx.fillText('선', w * 0.5, 256);
-    ctx.fillText('자', w * 0.5, 376);
-    ctx.fillText('령', w * 0.5, 496);
-
-    // Elevation footer
-    ctx.font = '700 36px "Pretendard", "JetBrains Mono", sans-serif';
-    ctx.fillText('해발 1,157m', w * 0.5, 628);
-    ctx.shadowColor = 'transparent';
+    // 3. Finely chiseled lower range inscription
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = ink;
+    ctx.font = '600 33px "Noto Serif KR", "Pretendard", "Apple SD Gothic Neo", sans-serif';
+    ctx.fillText('백두산  ←  선자령  →  지리산', sx, 1315);
+    ctx.font = '700 32px "JetBrains Mono", "Pretendard", sans-serif';
+    ctx.fillText('1,400km', sx, 1372);
+    ctx.restore();
   };
 
-  // Dark carved shadow recess + crisp sunlit white/silver paint infill
-  drawChiseledText(cCtx, '#11161f', null);
-  cCtx.save();
-  cCtx.translate(0, -2);
-  drawChiseledText(cCtx, '#f8fafc', 'rgba(0, 0, 0, 0.8)');
-  cCtx.restore();
+  // Carved charcoal recess + bright sunlit upper-right stone chisel bevel on color map
+  drawSealAndInscriptions(cCtx, '#1e232b', '#f1f5f9');
 
-  drawChiseledText(bCtx, '#181818', null);
+  // Deep dark carved groove in bumpMap for strong grazing-angle relief
+  bCtx.lineWidth = 6;
+  drawSealAndInscriptions(bCtx, '#161616', null);
 
   const map = new THREE.CanvasTexture(colorCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
@@ -620,6 +725,220 @@ export function createSummitStoneTexture() {
   bumpMap.colorSpace = THREE.NoColorSpace;
 
   return { map, bumpMap };
+}
+
+/**
+ * Polished black granite pedestal coordinate plaque (512x320) matching real Seonjaryeong stone base.
+ */
+export function createSummitPlaqueTexture() {
+  const w = 512;
+  const h = 320;
+  const rng = createTexRng(11571);
+  const canvas = makeCanvas(w, h);
+  const ctx = canvas.getContext('2d');
+
+  // Polished dark black granite slab
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0.0, '#191f28');
+  grad.addColorStop(0.5, '#13171e');
+  grad.addColorStop(1.0, '#0f1319');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Subtle dark granite mineral crystal flecks
+  for (let i = 0; i < 1800; i++) {
+    const lum = 28 + Math.floor(rng() * 44);
+    ctx.fillStyle = `rgba(${lum}, ${lum + 4}, ${lum + 10}, 0.35)`;
+    ctx.fillRect(rng() * w, rng() * h, 1.5, 1.5);
+  }
+
+  // Polished bevel frame
+  ctx.strokeStyle = 'rgba(203, 213, 225, 0.42)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(10, 10, w - 20, h - 20);
+
+  // 4 silver corner rivet anchor bolts
+  [
+    [28, 28],
+    [w - 28, 28],
+    [28, h - 28],
+    [w - 28, h - 28],
+  ].forEach(([bx, by]) => {
+    ctx.fillStyle = '#94a3b8';
+    ctx.beginPath();
+    ctx.arc(bx, by, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(bx - 1.5, by - 1.5, 3, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Crisp white engraved coordinate lines
+  ctx.fillStyle = '#f8fafc';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.font = '600 28px "JetBrains Mono", "Pretendard", "Apple SD Gothic Neo", sans-serif';
+  ctx.fillText('해발고 : 1,157m', 74, 72);
+  ctx.fillText('위  도 : 37° 42\' 18"', 74, 128);
+  ctx.fillText('경  도 : 128° 44\' 59"', 74, 184);
+
+  ctx.textAlign = 'center';
+  ctx.font = '600 25px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+  ctx.fillStyle = '#e2e8f0';
+  ctx.fillText('평창군 대관령면 횡계리 산1-134', w * 0.5, 254);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Weathered white aluminum park notice signboard (512x384): 백두대간 보호구역 안내문.
+ */
+export function createSummitNoticeTexture() {
+  const w = 512;
+  const h = 384;
+  const canvas = makeCanvas(w, h);
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#f4f6f9';
+  ctx.fillRect(0, 0, w, h);
+
+  // Outer forest green border
+  ctx.strokeStyle = '#15803d';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(10, 10, w - 20, h - 20);
+
+  // Green top header banner
+  ctx.fillStyle = '#166534';
+  ctx.fillRect(28, 28, w - 56, 72);
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '800 38px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+  ctx.fillText('안   내   문', w * 0.5, 64);
+
+  // Body lines
+  ctx.fillStyle = '#1e293b';
+  ctx.font = '700 26px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+  ctx.fillText('백두대간 보호구역 · 산불예방', w * 0.5, 146);
+
+  ctx.fillStyle = '#475569';
+  ctx.font = '500 20px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+  ctx.fillText('산림보호법에 따라 인화물질 소지 및', w * 0.5, 198);
+  ctx.fillText('고산 초지·야생화 훼손을 엄격히 금합니다.', w * 0.5, 232);
+
+  // Red warning stripe bar at bottom
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(38, 278, w - 76, 62);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 24px "Pretendard", "Apple SD Gothic Neo", sans-serif';
+  ctx.fillText('취사행위 및 입산통제구역 금지', w * 0.5, 309);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Two 512x512 alpha-cutout textures of dense dark-umber/chestnut bare winter deciduous scrub-oak twigs
+ * with sparse fine snow specks on forks (matching image_2.png ridge trail thickets).
+ */
+export function createWinterScrubTexture() {
+  const size = 512;
+  const variants = [3101, 4202].map((seed) => {
+    const rng = createTexRng(seed);
+    const canvas = makeCanvas(size, size);
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, size, size);
+
+    const twigForks = [];
+    const brownTones = ['#2d1e15', '#422c1e', '#583b28', '#6e4c34', '#825d41'];
+
+    function drawScrubBranch(x, y, angle, len, width, depth) {
+      const ex = x + Math.cos(angle) * len;
+      const ey = y + Math.sin(angle) * len;
+      const mx = (x + ex) * 0.5 + (rng() - 0.5) * len * 0.16;
+      const my = (y + ey) * 0.5 + (rng() - 0.5) * len * 0.12;
+
+      ctx.strokeStyle = brownTones[Math.min(brownTones.length - 1, depth)];
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(mx, my, ex, ey);
+      ctx.stroke();
+
+      if (depth >= 1) {
+        twigForks.push({ x: mx, y: my, angle });
+        twigForks.push({ x: ex, y: ey, angle });
+      }
+
+      if (depth >= 4 || len < 14) return;
+      const branches = depth === 0 ? 3 : 2 + (rng() > 0.42 ? 1 : 0);
+      for (let i = 0; i < branches; i++) {
+        const t = depth === 0 ? 0.45 + i * 0.24 : 0.48 + rng() * 0.52;
+        const bx = x + (ex - x) * t;
+        const by = y + (ey - y) * t;
+        const spread = (i % 2 === 0 ? -1 : 1) * (0.28 + rng() * 0.52);
+        const childAng = angle + spread + (rng() - 0.5) * 0.18;
+        drawScrubBranch(bx, by, childAng, len * (0.58 + rng() * 0.20), Math.max(1.2, width * 0.64), depth + 1);
+      }
+    }
+
+    // Multiple bare woody stems sprouting upward & outward from low root cluster
+    const rootCount = 6;
+    for (let r = 0; r < rootCount; r++) {
+      const rx = size * (0.26 + (r / (rootCount - 1)) * 0.48) + (rng() - 0.5) * 26;
+      const ry = size - 16 - rng() * 14;
+      const baseAng = -Math.PI * 0.5 + ((rx - size * 0.5) / (size * 0.5)) * 0.52 + (rng() - 0.5) * 0.2;
+      drawScrubBranch(rx, ry, baseAng, 130 + rng() * 48, 6.2 + rng() * 2.2, 0);
+    }
+
+    // Dense interlocking fine twiglets + occasional dried winter russet leaf scraps + rare tiny frost flecks
+    for (const fork of twigForks) {
+      const fines = 3 + Math.floor(rng() * 3);
+      for (let f = 0; f < fines; f++) {
+        const ang = fork.angle + (rng() - 0.5) * 1.35;
+        const fLen = 10 + rng() * 20;
+        const fx = fork.x + Math.cos(ang) * fLen;
+        const fy = fork.y + Math.sin(ang) * fLen;
+        ctx.strokeStyle = brownTones[2 + Math.floor(rng() * 3)];
+        ctx.lineWidth = 1.0 + rng() * 1.1;
+        ctx.beginPath();
+        ctx.moveTo(fork.x, fork.y);
+        ctx.lineTo(fx, fy);
+        ctx.stroke();
+
+        // Occasional shriveled chestnut winter oak leaf clinging to tip
+        if (rng() > 0.91) {
+          ctx.fillStyle = rng() > 0.5 ? '#7c4d2b' : '#8d5b36';
+          ctx.beginPath();
+          ctx.ellipse(fx, fy, 4.2, 2.2, ang, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Very rare tiny frost flecks on twig forks (no big polka dots)
+      if (rng() > 0.95) {
+        ctx.fillStyle = 'rgba(241, 246, 255, 0.72)';
+        ctx.beginPath();
+        ctx.arc(fork.x + (rng() - 0.5) * 2, fork.y - 1.0, 1.0 + rng() * 0.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  });
+
+  return variants;
 }
 
 /**
