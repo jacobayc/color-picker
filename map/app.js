@@ -32,6 +32,19 @@ const el = {
   roundStatus: document.getElementById('round-status'),
   resultStamp: document.getElementById('result-stamp'),
   tallyMarks: document.getElementById('tally-marks'),
+  roundModal: document.getElementById('round-modal'),
+  roundConfetti: document.getElementById('round-confetti'),
+  roundModalTag: document.getElementById('round-modal-tag'),
+  roundModalHeadline: document.getElementById('round-modal-headline'),
+  roundModalFlag: document.getElementById('round-modal-flag'),
+  roundModalKo: document.getElementById('round-modal-ko'),
+  roundModalEn: document.getElementById('round-modal-en'),
+  roundModalMeta: document.getElementById('round-modal-meta'),
+  roundModalReward: document.getElementById('round-modal-reward'),
+  modalNextBtn: document.getElementById('modal-next-btn'),
+  modalCloseBtn: document.getElementById('modal-close-btn'),
+  searchRow: document.querySelector('.search-row'),
+  mapCard: document.querySelector('.map-card'),
 };
 
 const DIFF_LABELS = {
@@ -54,6 +67,7 @@ let state = {
   lives: MAX_LIVES,
   guesses: [],
   finished: false,
+  finishedAt: 0,
   score: 0,
   streak: 0,
   activeSuggestion: -1,
@@ -279,16 +293,100 @@ function renderGuesses() {
   }
 }
 
-function finishRound(won) {
+function triggerFlash(node, cls, duration = 650) {
+  if (!node) return;
+  node.classList.remove(cls);
+  void node.offsetWidth;
+  node.classList.add(cls);
+  setTimeout(() => node.classList.remove(cls), duration);
+}
+
+function spawnConfetti() {
+  if (!el.roundConfetti) return;
+  el.roundConfetti.innerHTML = '';
+  const colors = ['#FFD200', '#0F4CE8', '#00C853', '#F59B00', '#FAF6EE', '#111111'];
+  const count = 28;
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement('span');
+    piece.className = 'confetti-piece';
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+    const dist = 110 + Math.random() * 210;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist + 140 + Math.random() * 140;
+    const rot = (Math.random() > 0.5 ? 1 : -1) * (240 + Math.random() * 480);
+    const dur = 0.85 + Math.random() * 0.5;
+    const size = 8 + Math.random() * 8;
+    piece.style.width = `${size}px`;
+    piece.style.height = `${Math.random() > 0.45 ? size : size * 0.55}px`;
+    piece.style.background = colors[i % colors.length];
+    piece.style.setProperty('--dx', `${dx.toFixed(1)}px`);
+    piece.style.setProperty('--dy', `${dy.toFixed(1)}px`);
+    piece.style.setProperty('--rot', `${rot.toFixed(0)}deg`);
+    piece.style.setProperty('--dur', `${dur.toFixed(2)}s`);
+    el.roundConfetti.appendChild(piece);
+  }
+  setTimeout(() => {
+    if (el.roundConfetti) el.roundConfetti.innerHTML = '';
+  }, 1500);
+}
+
+function closeRoundModal() {
+  if (el.roundModal) el.roundModal.classList.remove('open');
+}
+
+function openRoundModal(won, reason, earnedPoints, prevStreak) {
+  if (!el.roundModal) return;
+  const t = state.target;
+  el.roundModal.classList.remove('win', 'lose');
+  el.roundModal.classList.add(won ? 'win' : 'lose', 'open');
+
+  if (won) {
+    el.roundModalTag.textContent = 'BINGO // ROUND CLEAR';
+    el.roundModalHeadline.textContent = '정답! ★';
+  } else if (reason === 'skip') {
+    el.roundModalTag.textContent = 'SKIP // ANSWER REVEAL';
+    el.roundModalHeadline.textContent = '정답 공개';
+  } else {
+    el.roundModalTag.textContent = 'MISSED // OUT OF CHANCES';
+    el.roundModalHeadline.textContent = '오답! ✕';
+  }
+
+  el.roundModalFlag.textContent = t.flag;
+  el.roundModalKo.textContent = t.ko;
+  el.roundModalEn.textContent = t.en;
+  el.roundModalMeta.textContent = `CONTINENT: ${t.continent} · CAPITAL: ${t.capital}`;
+
+  if (won) {
+    el.roundModalReward.innerHTML = `
+      <span class="reward-chip">+${earnedPoints} PTS</span>
+      <span class="reward-chip cobalt">STREAK ${state.streak} ★</span>
+    `;
+  } else {
+    el.roundModalReward.innerHTML = prevStreak > 0
+      ? `<span class="reward-chip muted">STREAK RESET (${prevStreak} → 0)</span>`
+      : `<span class="reward-chip muted">TOTAL ${state.score} PTS</span>`;
+  }
+
+  if (el.modalNextBtn) {
+    setTimeout(() => el.modalNextBtn.focus(), 60);
+  }
+}
+
+function finishRound(won, reason = 'guess') {
   state.finished = true;
+  state.finishedAt = Date.now();
+  el.input.blur();
   el.input.disabled = true;
   el.submit.disabled = true;
   el.skipBtn.disabled = true;
   closeSuggestions();
 
+  let earnedPoints = 0;
+  const prevStreak = state.streak;
   if (won) {
     const diffMult = state.difficulty === 'hard' ? 3 : state.difficulty === 'normal' ? 2 : 1;
-    state.score += state.lives * 20 * diffMult;
+    earnedPoints = state.lives * 20 * diffMult;
+    state.score += earnedPoints;
     state.streak += 1;
   } else {
     state.streak = 0;
@@ -299,7 +397,11 @@ function finishRound(won) {
   const t = state.target;
   el.resultBox.className = `result-box show ${won ? 'win' : 'lose'}`;
   if (el.resultStamp) {
-    el.resultStamp.textContent = won ? 'BINGO // ROUND CLEAR' : 'MISSED // ANSWER REVEAL';
+    el.resultStamp.textContent = won
+      ? `BINGO // +${earnedPoints} PTS`
+      : reason === 'skip'
+        ? 'SKIP // ANSWER REVEAL'
+        : 'MISSED // ANSWER REVEAL';
   }
   if (el.roundStatus) {
     el.roundStatus.textContent = won ? 'ROUND CLEAR' : 'ROUND OVER';
@@ -311,6 +413,12 @@ function finishRound(won) {
 
   updateHints();
   renderMapState();
+
+  if (won) {
+    triggerFlash(el.mapCard, 'flash-win', 700);
+    spawnConfetti();
+  }
+  openRoundModal(won, reason, earnedPoints, prevStreak);
 }
 
 function submitGuess(country) {
@@ -332,9 +440,14 @@ function submitGuess(country) {
   renderMapState();
 
   if (isCorrect) {
-    finishRound(true);
+    finishRound(true, 'guess');
   } else if (state.lives <= 0) {
-    finishRound(false);
+    triggerFlash(el.searchRow, 'shake', 360);
+    triggerFlash(el.mapCard, 'flash-wrong', 500);
+    finishRound(false, 'lives');
+  } else {
+    triggerFlash(el.searchRow, 'shake', 360);
+    triggerFlash(el.mapCard, 'flash-wrong', 500);
   }
 }
 
@@ -356,6 +469,9 @@ function startNewRound() {
   state.lives = MAX_LIVES;
   state.guesses = [];
   state.finished = false;
+
+  closeRoundModal();
+  if (el.roundConfetti) el.roundConfetti.innerHTML = '';
 
   el.input.value = '';
   el.input.disabled = false;
@@ -571,9 +687,21 @@ el.input.addEventListener('keydown', (e) => {
 el.input.addEventListener('blur', () => setTimeout(closeSuggestions, 120));
 el.submit.addEventListener('click', handleSubmitText);
 el.nextBtn.addEventListener('click', startNewRound);
-el.skipBtn.addEventListener('click', () => finishRound(false));
+el.skipBtn.addEventListener('click', () => finishRound(false, 'skip'));
 el.focusBtn.addEventListener('click', () => focusOnTarget(true));
 el.resetZoomBtn.addEventListener('click', resetZoom);
+
+if (el.modalNextBtn) {
+  el.modalNextBtn.addEventListener('click', startNewRound);
+}
+if (el.modalCloseBtn) {
+  el.modalCloseBtn.addEventListener('click', closeRoundModal);
+}
+if (el.roundModal) {
+  el.roundModal.addEventListener('click', (e) => {
+    if (e.target === el.roundModal) closeRoundModal();
+  });
+}
 
 el.diffBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
@@ -605,7 +733,21 @@ el.flagModal.addEventListener('click', () => {
   el.flagModal.classList.remove('open');
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') el.flagModal.classList.remove('open');
+  if (e.key === 'Escape') {
+    el.flagModal.classList.remove('open');
+    closeRoundModal();
+  } else if (
+    e.key === 'Enter' &&
+    state.finished &&
+    Date.now() - state.finishedAt > 250 &&
+    !el.flagModal.classList.contains('open') &&
+    document.activeElement !== el.modalNextBtn &&
+    document.activeElement !== el.modalCloseBtn &&
+    document.activeElement !== el.nextBtn
+  ) {
+    e.preventDefault();
+    startNewRound();
+  }
 });
 
 applyTheme(localStorage.getItem('borders-theme') || 'light');

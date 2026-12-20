@@ -1234,12 +1234,24 @@
 
     .result-box .primary-btn {
       width: 100%;
-      padding: 6px 12px;
-      font-size: 0.94rem;
+      padding: 9px 14px;
+      font-size: 1.08rem;
+      letter-spacing: 0.04em;
       background: var(--color-ink);
       color: var(--color-sunflower);
-      border-color: var(--color-ink);
-      box-shadow: 3px 3px 0 rgba(17, 17, 17, 0.35);
+      border: 3px solid var(--color-ink);
+      box-shadow: 4px 4px 0 rgba(17, 17, 17, 0.4);
+    }
+
+    .result-box.win .primary-btn {
+      background: var(--color-sunflower);
+      color: var(--color-ink);
+      box-shadow: 3px 3px 0 var(--color-ink);
+    }
+
+    .result-box.win .primary-btn:hover {
+      background: #FFFFFF;
+      color: var(--color-ink);
     }
 
     .result-box .primary-btn:hover {
@@ -1629,6 +1641,342 @@
         content: "STR";
       }
     }
+    /* ===== ROUND RESULT POPUP MODAL (WIN / LOSE / SKIP) ===== */
+    @keyframes modalStampIn {
+      0% { transform: scale(0.76) translateY(18px) rotate(-1.5deg); opacity: 0; }
+      65% { transform: scale(1.03) translateY(-2px) rotate(0.4deg); opacity: 1; }
+      100% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
+    }
+
+    @keyframes stackShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(4px); }
+    }
+
+    @keyframes mapWinFlash {
+      0%, 100% { box-shadow: 6px 6px 0 var(--shadow); border-color: var(--border); }
+      35% { box-shadow: 0 0 0 6px var(--correct), 6px 6px 0 var(--color-ink); border-color: var(--correct); }
+    }
+
+    @keyframes mapWrongFlash {
+      0%, 100% { box-shadow: 6px 6px 0 var(--shadow); border-color: var(--border); }
+      35% { box-shadow: 0 0 0 6px var(--wrong), 6px 6px 0 var(--color-ink); border-color: var(--wrong); }
+    }
+
+    .search-row.shake {
+      animation: stackShake 0.34s ease;
+    }
+
+    .search-row.shake #guess-input {
+      border-color: var(--wrong);
+      background: #FFF1EC;
+    }
+
+    .map-card.flash-win {
+      animation: mapWinFlash 0.65s ease;
+    }
+
+    .map-card.flash-wrong {
+      animation: mapWrongFlash 0.45s ease;
+    }
+
+    @keyframes confettiFall {
+      0% {
+        transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+        opacity: 1;
+      }
+      100% {
+        transform: translate3d(var(--dx, 0px), var(--dy, 420px), 0) rotate(var(--rot, 540deg)) scale(0.75);
+        opacity: 0;
+      }
+    }
+
+    .round-confetti {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 71;
+    }
+
+    .confetti-piece {
+      position: fixed;
+      top: 42%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      border: 2px solid var(--color-ink);
+      opacity: 0;
+      animation: confettiFall var(--dur, 1.15s) cubic-bezier(0.18, 0.72, 0.28, 1) forwards;
+    }
+
+    .round-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.72);
+      display: none;
+      place-items: center;
+      z-index: 70;
+      padding: 16px;
+    }
+
+    .round-modal.open {
+      display: grid;
+    }
+
+    .round-modal-card {
+      width: min(390px, 94vw);
+      background: var(--panel);
+      color: var(--color-ink);
+      border: 4px solid var(--color-ink);
+      box-shadow: 10px 10px 0 var(--color-sunflower);
+      overflow: hidden;
+      animation: modalStampIn 0.28s cubic-bezier(0.2, 1.2, 0.35, 1);
+      text-align: center;
+    }
+
+    .round-modal.win .round-modal-card {
+      box-shadow: 10px 10px 0 var(--correct);
+    }
+
+    .round-modal.lose .round-modal-card {
+      box-shadow: 10px 10px 0 var(--color-amber-orange);
+    }
+
+    [data-theme="dark"] .round-modal-card {
+      background: #1B1B1B;
+      color: #FAF6EE;
+      border-color: var(--color-sunflower);
+    }
+
+    .round-modal-stripe {
+      height: 10px;
+      width: 100%;
+      background: repeating-linear-gradient(
+        -45deg,
+        var(--color-sunflower) 0px,
+        var(--color-sunflower) 12px,
+        var(--color-ink) 12px,
+        var(--color-ink) 24px
+      );
+      border-bottom: 3px solid var(--color-ink);
+    }
+
+    .round-modal-banner {
+      padding: 12px 16px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      border-bottom: 3px solid var(--color-ink);
+      background: var(--correct);
+      color: var(--color-ink);
+    }
+
+    .round-modal.lose .round-modal-banner {
+      background: var(--color-amber-orange);
+      color: var(--color-ink);
+    }
+
+    .round-modal-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: var(--color-ink);
+      color: var(--color-sunflower);
+      padding: 2px 8px;
+      margin-bottom: 4px;
+    }
+
+    .round-modal-headline {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: clamp(2.1rem, 8.5vw, 2.75rem);
+      line-height: 0.92;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .round-modal-body {
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .round-modal-flag {
+      font-size: clamp(3.6rem, 15vw, 4.8rem);
+      line-height: 1;
+      user-select: none;
+    }
+
+    .round-modal-country {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .round-modal-ko {
+      font-family: var(--font-body);
+      font-weight: 900;
+      font-size: 1.5rem;
+      line-height: 1.15;
+    }
+
+    .round-modal-en {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.78;
+    }
+
+    .round-modal-meta {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      background: rgba(17, 17, 17, 0.07);
+      border: 2px dashed rgba(17, 17, 17, 0.25);
+      width: 100%;
+    }
+
+    [data-theme="dark"] .round-modal-meta {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 210, 0, 0.35);
+    }
+
+    .round-modal-reward {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      width: 100%;
+    }
+
+    .reward-chip {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 4px 10px;
+      border: 2.5px solid var(--color-ink);
+      background: var(--color-sunflower);
+      color: var(--color-ink);
+      box-shadow: 2px 2px 0 var(--color-ink);
+    }
+
+    .reward-chip.cobalt {
+      background: var(--color-cobalt);
+      color: #FFFFFF;
+    }
+
+    .reward-chip.muted {
+      background: var(--panel-muted);
+      color: var(--color-ink);
+    }
+
+    .round-modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .modal-next-btn {
+      width: 100%;
+      min-height: 50px;
+      padding: 12px 18px;
+      background: var(--color-sunflower);
+      color: var(--color-ink);
+      border: 3px solid var(--color-ink);
+      box-shadow: 4px 4px 0 var(--color-ink);
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 1.35rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.1s, box-shadow 0.1s, background 0.12s;
+    }
+
+    .round-modal.lose .modal-next-btn {
+      background: var(--color-cobalt);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .modal-next-btn {
+      border-color: var(--color-ink);
+      box-shadow: 4px 4px 0 #000000;
+    }
+
+    .modal-next-btn:hover {
+      background: var(--color-ink);
+      color: var(--color-sunflower);
+      transform: translate(1px, 1px);
+      box-shadow: 3px 3px 0 var(--color-ink);
+    }
+
+    .modal-next-btn:active {
+      transform: translate(4px, 4px);
+      box-shadow: 0 0 0 var(--color-ink);
+    }
+
+    .modal-map-btn {
+      width: 100%;
+      padding: 9px 14px;
+      background: transparent;
+      color: inherit;
+      border: 2px solid currentColor;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      opacity: 0.85;
+      transition: opacity 0.12s, background 0.12s, color 0.12s;
+    }
+
+    .modal-map-btn:hover {
+      opacity: 1;
+      background: var(--color-ink);
+      color: #FFFFFF;
+      border-color: var(--color-ink);
+    }
+
+    [data-theme="dark"] .modal-map-btn:hover {
+      background: var(--color-sunflower);
+      color: var(--color-ink);
+      border-color: var(--color-sunflower);
+    }
+
+    @media (max-width: 640px) {
+      .round-modal {
+        padding: 14px 18px;
+      }
+      .round-modal-card {
+        width: min(326px, calc(100% - 6px));
+        margin-right: 6px;
+        box-shadow: 6px 6px 0 var(--color-sunflower);
+      }
+      .round-modal.win .round-modal-card {
+        box-shadow: 6px 6px 0 var(--correct);
+      }
+      .round-modal.lose .round-modal-card {
+        box-shadow: 6px 6px 0 var(--color-amber-orange);
+      }
+    }
   </style>
 </head>
 <body>
@@ -1830,6 +2178,31 @@
       <div class="flag-modal-body">
         <div class="flag-modal-emoji" id="flag-modal-emoji"></div>
         <div class="flag-modal-tip">클릭하거나 ESC 키로 닫기</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="round-confetti" id="round-confetti" aria-hidden="true"></div>
+
+  <div class="round-modal" id="round-modal" role="dialog" aria-modal="true" aria-labelledby="round-modal-headline">
+    <div class="round-modal-card">
+      <div class="round-modal-stripe" aria-hidden="true"></div>
+      <div class="round-modal-banner">
+        <span class="round-modal-tag" id="round-modal-tag">BINGO // ROUND CLEAR</span>
+        <h2 class="round-modal-headline" id="round-modal-headline">정답!</h2>
+      </div>
+      <div class="round-modal-body">
+        <div class="round-modal-flag" id="round-modal-flag"></div>
+        <div class="round-modal-country">
+          <div class="round-modal-ko" id="round-modal-ko"></div>
+          <div class="round-modal-en" id="round-modal-en"></div>
+        </div>
+        <div class="round-modal-meta" id="round-modal-meta"></div>
+        <div class="round-modal-reward" id="round-modal-reward"></div>
+        <div class="round-modal-actions">
+          <button type="button" class="modal-next-btn" id="modal-next-btn">다음 문제 →</button>
+          <button type="button" class="modal-map-btn" id="modal-close-btn">지도 보기</button>
+        </div>
       </div>
     </div>
   </div>
