@@ -28,6 +28,16 @@ const el = {
   flagModal: document.getElementById('flag-modal'),
   flagModalEmoji: document.getElementById('flag-modal-emoji'),
   diffBtns: document.querySelectorAll('.diff-btn'),
+  diffSpec: document.getElementById('diff-spec'),
+  roundStatus: document.getElementById('round-status'),
+  resultStamp: document.getElementById('result-stamp'),
+  tallyMarks: document.getElementById('tally-marks'),
+};
+
+const DIFF_LABELS = {
+  easy: 'ST-E / EASY',
+  normal: 'ST-N / NORMAL',
+  hard: 'ST-H / HARD',
 };
 
 let svg, g, labelsG, projection, pathGen, zoom;
@@ -210,7 +220,7 @@ function updateHints() {
 
   if (showFlag) {
     el.hintFlag.className = '';
-    el.hintFlag.innerHTML = `<button type="button" class="flag-btn" title="클릭하여 국기 크게 보기">${t.flag} 🔍</button>`;
+    el.hintFlag.innerHTML = `<button type="button" class="flag-btn" title="클릭하여 국기 크게 보기"><span class="flag-emoji">${t.flag}</span><span>ZOOM ↗</span></button>`;
     el.hintFlag.querySelector('.flag-btn').addEventListener('click', () => {
       el.flagModalEmoji.textContent = t.flag;
       el.flagModal.classList.add('open');
@@ -221,8 +231,38 @@ function updateHints() {
   }
 }
 
+function renderTallyMarks(count) {
+  if (!el.tallyMarks) return;
+  const maxShow = Math.min(count, 5);
+  // Hand-drawn scratch tally mark strokes (바를 정 / street doodle feel)
+  const strokes = [
+    '<path d="M4 13L5 3" stroke="#0F4CE8" stroke-width="2.2" stroke-linecap="round"/>',
+    '<path d="M9 13L10 2.5" stroke="#0F4CE8" stroke-width="2.2" stroke-linecap="round"/>',
+    '<path d="M14 13.5L15 3" stroke="#0F4CE8" stroke-width="2.2" stroke-linecap="round"/>',
+    '<path d="M19 13L20 2.5" stroke="#0F4CE8" stroke-width="2.2" stroke-linecap="round"/>',
+    '<path d="M2 10.5L22 5" stroke="#D9480F" stroke-width="2.3" stroke-linecap="round"/>',
+  ];
+  const label = `${count} / ${MAX_LIVES}`;
+  const isDark = document.documentElement.dataset.theme === 'dark';
+  const strokeColor = isDark ? '#FFD200' : '#0F4CE8';
+  const svgInner = strokes
+    .slice(0, maxShow)
+    .map((s) => s.replace('#0F4CE8', strokeColor))
+    .join('');
+  el.tallyMarks.innerHTML =
+    (maxShow > 0
+      ? `<svg width="24" height="15" viewBox="0 0 24 15" fill="none" aria-hidden="true">${svgInner}</svg>`
+      : '') + `<span>${label}</span>`;
+}
+
 function updateHearts() {
-  el.hearts.textContent = '❤️'.repeat(state.lives) + '🖤'.repeat(MAX_LIVES - state.lives);
+  el.hearts.setAttribute('aria-label', `남은 기회 ${state.lives}회`);
+  let html = '';
+  for (let i = 0; i < MAX_LIVES; i++) {
+    html += `<span class="life-slab${i >= state.lives ? ' used' : ''}" aria-hidden="true"></span>`;
+  }
+  el.hearts.innerHTML = html;
+  renderTallyMarks(state.guesses.filter((g) => !g.correct).length);
 }
 
 function renderGuesses() {
@@ -232,8 +272,8 @@ function renderGuesses() {
     row.className = `guess-row${item.correct ? ' correct' : ''}`;
     row.innerHTML = `
       <span>${item.country.flag} ${item.country.ko}</span>
-      <span class="dist">${item.correct ? '정답!' : `${item.distance.toLocaleString()} km`}</span>
-      <span>${item.correct ? '🎉' : item.arrow}</span>
+      <span class="dist">${item.correct ? 'BINGO!' : `${item.distance.toLocaleString()} KM`}</span>
+      <span class="guess-arrow">${item.correct ? '★' : item.arrow}</span>
     `;
     el.guesses.appendChild(row);
   }
@@ -258,10 +298,16 @@ function finishRound(won) {
 
   const t = state.target;
   el.resultBox.className = `result-box show ${won ? 'win' : 'lose'}`;
+  if (el.resultStamp) {
+    el.resultStamp.textContent = won ? 'BINGO // ROUND CLEAR' : 'MISSED // ANSWER REVEAL';
+  }
+  if (el.roundStatus) {
+    el.roundStatus.textContent = won ? 'ROUND CLEAR' : 'ROUND OVER';
+  }
   el.resultTitle.textContent = won
-    ? `🎉 정답! ${t.flag} ${t.ko} (${t.en})`
+    ? `정답! ${t.flag} ${t.ko} (${t.en})`
     : `정답은 ${t.flag} ${t.ko} (${t.en})`;
-  el.resultMeta.textContent = `대륙: ${t.continent} · 수도: ${t.capital}`;
+  el.resultMeta.textContent = `CONTINENT: ${t.continent} · CAPITAL: ${t.capital}`;
 
   updateHints();
   renderMapState();
@@ -316,6 +362,7 @@ function startNewRound() {
   el.submit.disabled = false;
   el.skipBtn.disabled = false;
   el.resultBox.className = 'result-box';
+  if (el.roundStatus) el.roundStatus.textContent = 'ACTIVE ROUND';
 
   updateHearts();
   renderGuesses();
@@ -448,10 +495,30 @@ async function init() {
     });
 
     svg = d3.select('#map-svg').attr('viewBox', `0 0 ${width} ${height}`);
+
+    const defs = svg.append('defs');
+    const hatch = defs
+      .append('pattern')
+      .attr('id', 'stack-hatch')
+      .attr('patternUnits', 'userSpaceOnUse')
+      .attr('width', 6)
+      .attr('height', 6)
+      .attr('patternTransform', 'rotate(-45)');
+    hatch.append('rect').attr('width', 6).attr('height', 6).attr('fill', '#F59B00');
+    hatch.append('line').attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 6).attr('stroke', '#111111').attr('stroke-width', 1.8).attr('stroke-opacity', 0.35);
+
     projection = d3.geoNaturalEarth1().fitSize([width, height], { type: 'Sphere' });
     pathGen = d3.geoPath(projection);
 
     const rootG = svg.append('g');
+    rootG
+      .append('path')
+      .datum(d3.geoGraticule10())
+      .attr('d', pathGen)
+      .attr('fill', 'none')
+      .attr('stroke', 'rgba(255, 255, 255, 0.14)')
+      .attr('stroke-width', 0.45)
+      .attr('pointer-events', 'none');
     g = rootG.append('g');
     labelsG = rootG.append('g');
 
@@ -475,7 +542,7 @@ async function init() {
     el.loading.style.display = 'none';
     startNewRound();
   } catch (err) {
-    el.loading.textContent = '지도 데이터를 불러오지 못했습니다. 새로고침해 주세요.';
+    el.loading.innerHTML = '<div class="loading-card"><strong>LOAD ERROR</strong>지도 데이터를 불러오지 못했습니다. 새로고침해 주세요.</div>';
     console.error(err);
   }
 }
@@ -513,6 +580,9 @@ el.diffBtns.forEach((btn) => {
     el.diffBtns.forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     state.difficulty = btn.dataset.diff;
+    if (el.diffSpec) {
+      el.diffSpec.textContent = DIFF_LABELS[state.difficulty] || 'ST-E / EASY';
+    }
     updateHints();
     renderMapState();
   });
@@ -521,8 +591,9 @@ el.diffBtns.forEach((btn) => {
 function applyTheme(theme) {
   const isDark = theme === 'dark';
   document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
-  el.themeBtn.textContent = isDark ? '☀️ 라이트' : '🌙 다크';
+  el.themeBtn.textContent = isDark ? '☀ DAY' : '☾ NIGHT';
   localStorage.setItem('borders-theme', isDark ? 'dark' : 'light');
+  renderTallyMarks(state.guesses.filter((g) => !g.correct).length);
 }
 
 el.themeBtn.addEventListener('click', () => {
