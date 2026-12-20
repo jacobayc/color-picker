@@ -98,6 +98,8 @@
 
     html, body {
       min-height: 100vh;
+      max-width: 100%;
+      overflow-x: clip;
     }
 
     body {
@@ -106,7 +108,6 @@
       color: var(--text);
       display: flex;
       flex-direction: column;
-      overflow-x: hidden;
     }
 
     /* Bold Diagonal Utility Stripe Pattern */
@@ -1408,13 +1409,225 @@
       opacity: 0.85;
     }
 
-    @media (max-width: 600px) {
-      header { padding: 10px 12px; }
+    @media (max-width: 640px) {
+      header,
+      .spec-strip,
+      .stripe-bar,
+      main,
+      .colophon {
+        max-width: 100%;
+      }
+
+      header {
+        padding: 8px 10px;
+        gap: 8px;
+      }
+
+      .brand {
+        width: 100%;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .stack-wordmark .wm-top,
+      .stack-wordmark .wm-bot {
+        font-size: 0.85rem;
+        padding: 1px 5px 1px;
+      }
+
+      .stack-wordmark .wm-top {
+        transform: translate(8px, 2px) rotate(-1.5deg);
+      }
+
+      .stack-wordmark .wm-bot {
+        padding-right: 9px;
+      }
+
       .brand-divider { display: none; }
-      .spec-strip { padding: 6px 12px; }
-      .spec-slogan { font-size: 0.92rem; }
-      .map-sticker { font-size: 0.58rem; padding: 4px 7px; }
-      .map-doodle-arrow { display: none; }
+
+      .brand-title {
+        font-size: 1.4rem;
+      }
+
+      .brand-sub {
+        font-size: 0.56rem;
+        letter-spacing: 0.05em;
+      }
+
+      .home-link {
+        margin-left: auto;
+        font-size: 0.68rem;
+        padding: 5px 8px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .controls {
+        width: 100%;
+        justify-content: space-between;
+        flex-wrap: nowrap;
+        gap: 5px;
+        min-width: 0;
+      }
+
+      .diff-group {
+        box-shadow: 2px 2px 0 var(--shadow);
+        flex-shrink: 0;
+      }
+
+      .diff-btn {
+        padding: 5px 7px;
+        font-size: 0.72rem;
+      }
+
+      .icon-btn {
+        padding: 5px 7px;
+        font-size: 0.62rem;
+        box-shadow: 2px 2px 0 var(--shadow);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .stats {
+        box-shadow: 2px 2px 0 var(--color-cobalt);
+        flex-shrink: 0;
+      }
+
+      [data-theme="dark"] .stats {
+        box-shadow: 2px 2px 0 var(--color-amber-orange);
+      }
+
+      .stat-pill {
+        padding: 4px 6px;
+        gap: 4px;
+        font-size: 0.56rem;
+        letter-spacing: 0.02em;
+        align-items: center;
+      }
+
+      .stat-pill strong {
+        font-size: 1rem;
+      }
+
+      .streak-star {
+        width: 11px;
+        height: 11px;
+        transform: none;
+      }
+
+      .spec-strip {
+        padding: 5px 10px;
+        flex-wrap: nowrap;
+        gap: 8px;
+      }
+
+      .spec-slogan {
+        font-size: 0.86rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .spec-slogan .slash,
+      .spec-slogan span:last-child,
+      .spec-meta span:last-child {
+        display: none;
+      }
+
+      .spec-meta {
+        flex-shrink: 0;
+      }
+
+      .spec-code-tag {
+        font-size: 0.6rem;
+        padding: 2px 5px;
+      }
+
+      main {
+        padding: 10px 10px 14px;
+        gap: 12px;
+      }
+
+      .map-card,
+      .side-panel {
+        min-width: 0;
+        max-width: 100%;
+        box-shadow: 4px 4px 0 var(--shadow);
+      }
+
+      .map-card {
+        height: clamp(235px, 34vh, 290px);
+        min-height: 225px;
+      }
+
+      .map-card::before {
+        height: 6px;
+      }
+
+      .map-toolbar {
+        top: 11px;
+        right: 8px;
+        gap: 5px;
+      }
+
+      .map-toolbar .icon-btn {
+        padding: 4px 8px;
+        font-size: 0.66rem;
+      }
+
+      .map-doodle-arrow,
+      .map-sticker,
+      .map-doodle-br {
+        display: none;
+      }
+
+      #guess-input {
+        font-size: 16px;
+        padding: 8px 10px;
+      }
+
+      .primary-btn {
+        padding: 8px 14px;
+        font-size: 0.96rem;
+      }
+
+      .suggestions {
+        left: 12px;
+        right: 12px;
+        max-height: 185px;
+      }
+
+      .guesses-wrap {
+        min-height: 64px;
+        max-height: 200px;
+      }
+
+      .colophon {
+        padding: 2px 12px 14px;
+        font-size: 0.58rem;
+        gap: 4px;
+        justify-content: center;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .stat-pill span {
+        display: none;
+      }
+
+      .stat-pill::before {
+        font-size: 0.56rem;
+        opacity: 0.8;
+      }
+
+      .stat-pill:first-child::before {
+        content: "PTS";
+      }
+
+      .stat-pill:last-child::before {
+        content: "STR";
+      }
     }
   </style>
 </head>
