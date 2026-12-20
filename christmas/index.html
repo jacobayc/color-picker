@@ -727,7 +727,7 @@
         </div>
         <div class="song-nav">
           <button id="btnPrevSong" class="song-nav-btn" type="button" title="이전 곡" aria-label="이전 곡">◀</button>
-          <span class="song-pill" id="songPill">♪ Silent Night → Vánoce přicházejí → Jingle Bells</span>
+          <span class="song-pill" id="songPill">♪ 5 Carols Medley</span>
           <button id="btnNextSong" class="song-nav-btn" type="button" title="다음 곡" aria-label="다음 곡">▶</button>
         </div>
       </div>
@@ -752,7 +752,7 @@
           <button class="overlay-btn" id="btnOverlayPlay">▶ 캐롤 메들리와 함께 불 켜기</button>
           <div class="overlay-sub">
             벽난로 거실 · 유럽 광장 · 오로라 산장 · 심야 특급열차<br />
-            <strong>고요한 밤</strong> → <strong>Vánoce, Vánoce přicházejí</strong> → <strong>징글벨</strong> 메들리와 88개 전구 1:1 싱크 점등
+            <strong>고요한 밤</strong> · <strong>Vánoce</strong> · <strong>징글벨</strong> · <strong>Deck the Halls</strong> · <strong>We Wish You a Merry Christmas</strong>
           </div>
         </div>
       </div>
@@ -1090,11 +1090,168 @@
           ct += d;
         }
 
+        curT = Math.max(mt, ct);
+        const DECK_START = curT;
+
+        // ------------------------------------------------------------------
+        // [PART 4] Deck the Halls (C Major, 4/4, 124 BPM)
+        // ------------------------------------------------------------------
+        const dhBeat = 60.0 / 124.0;
+        const dhM = [
+          // A1
+          ['G5', 1.5], ['F5', 0.5], ['E5', 1], ['D5', 1],
+          ['C5', 1], ['D5', 1], ['E5', 1], ['C5', 1],
+          ['D5', 0.5], ['E5', 0.5], ['F5', 0.5], ['D5', 0.5], ['E5', 1.5], ['D5', 0.5],
+          ['C5', 1], ['B4', 1], ['C5', 2],
+          // A2
+          ['G5', 1.5], ['F5', 0.5], ['E5', 1], ['D5', 1],
+          ['C5', 1], ['D5', 1], ['E5', 1], ['C5', 1],
+          ['D5', 0.5], ['E5', 0.5], ['F5', 0.5], ['D5', 0.5], ['E5', 1.5], ['D5', 0.5],
+          ['C5', 1], ['B4', 1], ['C5', 2],
+          // B (Don we now our gay apparel)
+          ['D5', 1.5], ['E5', 0.5], ['F5', 1], ['D5', 1],
+          ['E5', 1.5], ['F5', 0.5], ['G5', 1], ['D5', 1],
+          ['E5', 0.5], ['F#5', 0.5], ['G5', 1], ['A5', 0.5], ['B5', 0.5], ['C6', 1],
+          ['B5', 1], ['A5', 1], ['G5', 2],
+          // A3 (Troll the ancient Yuletide carol)
+          ['G5', 1.5], ['F5', 0.5], ['E5', 1], ['D5', 1],
+          ['C5', 1], ['D5', 1], ['E5', 1], ['C5', 1],
+          ['A5', 0.5], ['A5', 0.5], ['A5', 0.5], ['A5', 0.5], ['G5', 1.5], ['F5', 0.5],
+          ['E5', 1], ['D5', 1], ['C5', 2],
+        ];
+        const dhC = [
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 2], [['C3', 'G3', 'C4', 'E4'], 'C2', 2],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 2], [['C3', 'G3', 'C4', 'E4'], 'C2', 2],
+
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 2], [['C3', 'G3', 'C4', 'E4'], 'C2', 2],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 2], [['C3', 'G3', 'C4', 'E4'], 'C2', 2],
+
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 2], [['G3', 'B3', 'D4', 'G4'], 'G2', 2],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 2], [['D3', 'A3', 'C4', 'F#4'], 'D2', 2],
+          [['D3', 'A3', 'C4', 'F#4'], 'D2', 2], [['G3', 'B3', 'D4', 'G4'], 'G2', 2],
+
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['F3', 'A3', 'C4', 'F4'], 'F2', 2], [['C3', 'G3', 'C4', 'E4'], 'C2', 2],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 2], [['C3', 'G3', 'C4', 'E4'], 'C2', 2],
+        ];
+
+        mt = curT;
+        for (let i = 0; i < dhM.length; i++) {
+          const [n, b] = dhM[i];
+          const d = b * dhBeat;
+          const m = toMidi(n);
+          if (m > 0) {
+            NOTE_T.push(mt);
+            NOTE_G.push(m % 4);
+            MELODY_EV.push({
+              t: mt, dur: d, freq: m2f(m), midi: m, part: 'deck',
+              vel: 0.88 + 0.08 * Math.sin(i * 0.65),
+            });
+          }
+          mt += d;
+        }
+        ct = curT;
+        for (let i = 0; i < dhC.length; i++) {
+          const [notes, bass, b] = dhC[i];
+          const d = b * dhBeat;
+          CHORD_EV.push({
+            t: ct, dur: d,
+            freqs: notes.map((x) => m2f(toMidi(x))),
+            bass: m2f(toMidi(bass)),
+            part: 'deck',
+            sleigh: true,
+          });
+          ct += d;
+        }
+        curT = Math.max(mt, ct) + 0.4;
+        const WISH_START = curT;
+
+        // ------------------------------------------------------------------
+        // [PART 5] We Wish You a Merry Christmas (C Major, 3/4, 136 BPM) — 따뜻한 피날레
+        // ------------------------------------------------------------------
+        const wwBeat = 60.0 / 136.0;
+        const wwM = [
+          // Pickup (1 beat)
+          ['G4', 1],
+          // 1~8
+          ['C5', 1], ['C5', 0.5], ['D5', 0.5], ['C5', 0.5], ['B4', 0.5],
+          ['A4', 1], ['A4', 1], ['A4', 1],
+          ['D5', 1], ['D5', 0.5], ['E5', 0.5], ['D5', 0.5], ['C5', 0.5],
+          ['B4', 1], ['G4', 1], ['G4', 1],
+          ['E5', 1], ['E5', 0.5], ['F5', 0.5], ['E5', 0.5], ['D5', 0.5],
+          ['C5', 1], ['A4', 1], ['G4', 0.5], ['G4', 0.5],
+          ['A4', 1], ['D5', 1], ['B4', 1],
+          ['C5', 2], ['G4', 1],
+          // 9~16 (Good tidings we bring)
+          ['C5', 1], ['C5', 1], ['C5', 1],
+          ['B4', 2], ['B4', 1],
+          ['C5', 1], ['B4', 1], ['A4', 1],
+          ['G4', 2], ['D5', 1],
+          ['E5', 1], ['D5', 0.5], ['D5', 0.5], ['C5', 0.5], ['C5', 0.5],
+          ['G5', 1], ['G4', 1], ['G4', 0.5], ['G4', 0.5],
+          ['A4', 1], ['D5', 1], ['B4', 1],
+          ['C5', 2.5], ['R', 0.5],
+        ];
+        const wwC = [
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 1], // pickup
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 3],
+          [['F3', 'A3', 'C4', 'F4'], 'F2', 3],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 3],
+          [['E3', 'G#3', 'B3', 'D4'], 'E2', 3],
+          [['A3', 'C4', 'E4', 'A4'], 'A2', 3],
+          [['F3', 'A3', 'C4', 'F4'], 'F2', 3],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 3],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 3],
+
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 3],
+          [['G3', 'B3', 'D4', 'G4'], 'G2', 3],
+          [['F3', 'A3', 'C4', 'F4'], 'F2', 3],
+          [['G3', 'B3', 'D4', 'G4'], 'G2', 3],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 3],
+          [['F3', 'A3', 'C4', 'F4'], 'F2', 3],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 3],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 3],
+        ];
+
+        mt = curT;
+        for (let i = 0; i < wwM.length; i++) {
+          const [n, b] = wwM[i];
+          const d = b * wwBeat;
+          const m = toMidi(n);
+          if (m > 0) {
+            NOTE_T.push(mt);
+            NOTE_G.push(m % 4);
+            MELODY_EV.push({
+              t: mt, dur: d, freq: m2f(m), midi: m, part: 'wish',
+              vel: 0.92 + 0.08 * Math.sin(i * 0.55),
+            });
+          }
+          mt += d;
+        }
+        ct = curT;
+        for (let i = 0; i < wwC.length; i++) {
+          const [notes, bass, b] = wwC[i];
+          const d = b * wwBeat;
+          CHORD_EV.push({
+            t: ct, dur: d,
+            freqs: notes.map((x) => m2f(toMidi(x))),
+            bass: m2f(toMidi(bass)),
+            part: 'wish',
+            sleigh: b >= 3,
+          });
+          ct += d;
+        }
+
         return {
           duration: Math.max(mt, ct) + 1.2,
           silentStart: SILENT_START,
           vanoceStart: VANOCE_START,
           jingleStart: JINGLE_START,
+          deckStart: DECK_START,
+          wishStart: WISH_START,
         };
       }
 
@@ -1408,7 +1565,7 @@
           const { freqs, bass, dur, part, sleigh } = ev;
 
           // 1) 콘서트 하프 아르페지오 (모든 구간, 16ms 미세 스트럼)
-          const steps = part === 'silent' || part === 'intro' ? 6 : 8;
+          const steps = part === 'silent' || part === 'intro' || part === 'wish' ? 6 : 8;
           const arpPool = [...freqs, freqs[1] * 2, freqs[2] * 2, freqs[1] * 2, freqs[0] * 2];
           const stepDur = dur / steps;
           for (let i = 0; i < steps; i++) {
@@ -1418,7 +1575,7 @@
 
           // 2) 어쿠스틱 첼로/콘트라베이스
           if (bass > 0 && part !== 'intro') {
-            const hits = part === 'silent' ? [0] : [0, dur * 0.5];
+            const hits = part === 'silent' || part === 'wish' ? [0] : [0, dur * 0.5];
             for (const off of hits) {
               const bt = Math.max(ctx.currentTime, when + off);
               const bg = ctx.createGain();
@@ -1444,7 +1601,7 @@
 
           // 3) 따뜻한 오케스트라 스트링 & 프렌치 호른 패드 (고요한 밤은 은은하게, 징글벨/피날레는 풍성하게)
           if (part !== 'intro') {
-            const padLevel = part === 'silent' ? 0.048 : (part === 'finale' ? 0.092 : 0.072);
+            const padLevel = part === 'silent' ? 0.048 : (part === 'finale' || part === 'wish' ? 0.088 : 0.072);
             const padG = ctx.createGain();
             const t0 = Math.max(ctx.currentTime, when);
             padG.gain.setValueAtTime(0.0001, t0);
@@ -1475,8 +1632,9 @@
 
           // 4) 썰매방울(슬레이벨) — 징글벨 구간 2박, 4박
           if (sleigh) {
-            const q = dur / 4;
-            for (const off of [q, q * 3]) {
+            const q = part === 'wish' ? dur / 3 : dur / 4;
+            const sleighOffs = part === 'wish' ? [q, q * 2] : [q, q * 3];
+            for (const off of sleighOffs) {
               const st = Math.max(ctx.currentTime, when + off);
               const sg = ctx.createGain();
               sg.gain.setValueAtTime(0.0001, st);
@@ -1924,7 +2082,7 @@
         wakeControls();
       });
 
-      const TRACK_STARTS = [SCORE.silentStart, SCORE.vanoceStart, SCORE.jingleStart];
+      const TRACK_STARTS = [SCORE.silentStart, SCORE.vanoceStart, SCORE.jingleStart, SCORE.deckStart, SCORE.wishStart];
       const btnPrevSong = document.getElementById('btnPrevSong');
       const btnNextSong = document.getElementById('btnNextSong');
 
@@ -1932,7 +2090,9 @@
         overlayStart.classList.add('hidden');
         const tMusic = clockT % DURATION;
         let curIdx = 0;
-        if (tMusic >= SCORE.jingleStart) curIdx = 2;
+        if (tMusic >= SCORE.wishStart) curIdx = 4;
+        else if (tMusic >= SCORE.deckStart) curIdx = 3;
+        else if (tMusic >= SCORE.jingleStart) curIdx = 2;
         else if (tMusic >= SCORE.vanoceStart) curIdx = 1;
         const nextIdx = (curIdx + delta + TRACK_STARTS.length) % TRACK_STARTS.length;
         clockT = TRACK_STARTS[nextIdx];
@@ -2007,13 +2167,17 @@
               ? 'silent'
               : tMusic < SCORE.jingleStart
                 ? 'vanoce'
-                : 'jingle';
+                : tMusic < SCORE.deckStart
+                  ? 'jingle'
+                  : tMusic < SCORE.wishStart
+                    ? 'deck'
+                    : 'wish';
 
         // 악장 경계 또는 24~32초 후 다음 마디 첫 박에서 자동 랜덤 전환
         const barIdx = findBarIdx(tMusic);
         const barKey = Math.floor(tTotal / DURATION) * 1000 + barIdx;
         if (!overlayUp && autoSwitch && !transActive) {
-          const isPartChange = curPart !== lastPart && (curPart === 'vanoce' || curPart === 'jingle') && sceneElapsed > 10;
+          const isPartChange = curPart !== lastPart && curPart !== 'intro' && curPart !== 'silent' && sceneElapsed > 10;
           const isBarTrigger = barKey !== lastBarKey && sceneElapsed >= targetHoldSec;
           if (isPartChange || isBarTrigger) {
             triggerNextScene();
@@ -2163,7 +2327,11 @@
               ? '♫ 고요한 밤 거룩한 밤'
               : curPart === 'vanoce'
                 ? '♫ Vánoce, Vánoce přicházejí'
-                : '♫ 징글벨 (Jingle Bells)';
+                : curPart === 'jingle'
+                  ? '♫ 징글벨 (Jingle Bells)'
+                  : curPart === 'deck'
+                    ? '♫ Deck the Halls'
+                    : '♫ We Wish You a Merry Christmas';
         songPill.textContent = audio.playing ? curSong : '♪ ' + curSong.slice(2);
         txtBulbs.textContent = `bulbs ${String(litCount).padStart(2, '0')}/${N_BULBS}`;
         bulbFill.style.width = `${(litCount / N_BULBS) * 100}%`;
