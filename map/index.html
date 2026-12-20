@@ -534,44 +534,45 @@
     .country {
       fill: var(--land);
       stroke: var(--land-stroke);
-      stroke-width: 0.55;
+      stroke-width: 0.65px;
+      vector-effect: non-scaling-stroke;
       transition: fill 0.18s ease, stroke 0.18s ease;
     }
 
     .country.neighbor {
       fill: var(--neighbor);
       stroke: var(--land-stroke);
-      stroke-width: 0.7;
+      stroke-width: 0.8px;
     }
 
     .country.target {
       fill: var(--target);
       stroke: var(--target-stroke);
-      stroke-width: 1.35;
+      stroke-width: 1.4px;
     }
 
     .country.guessed {
       fill: url(#stack-hatch);
       stroke: var(--guessed-stroke);
-      stroke-width: 1.1;
+      stroke-width: 1.1px;
     }
 
     .country.solved {
       fill: var(--correct);
       stroke: var(--color-ink);
-      stroke-width: 1.35;
+      stroke-width: 1.4px;
     }
 
     .map-label {
       fill: var(--label-fill);
       font-family: var(--font-body);
       font-size: 10px;
-      font-weight: 900;
+      font-weight: 700;
       text-anchor: middle;
       pointer-events: none;
       paint-order: stroke;
       stroke: var(--label-stroke);
-      stroke-width: 3px;
+      stroke-width: 1.2px;
       stroke-linejoin: round;
     }
 
@@ -588,14 +589,14 @@
     .target-mark {
       fill: var(--color-ink);
       font-family: var(--font-display);
-      font-size: 16px;
+      font-size: 12px;
       font-weight: 900;
       text-anchor: middle;
       dominant-baseline: central;
       pointer-events: none;
       paint-order: stroke;
       stroke: #FFFFFF;
-      stroke-width: 2.2px;
+      stroke-width: 0.9px;
       stroke-linejoin: round;
     }
 

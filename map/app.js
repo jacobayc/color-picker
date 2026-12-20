@@ -143,21 +143,8 @@ function renderMapState() {
 
   const placed = [];
   const currentK = d3.zoomTransform(svg.node()).k || 1;
-  const labelFont = Math.max(2.5, 11 / Math.pow(currentK, 0.78));
-  const markFont = Math.max(4, 15 / Math.pow(currentK, 0.72));
-
-  // 문제 국가 ? 마커 (또는 정답 공개 시 국가명)
-  const [tx, ty] = projection(t.centroid);
-  if (Number.isFinite(tx) && Number.isFinite(ty)) {
-    labelsG
-      .append('text')
-      .attr('class', state.finished ? 'map-label' : 'target-mark')
-      .attr('x', tx)
-      .attr('y', ty)
-      .style('font-size', `${state.finished ? labelFont : markFont}px`)
-      .text(state.finished ? `${t.flag} ${t.ko}` : '?');
-    placed.push({ x: tx, y: ty, w: 18 / Math.pow(currentK, 0.6), h: 12 / Math.pow(currentK, 0.6) });
-  }
+  const labelFont = Math.max(1.1, 12 / Math.pow(currentK, 0.78));
+  const markFontBase = Math.max(0.95, 11 / Math.pow(currentK, 0.86));
 
   function getInnerPointAndBounds(feature) {
     let targetGeom = feature;
@@ -177,13 +164,34 @@ function renderMapState() {
     return { cx: center[0], cy: center[1], bw: Math.max(1, x1 - x0), bh: Math.max(1, y1 - y0) };
   }
 
+  // 문제 국가 ? 마커 (또는 정답 공개 시 국가명)
+  const targetBox = getInnerPointAndBounds(t.feature);
+  const [tx, ty] = projection(t.centroid);
+  if (Number.isFinite(tx) && Number.isFinite(ty)) {
+    const fittedMark = Math.max(
+      0.7,
+      Math.min(markFontBase, targetBox.bh * 0.58, targetBox.bw * 0.68)
+    );
+    const fontSize = state.finished ? labelFont : fittedMark;
+    const strokeW = Math.min(fontSize * 0.13, 1.35 / currentK);
+    labelsG
+      .append('text')
+      .attr('class', state.finished ? 'map-label' : 'target-mark')
+      .attr('x', tx)
+      .attr('y', ty)
+      .style('font-size', `${fontSize}px`)
+      .style('stroke-width', `${strokeW}px`)
+      .text(state.finished ? `${t.flag} ${t.ko}` : '?');
+    placed.push({ x: tx, y: ty, w: 18 / Math.pow(currentK, 0.6), h: 12 / Math.pow(currentK, 0.6) });
+  }
+
   const placeLabel = (country, cls) => {
     const { cx, cy, bw, bh } = getInnerPointAndBounds(country.feature);
     if (!Number.isFinite(cx) || !Number.isFinite(cy)) return;
     const maxByWidth = (bw * 0.85) / Math.max(country.ko.length, 1);
     const maxByHeight = bh * 0.55;
-    const fittedFont = Math.max(1.1, Math.min(labelFont, maxByWidth, maxByHeight));
-    const strokeW = Math.max(0.4, fittedFont * 0.25);
+    const fittedFont = Math.max(0.75, Math.min(labelFont, maxByWidth, maxByHeight));
+    const strokeW = Math.min(fittedFont * 0.13, 1.3 / currentK);
 
     labelsG
       .append('text')
@@ -484,8 +492,11 @@ function startNewRound() {
   renderGuesses();
   updateHints();
   renderMapState();
+  el.input.blur();
+  if (window.scrollY > 0) {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   focusOnTarget(true);
-  el.input.focus();
 }
 
 const CHOSUNG = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
@@ -633,7 +644,8 @@ async function init() {
       .attr('d', pathGen)
       .attr('fill', 'none')
       .attr('stroke', 'rgba(255, 255, 255, 0.14)')
-      .attr('stroke-width', 0.45)
+      .attr('stroke-width', 0.5)
+      .attr('vector-effect', 'non-scaling-stroke')
       .attr('pointer-events', 'none');
     g = rootG.append('g');
     labelsG = rootG.append('g');
