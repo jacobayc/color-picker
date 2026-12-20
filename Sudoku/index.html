@@ -1,0 +1,3162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sudoku Note — 스도쿠 노트</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --bg-dots: rgba(65, 58, 48, 0.08);
+      --surface: #fcfaf5;
+      --surface-alt: #f0ece2;
+      --surface-hover: #e8e2d4;
+      --ink: #1f242c;
+      --ink-muted: #6a6f78;
+      --ink-faint: #9a9da3;
+      --border: #d8d1c2;
+      --border-strong: #2b3038;
+      --border-thin: #cbc3b2;
+
+      --accent: #2c5282;
+      --accent-soft: #e2ebf5;
+      --accent-text: #ffffff;
+      --user-ink: #1e4b85;
+      --note-ink: #5f6773;
+      --hint-ink: #1f7a53;
+      --hint-bg: #e6f4ec;
+      --danger: #b83b3b;
+      --danger-bg: #fae8e8;
+      --warn: #a5641b;
+      --warn-bg: #f9efe1;
+
+      --cell-bg: #fffdf9;
+      --cell-given-bg: #f1ede3;
+      --cell-peer: #edf1f6;
+      --cell-same: #dce7f3;
+      --cell-selected: #cfe0f4;
+      --cell-selected-ring: #2c5282;
+
+      --shadow-sm: 0 1px 2px rgba(31, 36, 44, 0.06);
+      --shadow-md: 0 8px 24px -10px rgba(31, 36, 44, 0.14);
+      --shadow-lg: 0 18px 40px -14px rgba(31, 36, 44, 0.24);
+      --radius: 12px;
+      --radius-sm: 8px;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #17191e;
+      --bg-dots: rgba(255, 255, 255, 0.04);
+      --surface: #1f232b;
+      --surface-alt: #262b35;
+      --surface-hover: #2f3542;
+      --ink: #eef0f4;
+      --ink-muted: #98a0ae;
+      --ink-faint: #676f7d;
+      --border: #333946;
+      --border-strong: #c8ced8;
+      --border-thin: #3b4252;
+
+      --accent: #6ea2e0;
+      --accent-soft: #253447;
+      --accent-text: #11161e;
+      --user-ink: #84b7f5;
+      --note-ink: #9ca5b5;
+      --hint-ink: #64d19f;
+      --hint-bg: #1e352b;
+      --danger: #f07b7b;
+      --danger-bg: #3f2326;
+      --warn: #e6b066;
+      --warn-bg: #3a2f1f;
+
+      --cell-bg: #1c2028;
+      --cell-given-bg: #252a34;
+      --cell-peer: #242b38;
+      --cell-same: #2c3a4f;
+      --cell-selected: #334a6b;
+      --cell-selected-ring: #7ab0f0;
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 10px 26px -10px rgba(0, 0, 0, 0.45);
+      --shadow-lg: 0 20px 44px -14px rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--bg-dots) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      line-height: 1.45;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, textarea, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: color-mix(in srgb, var(--surface) 88%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0 16px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background: var(--ink);
+      color: var(--surface);
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+      gap: 2px;
+      padding: 5px;
+      flex-shrink: 0;
+    }
+
+    .brand-icon span {
+      background: currentColor;
+      border-radius: 1.5px;
+      opacity: 0.92;
+    }
+    .brand-icon span:nth-child(2) { opacity: 0.4; }
+    .brand-icon span:nth-child(3) { opacity: 0.55; }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .brand-sub { display: inline; }
+    }
+
+    .nav-tabs {
+      display: flex;
+      align-items: center;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .nav-tab {
+      border: none;
+      background: transparent;
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+
+    .nav-tab:hover {
+      color: var(--ink);
+    }
+
+    .nav-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .tab-badge {
+      font-size: 11px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-muted);
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Main Layout */
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 20px 16px 48px;
+    }
+
+    .view {
+      display: none;
+    }
+    .view.active {
+      display: block;
+    }
+
+    /* Play View */
+    .play-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (min-width: 900px) {
+      .play-grid {
+        grid-template-columns: minmax(0, 520px) minmax(280px, 1fr);
+        gap: 28px;
+        justify-content: center;
+      }
+    }
+
+    .difficulty-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .diff-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+
+    .diff-btn:hover {
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+
+    .diff-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .diff-size {
+      font-size: 11px;
+      opacity: 0.72;
+      font-weight: 500;
+    }
+
+    .primary-btn {
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: var(--shadow-sm);
+      transition: opacity 0.15s, transform 0.1s;
+    }
+
+    .primary-btn:hover { opacity: 0.92; }
+    .primary-btn:active { transform: translateY(1px); }
+    .primary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .secondary-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .secondary-btn:hover { background: var(--surface-hover); }
+    .secondary-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .danger-btn {
+      border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border));
+      background: transparent;
+      color: var(--danger);
+      padding: 7px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background-color 0.15s;
+    }
+    .danger-btn:hover { background: var(--danger-bg); }
+
+    /* Status strip above board */
+    .board-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding: 0 2px;
+      font-size: 13px;
+    }
+
+    .meta-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-muted);
+    }
+
+    .pill.accent {
+      background: var(--accent-soft);
+      border-color: color-mix(in srgb, var(--accent) 25%, transparent);
+      color: var(--accent);
+    }
+
+    .pill.ok {
+      background: var(--hint-bg);
+      border-color: color-mix(in srgb, var(--hint-ink) 25%, transparent);
+      color: var(--hint-ink);
+    }
+
+    .pill.warn {
+      background: var(--warn-bg);
+      border-color: color-mix(in srgb, var(--warn) 25%, transparent);
+      color: var(--warn);
+    }
+
+    .pill.danger {
+      background: var(--danger-bg);
+      border-color: color-mix(in srgb, var(--danger) 25%, transparent);
+      color: var(--danger);
+    }
+
+    .meta-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
+
+    .stat-inline {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+
+    .stat-inline strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .pause-toggle {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .pause-toggle:hover { color: var(--ink); background: var(--surface-hover); }
+
+    /* Board Card */
+    .board-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .board-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border: 2.5px solid var(--border-strong);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--border-strong);
+      user-select: none;
+    }
+
+    .board-grid {
+      display: grid;
+      width: 100%;
+      height: 100%;
+    }
+
+    .cell {
+      position: relative;
+      background: var(--cell-bg);
+      border-right: 1px solid var(--border-thin);
+      border-bottom: 1px solid var(--border-thin);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.08s ease;
+      padding: 0;
+      margin: 0;
+      outline: none;
+    }
+
+    .cell.box-right { border-right: 2.5px solid var(--border-strong); }
+    .cell.box-bottom { border-bottom: 2.5px solid var(--border-strong); }
+    .cell.edge-right { border-right: none; }
+    .cell.edge-bottom { border-bottom: none; }
+
+    .cell.given {
+      background: var(--cell-given-bg);
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .cell.user {
+      color: var(--user-ink);
+      font-weight: 600;
+    }
+
+    .cell.hint-cell {
+      color: var(--hint-ink);
+      background: var(--hint-bg);
+      font-weight: 700;
+    }
+
+    .cell.peer {
+      background: var(--cell-peer);
+    }
+
+    .cell.same {
+      background: var(--cell-same);
+    }
+
+    .cell.selected {
+      background: var(--cell-selected);
+      box-shadow: inset 0 0 0 2px var(--cell-selected-ring);
+      z-index: 2;
+    }
+
+    .cell.conflict {
+      color: var(--danger) !important;
+      background: var(--danger-bg) !important;
+    }
+
+    .cell.conflict.selected {
+      box-shadow: inset 0 0 0 2px var(--danger);
+    }
+
+    .cell-value {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .board-grid[data-size="4"] .cell-value {
+      font-size: clamp(26px, 8.5vw, 44px);
+    }
+
+    .board-grid[data-size="9"] .cell-value {
+      font-size: clamp(19px, 5vw, 29px);
+    }
+
+    .cell-notes {
+      display: grid;
+      width: 100%;
+      height: 100%;
+      padding: 2px;
+      pointer-events: none;
+    }
+
+    .board-grid[data-size="4"] .cell-notes {
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(2, 1fr);
+    }
+
+    .board-grid[data-size="9"] .cell-notes {
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+    }
+
+    .note-num {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      color: var(--note-ink);
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .board-grid[data-size="4"] .note-num { font-size: clamp(10px, 2.5vw, 14px); }
+    .board-grid[data-size="9"] .note-num { font-size: clamp(8px, 1.8vw, 11px); }
+
+    .note-num.same-note {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Overlay for pause / generating / complete */
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(6px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 10;
+      gap: 10px;
+    }
+
+    .board-overlay.show {
+      display: flex;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Side Control Panel */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-muted);
+      letter-spacing: 0.02em;
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Action Toolbar */
+    .tool-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 9px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      transition: all 0.12s ease;
+    }
+
+    .tool-btn svg { width: 17px; height: 17px; }
+    .tool-btn:hover { color: var(--ink); background: var(--surface-hover); }
+    .tool-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .tool-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Number Pad */
+    .numpad {
+      display: grid;
+      gap: 7px;
+    }
+
+    .numpad[data-size="4"] {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .numpad[data-size="9"] {
+      grid-template-columns: repeat(5, 1fr);
+    }
+
+    @media (min-width: 900px) {
+      .numpad[data-size="9"] {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .num-btn {
+      border: 1px solid var(--border);
+      background: var(--cell-bg);
+      border-radius: 10px;
+      height: 50px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      transition: all 0.1s ease;
+      position: relative;
+    }
+
+    .num-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .num-btn:active {
+      transform: translateY(1px);
+    }
+
+    .num-btn .digit {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .num-btn .remain {
+      font-size: 10px;
+      color: var(--ink-faint);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .num-btn.done {
+      opacity: 0.38;
+    }
+
+    /* Toggle Options */
+    .option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .option-row small {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 38px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      transition: background-color 0.15s;
+      cursor: pointer;
+    }
+
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 0.15s;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch input:checked + .slider {
+      background: var(--accent);
+    }
+
+    .switch input:checked + .slider::before {
+      transform: translateX(16px);
+    }
+
+    .action-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .shortcut-hint {
+      font-size: 11px;
+      color: var(--ink-muted);
+      line-height: 1.6;
+    }
+
+    .kbd {
+      display: inline-block;
+      padding: 0 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      border: 1px solid var(--border);
+      border-bottom-width: 2px;
+      border-radius: 4px;
+      background: var(--surface-alt);
+      color: var(--ink);
+    }
+
+    .puzzle-info-line {
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Notebook View */
+    .note-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .note-header h1 {
+      margin: 0 0 4px 0;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .note-header p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .summary-strip { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .summary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .summary-card .label {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-bottom: 3px;
+    }
+
+    .summary-card .val {
+      font-size: 20px;
+      font-weight: 700;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .filter-select {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .record-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 720px) {
+      .record-list { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .record-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .record-card:hover {
+      border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    }
+
+    .record-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .record-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .record-date {
+      font-size: 11px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .record-body {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .mini-board {
+      width: 66px;
+      height: 66px;
+      flex-shrink: 0;
+      display: grid;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 4px;
+      overflow: hidden;
+      background: var(--cell-bg);
+    }
+
+    .mini-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+      border-right: 0.5px solid var(--border-thin);
+      border-bottom: 0.5px solid var(--border-thin);
+      line-height: 1;
+    }
+
+    .mini-board[data-size="4"] .mini-cell { font-size: 9px; }
+    .mini-board[data-size="9"] .mini-cell { font-size: 5px; }
+    .mini-cell.box-right { border-right: 1px solid var(--border-strong); }
+    .mini-cell.box-bottom { border-bottom: 1px solid var(--border-strong); }
+    .mini-cell.given { background: var(--cell-given-bg); color: var(--ink); }
+    .mini-cell.user { color: var(--user-ink); }
+    .mini-cell.hint { color: var(--hint-ink); }
+
+    .record-stats {
+      flex: 1;
+      min-width: 0;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px 10px;
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .record-stats strong {
+      color: var(--ink);
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+    }
+
+    .record-memo {
+      font-size: 12px;
+      color: var(--ink);
+      background: var(--surface-alt);
+      border-left: 3px solid var(--accent);
+      padding: 6px 9px;
+      border-radius: 0 6px 6px 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .record-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .empty-state {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      padding: 48px 20px;
+      text-align: center;
+      color: var(--ink-muted);
+      font-size: 14px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 18, 24, 0.56);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+      overflow-y: auto;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .modal-head h2 {
+      margin: 0 0 4px 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .detail-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (min-width: 620px) {
+      .detail-layout { grid-template-columns: 290px 1fr; }
+    }
+
+    .detail-board {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      border: 2px solid var(--border-strong);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--border-strong);
+    }
+
+    .detail-cell {
+      background: var(--cell-bg);
+      border-right: 1px solid var(--border-thin);
+      border-bottom: 1px solid var(--border-thin);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 600;
+    }
+    .detail-board[data-size="4"] .detail-cell { font-size: 24px; }
+    .detail-board[data-size="9"] .detail-cell { font-size: 15px; }
+    .detail-cell.box-right { border-right: 2px solid var(--border-strong); }
+    .detail-cell.box-bottom { border-bottom: 2px solid var(--border-strong); }
+    .detail-cell.given { background: var(--cell-given-bg); color: var(--ink); font-weight: 700; }
+    .detail-cell.user { color: var(--user-ink); }
+    .detail-cell.hint { color: var(--hint-ink); background: var(--hint-bg); }
+    .detail-cell.wrong { color: var(--danger); background: var(--danger-bg); }
+    .detail-cell.replay-active { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+
+    .toggle-group {
+      display: inline-flex;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+      margin-bottom: 8px;
+    }
+
+    .toggle-chip {
+      border: none;
+      background: transparent;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    .toggle-chip.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .replay-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .replay-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .replay-controls input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+
+    .memo-input {
+      width: 100%;
+      min-height: 76px;
+      border: 1px solid var(--border);
+      background: var(--cell-bg);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      resize: vertical;
+    }
+
+    .memo-input:focus {
+      outline: 2px solid color-mix(in srgb, var(--accent) 40%, transparent);
+      border-color: var(--accent);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: var(--surface);
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 80;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .home-link {
+      font-size: 12px;
+      color: var(--ink-muted);
+      text-decoration: none;
+      padding: 5px 8px;
+      border-radius: 7px;
+      display: none;
+    }
+    .home-link:hover { color: var(--ink); background: var(--surface-alt); }
+    @media (min-width: 640px) { .home-link { display: inline-flex; align-items: center; gap: 4px; } }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <span></span><span></span><span></span><span></span>
+        </div>
+        <div>
+          <div class="brand-title">스도쿠 노트 <span class="brand-sub">· Sudoku Note</span></div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="화면 전환">
+        <button class="nav-tab active" data-view="play" id="tabPlay">플레이</button>
+        <button class="nav-tab" data-view="notes" id="tabNotes">
+          노트 <span class="tab-badge" id="notesCount">0</span>
+        </button>
+      </nav>
+
+      <div class="top-actions">
+        <a href="../" class="home-link" title="메인 도구 목록으로">&larr; 홈</a>
+        <button class="icon-btn" id="themeBtn" title="다크/라이트 모드 전환" aria-label="테마 전환">
+          <svg id="themeIconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="themeIconMoon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PLAY VIEW -->
+    <section class="view active" id="viewPlay">
+      <div class="difficulty-bar" role="group" aria-label="난이도 선택">
+        <button class="diff-btn active" data-diff="beginner">초급 <span class="diff-size">4×4</span></button>
+        <button class="diff-btn" data-diff="intermediate">중급 <span class="diff-size">9×9</span></button>
+        <button class="diff-btn" data-diff="advanced">상급 <span class="diff-size">9×9</span></button>
+        <button class="diff-btn" data-diff="expert">최상급 <span class="diff-size">9×9</span></button>
+        <button class="primary-btn" id="newGameBtn" style="margin-left:auto">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 21h5v-5"></path>
+          </svg>
+          새 문제
+        </button>
+      </div>
+
+      <div class="play-grid">
+        <!-- Board Column -->
+        <div>
+          <div class="board-meta">
+            <div class="meta-left">
+              <span class="pill accent" id="metaDiff">초급 · 4×4</span>
+              <span class="pill" id="metaAttempt">1회차</span>
+              <span class="pill ok" id="metaUnique" title="유일 해 검증 완료">유일해 ✓</span>
+            </div>
+            <div class="meta-right">
+              <span class="stat-inline">실수 <strong class="mono" id="metaMistakes">0</strong></span>
+              <span class="stat-inline">힌트 <strong class="mono" id="metaHints">0</strong></span>
+              <span class="stat-inline mono"><strong id="metaTimer">00:00</strong></span>
+              <button class="pause-toggle" id="pauseBtn">일시정지</button>
+            </div>
+          </div>
+
+          <div class="board-card">
+            <div class="board-wrap">
+              <div class="board-grid" id="boardGrid" data-size="4" role="grid" aria-label="스도쿠 보드"></div>
+
+              <!-- Generating Overlay -->
+              <div class="board-overlay" id="overlayGen">
+                <div class="spinner"></div>
+                <strong id="genTitle">새 문제를 생성하고 있어요</strong>
+                <span style="font-size:12px;color:var(--ink-muted)">유일 해 검증 및 논리 난이도 확인 중...</span>
+              </div>
+
+              <!-- Pause Overlay -->
+              <div class="board-overlay" id="overlayPause">
+                <strong style="font-size:18px">일시정지됨</strong>
+                <span style="font-size:13px;color:var(--ink-muted)">진행 상태는 스도쿠 노트에 자동 저장됩니다.</span>
+                <button class="primary-btn" id="resumeBtn" style="margin-top:6px">계속 풀기</button>
+              </div>
+
+              <!-- Complete Overlay -->
+              <div class="board-overlay" id="overlayComplete">
+                <span class="pill ok" style="font-size:12px">풀이 완료!</span>
+                <strong style="font-size:22px" id="completeTime">00:00</strong>
+                <span style="font-size:13px;color:var(--ink-muted)" id="completeSummary">실수 0회 · 힌트 0회</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px">
+                  <button class="secondary-btn" id="completeNoteBtn">노트에서 보기</button>
+                  <button class="secondary-btn" id="completeRetryBtn">다시 풀기</button>
+                  <button class="primary-btn" id="completeNextBtn">새 문제</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Side Control Column -->
+        <aside class="side-panel">
+          <div class="panel-card">
+            <div class="tool-row">
+              <button class="tool-btn" id="undoBtn" title="실행 취소 (Z)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+                취소
+              </button>
+              <button class="tool-btn" id="redoBtn" title="다시 실행 (Y)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13"/></svg>
+                복구
+              </button>
+              <button class="tool-btn" id="eraseBtn" title="지우개 (Backspace)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+                지우개
+              </button>
+              <button class="tool-btn" id="noteModeBtn" title="연필 메모 모드 (N)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                메모 OFF
+              </button>
+            </div>
+
+            <div class="numpad" id="numpad" data-size="4"></div>
+
+            <div class="action-split">
+              <button class="secondary-btn" id="hintBtn">힌트 1칸</button>
+              <button class="secondary-btn" id="restartBtn">처음부터</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3 class="panel-title">문제 정보</h3>
+            <div class="puzzle-info-line">
+              <span>논리 등급</span>
+              <strong id="infoLogic">—</strong>
+            </div>
+            <div class="puzzle-info-line" style="margin-top:6px">
+              <span>초기 힌트 / 빈칸</span>
+              <strong class="mono" id="infoClues">—</strong>
+            </div>
+            <div class="puzzle-info-line" style="margin-top:6px">
+              <span>문제 코드</span>
+              <strong class="mono" id="infoCode">—</strong>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <h3 class="panel-title">풀이 설정</h3>
+            <div class="option-list">
+              <div class="option-row">
+                <div>
+                  오답 즉시 표시
+                  <small>정답과 다르면 빨간색 표시 및 실수 기록</small>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="optCheckMistakes" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="option-row">
+                <div>
+                  충돌(중복) 강조
+                  <small>같은 행·열·박스 내 중복 숫자 표시</small>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="optConflicts" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="option-row">
+                <div>
+                  메모 자동 정리
+                  <small>숫자 입력 시 주변 후보 메모 자동 삭제</small>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="optAutoNotes" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel-card shortcut-hint">
+            <span class="kbd">1–9</span> 입력 &nbsp;
+            <span class="kbd">방향키</span> 이동 &nbsp;
+            <span class="kbd">N</span> 메모 &nbsp;
+            <span class="kbd">Z</span> 취소 &nbsp;
+            <span class="kbd">H</span> 힌트 &nbsp;
+            <span class="kbd">Backspace</span> 지우기
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- NOTES VIEW -->
+    <section class="view" id="viewNotes">
+      <div class="note-header">
+        <div>
+          <h1>스도쿠 노트</h1>
+          <p>지금까지 풀었던 문제들을 돌아보고, 메모를 남기거나 같은 문제에 다시 도전할 수 있어요.</p>
+        </div>
+        <button class="danger-btn" id="clearAllNotesBtn">전체 기록 초기화</button>
+      </div>
+
+      <div class="summary-strip">
+        <div class="summary-card">
+          <div class="label">총 기록</div>
+          <div class="val" id="sumTotal">0</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">완료한 문제</div>
+          <div class="val" id="sumDone">0</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">진행 중</div>
+          <div class="val" id="sumActive">0</div>
+        </div>
+        <div class="summary-card">
+          <div class="label">총 풀이 시간</div>
+          <div class="val" id="sumTime">00:00</div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <select class="filter-select" id="filterDiff">
+          <option value="all">모든 난이도</option>
+          <option value="beginner">초급 (4×4)</option>
+          <option value="intermediate">중급 (9×9)</option>
+          <option value="advanced">상급 (9×9)</option>
+          <option value="expert">최상급 (9×9)</option>
+        </select>
+        <select class="filter-select" id="filterStatus">
+          <option value="all">모든 상태</option>
+          <option value="completed">완료</option>
+          <option value="in_progress">진행 중</option>
+          <option value="abandoned">중단</option>
+        </select>
+        <select class="filter-select" id="filterSort">
+          <option value="newest">최신순</option>
+          <option value="oldest">오래된순</option>
+          <option value="fastest">최단 시간순</option>
+        </select>
+      </div>
+
+      <div class="record-list" id="recordList"></div>
+    </section>
+  </main>
+
+  <!-- DETAIL / REPLAY MODAL -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="detailTitle">풀이 기록 상세</h2>
+          <div id="detailMeta" style="display:flex;gap:6px;flex-wrap:wrap"></div>
+        </div>
+        <button class="icon-btn" id="detailCloseBtn" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="detail-layout">
+        <div>
+          <div class="toggle-group" role="group" aria-label="보드 보기 전환">
+            <button class="toggle-chip active" data-detail-mode="final">당시 풀이</button>
+            <button class="toggle-chip" data-detail-mode="initial">초기 문제</button>
+            <button class="toggle-chip" data-detail-mode="solution">정답 보기</button>
+          </div>
+          <div class="detail-board" id="detailBoard" data-size="4"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="panel-card" style="padding:10px 12px;background:var(--surface-alt)">
+            <div class="puzzle-info-line"><span>풀이 시간</span><strong class="mono" id="dTime">—</strong></div>
+            <div class="puzzle-info-line" style="margin-top:4px"><span>실수 / 힌트</span><strong class="mono" id="dMistakes">—</strong></div>
+            <div class="puzzle-info-line" style="margin-top:4px"><span>시도 회차</span><strong class="mono" id="dAttempt">—</strong></div>
+            <div class="puzzle-info-line" style="margin-top:4px"><span>동일 문제 최고 기록</span><strong class="mono" id="dBest">—</strong></div>
+          </div>
+
+          <div class="replay-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700">
+              <span>풀이 리플레이</span>
+              <span class="mono" id="replayStepLabel">0 / 0</span>
+            </div>
+            <div class="replay-controls">
+              <button class="secondary-btn" id="replayPlayBtn" style="padding:5px 10px;font-size:12px">재생</button>
+              <input type="range" id="replaySlider" min="0" max="0" value="0" />
+            </div>
+          </div>
+
+          <div>
+            <label for="detailMemo" style="display:block;font-size:12px;font-weight:700;margin-bottom:5px;color:var(--ink-muted)">개인 메모</label>
+            <textarea class="memo-input" id="detailMemo" placeholder="막혔던 지점이나 사용했던 논리 기법을 짧게 적어두세요."></textarea>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+            <button class="danger-btn" id="detailDeleteBtn">기록 삭제</button>
+            <button class="secondary-btn" id="detailResumeBtn" style="display:none">이어서 풀기</button>
+            <button class="primary-btn" id="detailRetryBtn">이 문제 다시 풀어보기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =====================================================================
+       1. SUDOKU ENGINE (Zero-error real-time generator + unique-solution solver)
+       ===================================================================== */
+    const DIFF_CONFIG = {
+      beginner:     { label: '초급',   size: 4, boxR: 2, boxC: 2, minClues: 6,  maxClues: 8,  targetLogic: 1, attempts: 6 },
+      intermediate: { label: '중급',   size: 9, boxR: 3, boxC: 3, minClues: 36, maxClues: 43, targetLogic: 2, attempts: 8 },
+      advanced:     { label: '상급',   size: 9, boxR: 3, boxC: 3, minClues: 29, maxClues: 34, targetLogic: 3, attempts: 10 },
+      expert:       { label: '최상급', size: 9, boxR: 3, boxC: 3, minClues: 22, maxClues: 28, targetLogic: 4, attempts: 12 }
+    };
+
+    const LOGIC_LABEL = {
+      1: '유일 후보 (기본)',
+      2: '숨은 후보 (중급)',
+      3: '쌍 / 잠긴 후보 (상급)',
+      4: '고급 추론 (최상급)'
+    };
+
+    function getBoxSize(size) {
+      return size === 4 ? { boxR: 2, boxC: 2 } : { boxR: 3, boxC: 3 };
+    }
+
+    function fullMaskFor(size) {
+      return ((1 << (size + 1)) - 2); // bits 1..size
+    }
+
+    function popCount(x) {
+      let c = 0;
+      while (x) { x &= x - 1; c++; }
+      return c;
+    }
+
+    function bitToDigit(bit) {
+      let d = 0;
+      while ((bit >>= 1) > 0) d++;
+      return d;
+    }
+
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+      }
+      return arr;
+    }
+
+    function boxIndex(r, c, size) {
+      const { boxR, boxC } = getBoxSize(size);
+      return Math.floor(r / boxR) * (size / boxC) + Math.floor(c / boxC);
+    }
+
+    function buildUnits(size) {
+      const { boxR, boxC } = getBoxSize(size);
+      const units = [];
+      for (let r = 0; r < size; r++) {
+        const row = [];
+        for (let c = 0; c < size; c++) row.push(r * size + c);
+        units.push(row);
+      }
+      for (let c = 0; c < size; c++) {
+        const col = [];
+        for (let r = 0; r < size; r++) col.push(r * size + c);
+        units.push(col);
+      }
+      const boxesPerRow = size / boxC;
+      for (let br = 0; br < size / boxR; br++) {
+        for (let bc = 0; bc < boxesPerRow; bc++) {
+          const box = [];
+          for (let dr = 0; dr < boxR; dr++) {
+            for (let dc = 0; dc < boxC; dc++) {
+              box.push((br * boxR + dr) * size + (bc * boxC + dc));
+            }
+          }
+          units.push(box);
+        }
+      }
+      return units;
+    }
+
+    const UNITS_CACHE = { 4: buildUnits(4), 9: buildUnits(9) };
+
+    function isValidSolvedBoard(board, size) {
+      const full = fullMaskFor(size);
+      if (board.length !== size * size) return false;
+      const units = UNITS_CACHE[size];
+      for (const unit of units) {
+        let mask = 0;
+        for (const idx of unit) {
+          const v = board[idx];
+          if (v < 1 || v > size) return false;
+          const b = 1 << v;
+          if (mask & b) return false;
+          mask |= b;
+        }
+        if (mask !== full) return false;
+      }
+      return true;
+    }
+
+    function countSolutions(puzzle, size, limit = 2) {
+      const total = size * size;
+      const full = fullMaskFor(size);
+      const rowM = new Int32Array(size);
+      const colM = new Int32Array(size);
+      const boxM = new Int32Array(size);
+      const grid = puzzle.slice();
+
+      for (let i = 0; i < total; i++) {
+        const v = grid[i];
+        if (v !== 0) {
+          const r = Math.floor(i / size);
+          const c = i % size;
+          const b = boxIndex(r, c, size);
+          const bit = 1 << v;
+          if ((rowM[r] & bit) || (colM[c] & bit) || (boxM[b] & bit)) return 0;
+          rowM[r] |= bit;
+          colM[c] |= bit;
+          boxM[b] |= bit;
+        }
+      }
+
+      let solutions = 0;
+
+      function dfs() {
+        if (solutions >= limit) return;
+        let bestIdx = -1;
+        let bestMask = 0;
+        let bestCount = size + 1;
+
+        for (let i = 0; i < total; i++) {
+          if (grid[i] !== 0) continue;
+          const r = Math.floor(i / size);
+          const c = i % size;
+          const b = boxIndex(r, c, size);
+          const mask = full & ~(rowM[r] | colM[c] | boxM[b]);
+          const cnt = popCount(mask);
+          if (cnt === 0) return;
+          if (cnt < bestCount) {
+            bestCount = cnt;
+            bestMask = mask;
+            bestIdx = i;
+            if (cnt === 1) break;
+          }
+        }
+
+        if (bestIdx === -1) {
+          solutions++;
+          return;
+        }
+
+        const r = Math.floor(bestIdx / size);
+        const c = bestIdx % size;
+        const b = boxIndex(r, c, size);
+        let m = bestMask;
+        while (m && solutions < limit) {
+          const bit = m & -m;
+          m ^= bit;
+          const d = bitToDigit(bit);
+          grid[bestIdx] = d;
+          rowM[r] |= bit; colM[c] |= bit; boxM[b] |= bit;
+          dfs();
+          grid[bestIdx] = 0;
+          rowM[r] ^= bit; colM[c] ^= bit; boxM[b] ^= bit;
+        }
+      }
+
+      dfs();
+      return solutions;
+    }
+
+    function generateSolved(size) {
+      const total = size * size;
+      const full = fullMaskFor(size);
+      const { boxR, boxC } = getBoxSize(size);
+      const grid = new Array(total).fill(0);
+      const rowM = new Int32Array(size);
+      const colM = new Int32Array(size);
+      const boxM = new Int32Array(size);
+
+      // Seed independent diagonal boxes randomly for speed & diversity
+      const numDiag = Math.floor(size / boxR);
+      const digitsBase = Array.from({ length: size }, (_, i) => i + 1);
+      for (let d = 0; d < numDiag; d++) {
+        const nums = shuffle(digitsBase.slice());
+        let k = 0;
+        for (let dr = 0; dr < boxR; dr++) {
+          for (let dc = 0; dc < boxC; dc++) {
+            const r = d * boxR + dr;
+            const c = d * boxC + dc;
+            const val = nums[k++];
+            const bit = 1 << val;
+            grid[r * size + c] = val;
+            rowM[r] |= bit;
+            colM[c] |= bit;
+            boxM[boxIndex(r, c, size)] |= bit;
+          }
+        }
+      }
+
+      function fill() {
+        let bestIdx = -1;
+        let bestMask = 0;
+        let bestCount = size + 1;
+        for (let i = 0; i < total; i++) {
+          if (grid[i] !== 0) continue;
+          const r = Math.floor(i / size);
+          const c = i % size;
+          const b = boxIndex(r, c, size);
+          const mask = full & ~(rowM[r] | colM[c] | boxM[b]);
+          const cnt = popCount(mask);
+          if (cnt === 0) return false;
+          if (cnt < bestCount) {
+            bestCount = cnt;
+            bestMask = mask;
+            bestIdx = i;
+            if (cnt === 1) break;
+          }
+        }
+        if (bestIdx === -1) return true;
+
+        const r = Math.floor(bestIdx / size);
+        const c = bestIdx % size;
+        const b = boxIndex(r, c, size);
+        const candidates = [];
+        for (let d = 1; d <= size; d++) {
+          if (bestMask & (1 << d)) candidates.push(d);
+        }
+        shuffle(candidates);
+
+        for (const d of candidates) {
+          const bit = 1 << d;
+          grid[bestIdx] = d;
+          rowM[r] |= bit; colM[c] |= bit; boxM[b] |= bit;
+          if (fill()) return true;
+          grid[bestIdx] = 0;
+          rowM[r] ^= bit; colM[c] ^= bit; boxM[b] ^= bit;
+        }
+        return false;
+      }
+
+      fill();
+      return grid;
+    }
+
+    // Human-logic solver to grade required difficulty level (1..4)
+    function gradePuzzle(puzzle, size) {
+      const total = size * size;
+      const full = fullMaskFor(size);
+      const { boxR, boxC } = getBoxSize(size);
+      const units = UNITS_CACHE[size];
+      const grid = puzzle.slice();
+      const cand = new Int32Array(total);
+
+      function recomputeCands() {
+        const rowM = new Int32Array(size);
+        const colM = new Int32Array(size);
+        const boxM = new Int32Array(size);
+        for (let i = 0; i < total; i++) {
+          if (grid[i] !== 0) {
+            const r = Math.floor(i / size);
+            const c = i % size;
+            const bit = 1 << grid[i];
+            rowM[r] |= bit; colM[c] |= bit; boxM[boxIndex(r, c, size)] |= bit;
+          }
+        }
+        for (let i = 0; i < total; i++) {
+          if (grid[i] !== 0) { cand[i] = 0; continue; }
+          const r = Math.floor(i / size);
+          const c = i % size;
+          cand[i] = full & ~(rowM[r] | colM[c] | boxM[boxIndex(r, c, size)]);
+        }
+      }
+
+      function eliminateFromPeers(idx, bit) {
+        const r = Math.floor(idx / size);
+        const c = idx % size;
+        const b = boxIndex(r, c, size);
+        for (let k = 0; k < size; k++) {
+          cand[r * size + k] &= ~bit;
+          cand[k * size + c] &= ~bit;
+        }
+        const br = Math.floor(b / (size / boxC)) * boxR;
+        const bc = (b % (size / boxC)) * boxC;
+        for (let dr = 0; dr < boxR; dr++) {
+          for (let dc = 0; dc < boxC; dc++) {
+            cand[(br + dr) * size + (bc + dc)] &= ~bit;
+          }
+        }
+      }
+
+      recomputeCands();
+      let maxLevel = 1;
+      let steps = { naked: 0, hidden: 0, locked: 0, pair: 0 };
+
+      for (let guard = 0; guard < 200; guard++) {
+        let progressed = false;
+
+        // 1. Naked Singles
+        for (let i = 0; i < total; i++) {
+          if (grid[i] === 0 && popCount(cand[i]) === 1) {
+            const bit = cand[i];
+            grid[i] = bitToDigit(bit);
+            cand[i] = 0;
+            eliminateFromPeers(i, bit);
+            steps.naked++;
+            progressed = true;
+          }
+        }
+        if (progressed) continue;
+
+        // Check if solved
+        let remaining = 0;
+        for (let i = 0; i < total; i++) if (grid[i] === 0) remaining++;
+        if (remaining === 0) return { level: maxLevel, solvedByLogic: true, steps };
+
+        // 2. Hidden Singles
+        for (const unit of units) {
+          for (let d = 1; d <= size; d++) {
+            const bit = 1 << d;
+            let place = -1, count = 0;
+            for (const idx of unit) {
+              if (grid[idx] === 0 && (cand[idx] & bit)) {
+                place = idx;
+                count++;
+                if (count > 1) break;
+              }
+            }
+            if (count === 1) {
+              grid[place] = d;
+              cand[place] = 0;
+              eliminateFromPeers(place, bit);
+              steps.hidden++;
+              if (maxLevel < 2) maxLevel = 2;
+              progressed = true;
+            }
+          }
+        }
+        if (progressed) continue;
+
+        // 3a. Locked Candidates (Pointing in box)
+        if (size === 9) {
+          for (let br = 0; br < 3; br++) {
+            for (let bc = 0; bc < 3; bc++) {
+              for (let d = 1; d <= 9; d++) {
+                const bit = 1 << d;
+                const rows = new Set();
+                const cols = new Set();
+                for (let dr = 0; dr < 3; dr++) {
+                  for (let dc = 0; dc < 3; dc++) {
+                    const r = br * 3 + dr, c = bc * 3 + dc;
+                    if (cand[r * 9 + c] & bit) { rows.add(r); cols.add(c); }
+                  }
+                }
+                if (rows.size === 1) {
+                  const [onlyR] = rows;
+                  for (let c = 0; c < 9; c++) {
+                    if (Math.floor(c / 3) === bc) continue;
+                    const idx = onlyR * 9 + c;
+                    if (cand[idx] & bit) { cand[idx] &= ~bit; progressed = true; steps.locked++; }
+                  }
+                } else if (cols.size === 1) {
+                  const [onlyC] = cols;
+                  for (let r = 0; r < 9; r++) {
+                    if (Math.floor(r / 3) === br) continue;
+                    const idx = r * 9 + onlyC;
+                    if (cand[idx] & bit) { cand[idx] &= ~bit; progressed = true; steps.locked++; }
+                  }
+                }
+              }
+            }
+          }
+          if (progressed) { if (maxLevel < 3) maxLevel = 3; continue; }
+
+          // 3b. Naked Pairs
+          for (const unit of units) {
+            const pairs = [];
+            for (const idx of unit) {
+              if (grid[idx] === 0 && popCount(cand[idx]) === 2) pairs.push(idx);
+            }
+            for (let i = 0; i < pairs.length; i++) {
+              for (let j = i + 1; j < pairs.length; j++) {
+                const m = cand[pairs[i]];
+                if (m === cand[pairs[j]]) {
+                  for (const idx of unit) {
+                    if (idx === pairs[i] || idx === pairs[j] || grid[idx] !== 0) continue;
+                    const before = cand[idx];
+                    cand[idx] &= ~m;
+                    if (cand[idx] !== before) { progressed = true; steps.pair++; }
+                  }
+                }
+              }
+            }
+          }
+          if (progressed) { if (maxLevel < 3) maxLevel = 3; continue; }
+        }
+
+        // Cannot progress further with basic-to-intermediate logic
+        return { level: 4, solvedByLogic: false, steps };
+      }
+
+      return { level: 4, solvedByLogic: false, steps };
+    }
+
+    function generatePuzzle(diffKey) {
+      const cfg = DIFF_CONFIG[diffKey] || DIFF_CONFIG.intermediate;
+      const { size, minClues, maxClues, targetLogic, attempts } = cfg;
+      const total = size * size;
+
+      let best = null;
+      let bestScore = -1;
+
+      for (let a = 0; a < attempts; a++) {
+        const solution = generateSolved(size);
+        const puzzle = solution.slice();
+        let clues = total;
+        const targetClues = minClues + Math.floor(Math.random() * (maxClues - minClues + 1));
+
+        // Build removal order (symmetric pairs for balanced visual look on 9x9)
+        const indices = [];
+        if (size === 9) {
+          const half = [];
+          for (let i = 0; i < 41; i++) half.push(i);
+          shuffle(half);
+          for (const i of half) {
+            const sym = total - 1 - i;
+            if (i === sym) indices.push([i]);
+            else indices.push([i, sym]);
+          }
+        } else {
+          const all = Array.from({ length: total }, (_, i) => i);
+          shuffle(all);
+          for (const i of all) indices.push([i]);
+        }
+
+        for (const group of indices) {
+          if (clues <= targetClues) break;
+          if (group.every(idx => puzzle[idx] === 0)) continue;
+
+          const backup = group.map(idx => [idx, puzzle[idx]]);
+          let removed = 0;
+          for (const idx of group) {
+            if (puzzle[idx] !== 0) { puzzle[idx] = 0; removed++; }
+          }
+
+          if (countSolutions(puzzle, size, 2) === 1) {
+            clues -= removed;
+          } else {
+            // Try removing single cell from pair if pair broke uniqueness
+            for (const [idx, val] of backup) puzzle[idx] = val;
+            if (group.length === 2 && clues > targetClues) {
+              for (const idx of group) {
+                if (puzzle[idx] === 0) continue;
+                const val = puzzle[idx];
+                puzzle[idx] = 0;
+                if (countSolutions(puzzle, size, 2) === 1) {
+                  clues--;
+                } else {
+                  puzzle[idx] = val;
+                }
+              }
+            }
+          }
+        }
+
+        const grade = gradePuzzle(puzzle, size);
+        // Score how closely this matches the requested tier
+        let score = 0;
+        if (diffKey === 'beginner') {
+          score = grade.solvedByLogic ? (100 - Math.abs(clues - 7) * 5) : 10;
+        } else if (diffKey === 'intermediate') {
+          if (grade.solvedByLogic && grade.level <= 2) score = 100 + (grade.level === 2 ? 25 : 0) - Math.abs(clues - 39) * 2;
+          else score = 40 - Math.abs(grade.level - 2) * 10;
+        } else if (diffKey === 'advanced') {
+          if (grade.level === 3) score = 120 + grade.steps.locked * 2 + grade.steps.pair * 3;
+          else if (grade.level === 2) score = 70 + (total - clues);
+          else score = 60 - Math.abs(clues - 31) * 2;
+        } else {
+          // expert
+          score = (grade.level >= 4 ? 130 : grade.level * 30) + (total - clues) * 1.5;
+        }
+
+        if (score > bestScore) {
+          bestScore = score;
+          best = { puzzle, solution, size, clues, blanks: total - clues, logicLevel: grade.level, diffKey };
+        }
+
+        // Early exit if ideal match found
+        if (
+          (diffKey === 'beginner' && grade.solvedByLogic) ||
+          (diffKey === 'intermediate' && grade.solvedByLogic && grade.level === 2 && clues <= 42) ||
+          (diffKey === 'advanced' && grade.level === 3) ||
+          (diffKey === 'expert' && grade.level === 4 && clues <= 27)
+        ) {
+          break;
+        }
+      }
+
+      // Final absolute safety verification (guarantees zero broken puzzles)
+      if (!best || !isValidSolvedBoard(best.solution, best.size) || countSolutions(best.puzzle, best.size, 2) !== 1) {
+        return generatePuzzle(diffKey);
+      }
+
+      const code = makePuzzleCode(best.puzzle, best.size);
+      return { ...best, puzzleId: `${diffKey}_${code}_${Date.now().toString(36).slice(-4)}`, code };
+    }
+
+    function makePuzzleCode(puzzle, size) {
+      let hash = 2166136261;
+      for (let i = 0; i < puzzle.length; i++) {
+        hash ^= puzzle[i] + i;
+        hash = Math.imul(hash, 16777619);
+      }
+      return `${size}X${(hash >>> 0).toString(36).toUpperCase().slice(0, 5).padStart(5, '0')}`;
+    }
+
+    /* =====================================================================
+       2. STORAGE & STATE
+       ===================================================================== */
+    const LS_RECORDS = 'sudoku_note_records_v1';
+    const LS_SETTINGS = 'sudoku_note_settings_v1';
+    const LS_CURRENT = 'sudoku_note_current_id_v1';
+
+    let records = loadJSON(LS_RECORDS, []);
+    let settings = {
+      theme: 'light',
+      checkMistakes: true,
+      showConflicts: true,
+      autoNotes: true,
+      ...loadJSON(LS_SETTINGS, {})
+    };
+
+    let current = null;       // Active record object (mirrors entry inside records)
+    let selectedIdx = -1;
+    let noteMode = false;
+    let paused = false;
+    let undoStack = [];
+    let redoStack = [];
+    let timerId = null;
+    let selectedDiff = 'beginner';
+
+    // Detail modal state
+    let detailRecordId = null;
+    let detailMode = 'final';
+    let replayTimer = null;
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveRecords() {
+      try {
+        localStorage.setItem(LS_RECORDS, JSON.stringify(records));
+      } catch {
+        showToast('저장 공간이 부족해 오래된 리플레이를 정리해주세요.');
+      }
+      updateNotesBadge();
+    }
+
+    function saveSettings() {
+      try { localStorage.setItem(LS_SETTINGS, JSON.stringify(settings)); } catch {}
+    }
+
+    function saveCurrentId(id) {
+      try {
+        if (id) localStorage.setItem(LS_CURRENT, id);
+        else localStorage.removeItem(LS_CURRENT);
+      } catch {}
+    }
+
+    function genId() {
+      return `r_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const r = s % 60;
+      const mm = String(m).padStart(2, '0');
+      const rr = String(r).padStart(2, '0');
+      return h > 0 ? `${h}:${mm}:${rr}` : `${mm}:${rr}`;
+    }
+
+    function formatDate(ts) {
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const mo = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const h = String(d.getHours()).padStart(2, '0');
+      const mi = String(d.getMinutes()).padStart(2, '0');
+      return `${y}.${mo}.${day} ${h}:${mi}`;
+    }
+
+    function getAttemptStats(puzzleId) {
+      const same = records.filter(r => r.puzzleId === puzzleId);
+      const done = same.filter(r => r.status === 'completed');
+      const best = done.length ? Math.min(...done.map(r => r.elapsedSec)) : null;
+      return { count: same.length, best };
+    }
+
+    /* =====================================================================
+       3. GAME LIFECYCLE
+       ===================================================================== */
+    function createRecordFromPuzzle(p, attemptOverride) {
+      const total = p.size * p.size;
+      const existingCount = records.filter(r => r.puzzleId === p.puzzleId).length;
+      const rec = {
+        id: genId(),
+        puzzleId: p.puzzleId,
+        code: p.code,
+        diffKey: p.diffKey,
+        size: p.size,
+        clues: p.clues,
+        blanks: p.blanks,
+        logicLevel: p.logicLevel,
+        attempt: attemptOverride || existingCount + 1,
+        initial: p.puzzle.slice(),
+        solution: p.solution.slice(),
+        board: p.puzzle.slice(),
+        notes: Array.from({ length: total }, () => []),
+        hintedIndices: [],
+        moves: [],
+        elapsedSec: 0,
+        mistakes: 0,
+        hints: 0,
+        status: 'in_progress', // 'in_progress' | 'completed' | 'abandoned'
+        memo: '',
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        completedAt: null
+      };
+      return rec;
+    }
+
+    function markCurrentAbandonedIfUnfinished() {
+      if (current && current.status === 'in_progress' && current.moves.length > 0) {
+        current.updatedAt = Date.now();
+        // Keep it as 'in_progress' so the user can resume it anytime from the Notebook!
+        saveRecords();
+      }
+    }
+
+    function startNewGame(diffKey) {
+      selectedDiff = diffKey || selectedDiff;
+      updateDiffButtons();
+      markCurrentAbandonedIfUnfinished();
+
+      paused = false;
+      hideOverlays();
+      $('overlayGen').classList.add('show');
+      $('genTitle').textContent = `${DIFF_CONFIG[selectedDiff].label} (${DIFF_CONFIG[selectedDiff].size}×${DIFF_CONFIG[selectedDiff].size}) 생성 중...`;
+
+      // Yield a frame so spinner renders smoothly even for 9x9 expert
+      setTimeout(() => {
+        const puzzle = generatePuzzle(selectedDiff);
+        const rec = createRecordFromPuzzle(puzzle, 1);
+        records.unshift(rec);
+        current = rec;
+        selectedIdx = -1;
+        undoStack = [];
+        redoStack = [];
+        noteMode = false;
+        saveCurrentId(rec.id);
+        saveRecords();
+        $('overlayGen').classList.remove('show');
+        renderAll();
+        startTimer();
+        showToast(`${DIFF_CONFIG[selectedDiff].label} 새 문제 출제 완료 (유일해 검증됨)`);
+      }, 30);
+    }
+
+    function replaySamePuzzle(sourceRecord) {
+      if (!sourceRecord) return;
+      markCurrentAbandonedIfUnfinished();
+      const attemptNum = records.filter(r => r.puzzleId === sourceRecord.puzzleId).length + 1;
+      const rec = createRecordFromPuzzle({
+        puzzleId: sourceRecord.puzzleId,
+        code: sourceRecord.code,
+        diffKey: sourceRecord.diffKey,
+        size: sourceRecord.size,
+        clues: sourceRecord.clues,
+        blanks: sourceRecord.blanks,
+        logicLevel: sourceRecord.logicLevel,
+        puzzle: sourceRecord.initial.slice(),
+        solution: sourceRecord.solution.slice()
+      }, attemptNum);
+
+      records.unshift(rec);
+      current = rec;
+      selectedDiff = rec.diffKey;
+      selectedIdx = -1;
+      undoStack = [];
+      redoStack = [];
+      noteMode = false;
+      paused = false;
+      saveCurrentId(rec.id);
+      saveRecords();
+      closeDetailModal();
+      switchView('play');
+      hideOverlays();
+      renderAll();
+      startTimer();
+      showToast(`${rec.code} · ${attemptNum}회차 다시 풀기 시작`);
+    }
+
+    function resumeRecord(rec) {
+      if (!rec) return;
+      current = rec;
+      selectedDiff = rec.diffKey;
+      selectedIdx = -1;
+      undoStack = [];
+      redoStack = [];
+      noteMode = false;
+      paused = false;
+      saveCurrentId(rec.id);
+      closeDetailModal();
+      switchView('play');
+      hideOverlays();
+      renderAll();
+      if (rec.status === 'in_progress') startTimer();
+      else stopTimer();
+    }
+
+    function restartCurrentPuzzle() {
+      if (!current) return;
+      if (current.moves.length === 0 && current.elapsedSec < 3) return;
+      if (!confirm('현재 시도를 초기화하고 이 문제를 처음부터 다시 풀까요?\n(이전 기록은 유지하지 않고 새 회차로 시작하려면 노트의 "다시 풀어보기"를 이용하세요.)')) return;
+      current.board = current.initial.slice();
+      current.notes = Array.from({ length: current.size * current.size }, () => []);
+      current.hintedIndices = [];
+      current.moves = [];
+      current.elapsedSec = 0;
+      current.mistakes = 0;
+      current.hints = 0;
+      current.status = 'in_progress';
+      current.completedAt = null;
+      current.updatedAt = Date.now();
+      undoStack = [];
+      redoStack = [];
+      paused = false;
+      hideOverlays();
+      saveRecords();
+      renderAll();
+      startTimer();
+      showToast('처음부터 다시 시작합니다.');
+    }
+
+    function startTimer() {
+      stopTimer();
+      if (!current || current.status !== 'in_progress') return;
+      timerId = setInterval(() => {
+        if (paused || !current || current.status !== 'in_progress') return;
+        if (!$('viewPlay').classList.contains('active')) return;
+        current.elapsedSec++;
+        $('metaTimer').textContent = formatTime(current.elapsedSec);
+        if (current.elapsedSec % 5 === 0) saveRecords();
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+    }
+
+    function togglePause() {
+      if (!current || current.status !== 'in_progress') return;
+      paused = !paused;
+      $('overlayPause').classList.toggle('show', paused);
+      $('pauseBtn').textContent = paused ? '계속' : '일시정지';
+    }
+
+    function hideOverlays() {
+      $('overlayGen').classList.remove('show');
+      $('overlayPause').classList.remove('show');
+      $('overlayComplete').classList.remove('show');
+      $('pauseBtn').textContent = '일시정지';
+    }
+
+    /* =====================================================================
+       4. INPUT & EDITING
+       ===================================================================== */
+    function isEditableCell(idx) {
+      return current && current.status === 'in_progress' && !paused && idx >= 0 && current.initial[idx] === 0;
+    }
+
+    function recordMove(idx, prev, next, type) {
+      current.moves.push({ t: current.elapsedSec, idx, prev, next, type });
+      current.updatedAt = Date.now();
+    }
+
+    function clearNotesInPeers(idx, digit) {
+      const size = current.size;
+      const { boxR, boxC } = getBoxSize(size);
+      const r = Math.floor(idx / size);
+      const c = idx % size;
+      const br = Math.floor(r / boxR) * boxR;
+      const bc = Math.floor(c / boxC) * boxC;
+
+      for (let k = 0; k < size; k++) {
+        removeNote(r * size + k, digit);
+        removeNote(k * size + c, digit);
+      }
+      for (let dr = 0; dr < boxR; dr++) {
+        for (let dc = 0; dc < boxC; dc++) {
+          removeNote((br + dr) * size + (bc + dc), digit);
+        }
+      }
+    }
+
+    function removeNote(idx, digit) {
+      const arr = current.notes[idx];
+      if (!arr || !arr.length) return;
+      const pos = arr.indexOf(digit);
+      if (pos !== -1) arr.splice(pos, 1);
+    }
+
+    function pushUndoSnapshot() {
+      undoStack.push({
+        board: current.board.slice(),
+        notes: current.notes.map(a => a.slice()),
+        hintedIndices: current.hintedIndices.slice()
+      });
+      if (undoStack.length > 150) undoStack.shift();
+      redoStack = [];
+    }
+
+    function inputDigit(digit) {
+      if (!isEditableCell(selectedIdx)) return;
+      if (digit < 1 || digit > current.size) return;
+
+      if (noteMode) {
+        if (current.board[selectedIdx] !== 0) return;
+        pushUndoSnapshot();
+        const arr = current.notes[selectedIdx];
+        const pos = arr.indexOf(digit);
+        if (pos === -1) { arr.push(digit); arr.sort((a, b) => a - b); }
+        else arr.splice(pos, 1);
+        current.updatedAt = Date.now();
+        saveRecords();
+        renderBoard();
+        updateUndoRedoBtns();
+        return;
+      }
+
+      const prev = current.board[selectedIdx];
+      const next = prev === digit ? 0 : digit;
+      pushUndoSnapshot();
+      current.board[selectedIdx] = next;
+      current.notes[selectedIdx] = [];
+
+      // Remove hint mark if user overwrote it
+      const hPos = current.hintedIndices.indexOf(selectedIdx);
+      if (hPos !== -1) current.hintedIndices.splice(hPos, 1);
+
+      if (next !== 0) {
+        if (settings.autoNotes) clearNotesInPeers(selectedIdx, next);
+        if (settings.checkMistakes && next !== current.solution[selectedIdx]) {
+          current.mistakes++;
+        }
+        recordMove(selectedIdx, prev, next, 'set');
+      } else {
+        recordMove(selectedIdx, prev, 0, 'clear');
+      }
+
+      saveRecords();
+      renderBoard();
+      renderNumpad();
+      renderMeta();
+      updateUndoRedoBtns();
+      checkComplete();
+    }
+
+    function eraseCell() {
+      if (!isEditableCell(selectedIdx)) return;
+      const prev = current.board[selectedIdx];
+      const hasNotes = current.notes[selectedIdx].length > 0;
+      if (prev === 0 && !hasNotes) return;
+
+      pushUndoSnapshot();
+      current.board[selectedIdx] = 0;
+      current.notes[selectedIdx] = [];
+      const hPos = current.hintedIndices.indexOf(selectedIdx);
+      if (hPos !== -1) current.hintedIndices.splice(hPos, 1);
+      if (prev !== 0) recordMove(selectedIdx, prev, 0, 'clear');
+      saveRecords();
+      renderBoard();
+      renderNumpad();
+      updateUndoRedoBtns();
+    }
+
+    function giveHint() {
+      if (!current || current.status !== 'in_progress' || paused) return;
+      let target = selectedIdx;
+      if (target < 0 || current.initial[target] !== 0 || current.board[target] === current.solution[target]) {
+        const candidates = [];
+        for (let i = 0; i < current.board.length; i++) {
+          if (current.board[i] === 0 || current.board[i] !== current.solution[i]) candidates.push(i);
+        }
+        if (!candidates.length) return;
+        target = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+      pushUndoSnapshot();
+      const prev = current.board[target];
+      const ans = current.solution[target];
+      current.board[target] = ans;
+      current.notes[target] = [];
+      if (!current.hintedIndices.includes(target)) current.hintedIndices.push(target);
+      current.hints++;
+      if (settings.autoNotes) clearNotesInPeers(target, ans);
+      recordMove(target, prev, ans, 'hint');
+      selectedIdx = target;
+      saveRecords();
+      renderAll();
+      checkComplete();
+      showToast(`힌트로 ${ans}을(를) 채웠어요.`);
+    }
+
+    function undo() {
+      if (!current || !undoStack.length || paused || current.status !== 'in_progress') return;
+      redoStack.push({
+        board: current.board.slice(),
+        notes: current.notes.map(a => a.slice()),
+        hintedIndices: current.hintedIndices.slice()
+      });
+      const snap = undoStack.pop();
+      current.board = snap.board;
+      current.notes = snap.notes;
+      current.hintedIndices = snap.hintedIndices;
+      current.updatedAt = Date.now();
+      saveRecords();
+      renderBoard();
+      renderNumpad();
+      updateUndoRedoBtns();
+    }
+
+    function redo() {
+      if (!current || !redoStack.length || paused || current.status !== 'in_progress') return;
+      undoStack.push({
+        board: current.board.slice(),
+        notes: current.notes.map(a => a.slice()),
+        hintedIndices: current.hintedIndices.slice()
+      });
+      const snap = redoStack.pop();
+      current.board = snap.board;
+      current.notes = snap.notes;
+      current.hintedIndices = snap.hintedIndices;
+      current.updatedAt = Date.now();
+      saveRecords();
+      renderBoard();
+      renderNumpad();
+      updateUndoRedoBtns();
+    }
+
+    function checkComplete() {
+      if (!current || current.status !== 'in_progress') return;
+      for (let i = 0; i < current.board.length; i++) {
+        if (current.board[i] !== current.solution[i]) return;
+      }
+      current.status = 'completed';
+      current.completedAt = Date.now();
+      current.updatedAt = Date.now();
+      stopTimer();
+      saveRecords();
+
+      const stats = getAttemptStats(current.puzzleId);
+      $('completeTime').textContent = formatTime(current.elapsedSec);
+      const bestText = stats.best !== null && current.attempt > 1 ? ` · 최고 ${formatTime(stats.best)}` : '';
+      $('completeSummary').textContent = `실수 ${current.mistakes}회 · 힌트 ${current.hints}회${bestText}`;
+      $('overlayComplete').classList.add('show');
+      renderMeta();
+      showToast('축하합니다! 퍼즐을 완벽하게 풀었어요.');
+    }
+
+    /* =====================================================================
+       5. RENDERING
+       ===================================================================== */
+    function $(id) { return document.getElementById(id); }
+
+    function updateDiffButtons() {
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.diff === selectedDiff);
+      });
+    }
+
+    function updateNotesBadge() {
+      $('notesCount').textContent = records.length;
+    }
+
+    function updateUndoRedoBtns() {
+      $('undoBtn').disabled = undoStack.length === 0 || !current || current.status !== 'in_progress';
+      $('redoBtn').disabled = redoStack.length === 0 || !current || current.status !== 'in_progress';
+      $('noteModeBtn').classList.toggle('active', noteMode);
+      $('noteModeBtn').lastChild.textContent = noteMode ? ' 메모 ON' : ' 메모 OFF';
+    }
+
+    function getConflicts(board, size) {
+      const conflicts = new Set();
+      if (!settings.showConflicts) return conflicts;
+      const units = UNITS_CACHE[size];
+      for (const unit of units) {
+        const seen = new Map();
+        for (const idx of unit) {
+          const v = board[idx];
+          if (v === 0) continue;
+          if (seen.has(v)) {
+            conflicts.add(idx);
+            conflicts.add(seen.get(v));
+          } else {
+            seen.set(v, idx);
+          }
+        }
+      }
+      return conflicts;
+    }
+
+    function renderBoard() {
+      const grid = $('boardGrid');
+      if (!current) { grid.innerHTML = ''; return; }
+      const size = current.size;
+      const { boxR, boxC } = getBoxSize(size);
+      grid.dataset.size = String(size);
+      grid.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      grid.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+
+      const conflicts = getConflicts(current.board, size);
+      const selR = selectedIdx >= 0 ? Math.floor(selectedIdx / size) : -1;
+      const selC = selectedIdx >= 0 ? selectedIdx % size : -1;
+      const selB = selectedIdx >= 0 ? boxIndex(selR, selC, size) : -1;
+      const selVal = selectedIdx >= 0 ? current.board[selectedIdx] : 0;
+
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < size * size; i++) {
+        const r = Math.floor(i / size);
+        const c = i % size;
+        const b = boxIndex(r, c, size);
+        const val = current.board[i];
+        const isGiven = current.initial[i] !== 0;
+        const isHint = current.hintedIndices.includes(i);
+        const isWrong = settings.checkMistakes && !isGiven && val !== 0 && val !== current.solution[i];
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'cell';
+        cell.dataset.idx = String(i);
+        cell.setAttribute('aria-label', `${r + 1}행 ${c + 1}열${val ? ` 값 ${val}` : ' 빈칸'}`);
+
+        if ((c + 1) % boxC === 0 && c !== size - 1) cell.classList.add('box-right');
+        if ((r + 1) % boxR === 0 && r !== size - 1) cell.classList.add('box-bottom');
+        if (c === size - 1) cell.classList.add('edge-right');
+        if (r === size - 1) cell.classList.add('edge-bottom');
+
+        if (isGiven) cell.classList.add('given');
+        else if (isHint) cell.classList.add('hint-cell');
+        else if (val !== 0) cell.classList.add('user');
+
+        if (selectedIdx === i) {
+          cell.classList.add('selected');
+        } else if (selectedIdx >= 0) {
+          if (selVal !== 0 && val === selVal) cell.classList.add('same');
+          else if (r === selR || c === selC || b === selB) cell.classList.add('peer');
+        }
+
+        if (conflicts.has(i) || isWrong) cell.classList.add('conflict');
+
+        if (val !== 0) {
+          const span = document.createElement('span');
+          span.className = 'cell-value';
+          span.textContent = String(val);
+          cell.appendChild(span);
+        } else if (current.notes[i] && current.notes[i].length > 0) {
+          const notesWrap = document.createElement('div');
+          notesWrap.className = 'cell-notes';
+          for (let d = 1; d <= size; d++) {
+            const n = document.createElement('span');
+            n.className = 'note-num';
+            if (current.notes[i].includes(d)) {
+              n.textContent = String(d);
+              if (selVal === d) n.classList.add('same-note');
+            }
+            notesWrap.appendChild(n);
+          }
+          cell.appendChild(notesWrap);
+        }
+
+        cell.addEventListener('click', () => {
+          selectedIdx = i;
+          renderBoard();
+        });
+
+        frag.appendChild(cell);
+      }
+
+      grid.innerHTML = '';
+      grid.appendChild(frag);
+    }
+
+    function renderNumpad() {
+      const pad = $('numpad');
+      if (!current) { pad.innerHTML = ''; return; }
+      const size = current.size;
+      pad.dataset.size = String(size);
+
+      const counts = new Array(size + 1).fill(0);
+      for (const v of current.board) {
+        if (v >= 1 && v <= size) counts[v]++;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (let d = 1; d <= size; d++) {
+        const remain = Math.max(0, size - counts[d]);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'num-btn' + (remain === 0 ? ' done' : '');
+        btn.innerHTML = `<span class="digit">${d}</span><span class="remain">${remain === 0 ? '완료' : remain}</span>`;
+        btn.addEventListener('click', () => inputDigit(d));
+        frag.appendChild(btn);
+      }
+      pad.innerHTML = '';
+      pad.appendChild(frag);
+    }
+
+    function renderMeta() {
+      if (!current) return;
+      const cfg = DIFF_CONFIG[current.diffKey];
+      $('metaDiff').textContent = `${cfg.label} · ${current.size}×${current.size}`;
+      $('metaAttempt').textContent = `${current.attempt}회차`;
+      $('metaMistakes').textContent = String(current.mistakes);
+      $('metaHints').textContent = String(current.hints);
+      $('metaTimer').textContent = formatTime(current.elapsedSec);
+      $('infoLogic').textContent = LOGIC_LABEL[current.logicLevel] || '검증 완료';
+      $('infoClues').textContent = `${current.clues} / ${current.blanks}`;
+      $('infoCode').textContent = current.code;
+      $('pauseBtn').style.display = current.status === 'in_progress' ? 'inline-flex' : 'none';
+      $('hintBtn').disabled = current.status !== 'in_progress';
+      $('overlayComplete').classList.toggle('show', current.status === 'completed');
+      if (current.status === 'completed') {
+        const stats = getAttemptStats(current.puzzleId);
+        $('completeTime').textContent = formatTime(current.elapsedSec);
+        const bestText = stats.best !== null && current.attempt > 1 ? ` · 최고 ${formatTime(stats.best)}` : '';
+        $('completeSummary').textContent = `실수 ${current.mistakes}회 · 힌트 ${current.hints}회${bestText}`;
+      }
+    }
+
+    function renderAll() {
+      updateDiffButtons();
+      renderMeta();
+      renderBoard();
+      renderNumpad();
+      updateUndoRedoBtns();
+      updateNotesBadge();
+    }
+
+    /* =====================================================================
+       6. NOTEBOOK VIEW & DETAIL / REPLAY MODAL
+       ===================================================================== */
+    function renderNotesView() {
+      const total = records.length;
+      const done = records.filter(r => r.status === 'completed').length;
+      const active = records.filter(r => r.status === 'in_progress').length;
+      const sumSec = records.reduce((acc, r) => acc + (r.elapsedSec || 0), 0);
+
+      $('sumTotal').textContent = String(total);
+      $('sumDone').textContent = String(done);
+      $('sumActive').textContent = String(active);
+      $('sumTime').textContent = formatTime(sumSec);
+
+      const fDiff = $('filterDiff').value;
+      const fStatus = $('filterStatus').value;
+      const fSort = $('filterSort').value;
+
+      let list = records.filter(r => {
+        if (fDiff !== 'all' && r.diffKey !== fDiff) return false;
+        if (fStatus !== 'all' && r.status !== fStatus) return false;
+        return true;
+      });
+
+      if (fSort === 'newest') list.sort((a, b) => b.updatedAt - a.updatedAt);
+      else if (fSort === 'oldest') list.sort((a, b) => a.createdAt - b.createdAt);
+      else if (fSort === 'fastest') {
+        list.sort((a, b) => {
+          if (a.status === 'completed' && b.status !== 'completed') return -1;
+          if (a.status !== 'completed' && b.status === 'completed') return 1;
+          return a.elapsedSec - b.elapsedSec;
+        });
+      }
+
+      const container = $('recordList');
+      if (!list.length) {
+        container.innerHTML = `<div class="empty-state" style="grid-column:1/-1">저장된 스도쿠 노트가 없습니다.<br><small>문제를 풀기 시작하면 이곳에 자동으로 기록돼요.</small></div>`;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const r of list) {
+        const cfg = DIFF_CONFIG[r.diffKey] || DIFF_CONFIG.intermediate;
+        const statusLabel = r.status === 'completed' ? '완료' : r.status === 'in_progress' ? '진행 중' : '중단';
+        const statusClass = r.status === 'completed' ? 'ok' : r.status === 'in_progress' ? 'warn' : '';
+        const card = document.createElement('article');
+        card.className = 'record-card';
+
+        const miniHtml = buildMiniBoardHtml(r);
+        card.innerHTML = `
+          <div class="record-top">
+            <div class="record-badges">
+              <span class="pill accent">${cfg.label} ${r.size}×${r.size}</span>
+              <span class="pill ${statusClass}">${statusLabel}</span>
+              <span class="pill mono">${r.code} · ${r.attempt}회차</span>
+            </div>
+            <span class="record-date mono">${formatDate(r.createdAt)}</span>
+          </div>
+          <div class="record-body">
+            ${miniHtml}
+            <div class="record-stats">
+              <div>시간 <strong>${formatTime(r.elapsedSec)}</strong></div>
+              <div>진행 <strong>${countFilled(r.board)}/${r.size * r.size}</strong></div>
+              <div>실수 <strong>${r.mistakes}</strong></div>
+              <div>힌트 <strong>${r.hints}</strong></div>
+            </div>
+          </div>
+          ${r.memo ? `<div class="record-memo">${escapeHtml(r.memo)}</div>` : ''}
+          <div class="record-actions">
+            <button class="secondary-btn" data-act="detail" style="padding:6px 10px;font-size:12px">상세 열람</button>
+            ${r.status === 'in_progress' ? `<button class="secondary-btn" data-act="resume" style="padding:6px 10px;font-size:12px">이어 풀기</button>` : ''}
+            <button class="primary-btn" data-act="retry" style="padding:6px 10px;font-size:12px;margin-left:auto">다시 풀기</button>
+          </div>
+        `;
+
+        card.querySelector('[data-act="detail"]').addEventListener('click', () => openDetailModal(r.id));
+        const resumeBtn = card.querySelector('[data-act="resume"]');
+        if (resumeBtn) resumeBtn.addEventListener('click', () => resumeRecord(r));
+        card.querySelector('[data-act="retry"]').addEventListener('click', () => replaySamePuzzle(r));
+        frag.appendChild(card);
+      }
+
+      container.innerHTML = '';
+      container.appendChild(frag);
+    }
+
+    function countFilled(board) {
+      let c = 0;
+      for (const v of board) if (v !== 0) c++;
+      return c;
+    }
+
+    function buildMiniBoardHtml(r) {
+      const size = r.size;
+      const { boxR, boxC } = getBoxSize(size);
+      let cells = '';
+      for (let i = 0; i < size * size; i++) {
+        const row = Math.floor(i / size);
+        const col = i % size;
+        const v = r.board[i];
+        const cls = ['mini-cell'];
+        if ((col + 1) % boxC === 0 && col !== size - 1) cls.push('box-right');
+        if ((row + 1) % boxR === 0 && row !== size - 1) cls.push('box-bottom');
+        if (r.initial[i] !== 0) cls.push('given');
+        else if (r.hintedIndices && r.hintedIndices.includes(i)) cls.push('hint');
+        else if (v !== 0) cls.push('user');
+        cells += `<div class="${cls.join(' ')}">${v || ''}</div>`;
+      }
+      return `<div class="mini-board" data-size="${size}" style="grid-template-columns:repeat(${size},1fr);grid-template-rows:repeat(${size},1fr)">${cells}</div>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+    }
+
+    /* Detail Modal & Replay */
+    function openDetailModal(id) {
+      const r = records.find(x => x.id === id);
+      if (!r) return;
+      detailRecordId = id;
+      detailMode = 'final';
+      stopReplay();
+
+      const cfg = DIFF_CONFIG[r.diffKey] || DIFF_CONFIG.intermediate;
+      const stats = getAttemptStats(r.puzzleId);
+      const statusLabel = r.status === 'completed' ? '완료' : r.status === 'in_progress' ? '진행 중' : '중단';
+
+      $('detailTitle').textContent = `${cfg.label} ${r.size}×${r.size} · ${r.code}`;
+      $('detailMeta').innerHTML = `
+        <span class="pill ${r.status === 'completed' ? 'ok' : 'warn'}">${statusLabel}</span>
+        <span class="pill mono">${formatDate(r.createdAt)}</span>
+      `;
+      $('dTime').textContent = formatTime(r.elapsedSec);
+      $('dMistakes').textContent = `${r.mistakes}회 / ${r.hints}회`;
+      $('dAttempt').textContent = `${r.attempt}회차 (총 ${stats.count}회 도전)`;
+      $('dBest').textContent = stats.best !== null ? formatTime(stats.best) : '—';
+      $('detailMemo').value = r.memo || '';
+      $('detailResumeBtn').style.display = r.status === 'in_progress' ? 'inline-flex' : 'none';
+
+      document.querySelectorAll('[data-detail-mode]').forEach(ch => {
+        ch.classList.toggle('active', ch.dataset.detailMode === 'final');
+      });
+
+      const slider = $('replaySlider');
+      slider.max = String(r.moves.length);
+      slider.value = String(r.moves.length);
+      $('replayStepLabel').textContent = `${r.moves.length} / ${r.moves.length}`;
+      $('replayPlayBtn').disabled = r.moves.length === 0;
+
+      renderDetailBoard(r, r.board, -1);
+      $('detailModal').classList.add('show');
+    }
+
+    function closeDetailModal() {
+      stopReplay();
+      detailRecordId = null;
+      $('detailModal').classList.remove('show');
+    }
+
+    function renderDetailBoard(r, boardToShow, highlightIdx) {
+      const el = $('detailBoard');
+      const size = r.size;
+      const { boxR, boxC } = getBoxSize(size);
+      el.dataset.size = String(size);
+      el.style.gridTemplateColumns = `repeat(${size}, 1fr)`;
+      el.style.gridTemplateRows = `repeat(${size}, 1fr)`;
+
+      let html = '';
+      for (let i = 0; i < size * size; i++) {
+        const row = Math.floor(i / size);
+        const col = i % size;
+        const v = boardToShow[i];
+        const cls = ['detail-cell'];
+        if ((col + 1) % boxC === 0 && col !== size - 1) cls.push('box-right');
+        if ((row + 1) % boxR === 0 && row !== size - 1) cls.push('box-bottom');
+        if (r.initial[i] !== 0) cls.push('given');
+        else if (detailMode === 'solution') cls.push('user');
+        else if (r.hintedIndices && r.hintedIndices.includes(i) && v === r.solution[i]) cls.push('hint');
+        else if (v !== 0 && v !== r.solution[i]) cls.push('wrong');
+        else if (v !== 0) cls.push('user');
+        if (highlightIdx === i) cls.push('replay-active');
+        html += `<div class="${cls.join(' ')}">${v || ''}</div>`;
+      }
+      el.innerHTML = html;
+    }
+
+    function renderReplayAtStep(r, step) {
+      const b = r.initial.slice();
+      let lastIdx = -1;
+      for (let i = 0; i < step && i < r.moves.length; i++) {
+        const m = r.moves[i];
+        b[m.idx] = m.next;
+        lastIdx = m.idx;
+      }
+      $('replayStepLabel').textContent = `${step} / ${r.moves.length}`;
+      renderDetailBoard(r, b, lastIdx);
+    }
+
+    function stopReplay() {
+      if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+      $('replayPlayBtn').textContent = '재생';
+    }
+
+    function toggleReplay() {
+      const r = records.find(x => x.id === detailRecordId);
+      if (!r || !r.moves.length) return;
+      if (replayTimer) { stopReplay(); return; }
+
+      const slider = $('replaySlider');
+      let step = Number(slider.value);
+      if (step >= r.moves.length) step = 0;
+      $('replayPlayBtn').textContent = '정지';
+
+      replayTimer = setInterval(() => {
+        step++;
+        if (step > r.moves.length) { stopReplay(); return; }
+        slider.value = String(step);
+        renderReplayAtStep(r, step);
+      }, 260);
+    }
+
+    /* =====================================================================
+       7. UI HELPERS & EVENTS
+       ===================================================================== */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    function switchView(view) {
+      document.querySelectorAll('.nav-tab').forEach(t => {
+        t.classList.toggle('active', t.dataset.view === view);
+      });
+      $('viewPlay').classList.toggle('active', view === 'play');
+      $('viewNotes').classList.toggle('active', view === 'notes');
+      if (view === 'notes') renderNotesView();
+    }
+
+    function applyTheme(theme) {
+      settings.theme = theme;
+      document.documentElement.dataset.theme = theme;
+      $('themeIconSun').style.display = theme === 'dark' ? 'block' : 'none';
+      $('themeIconMoon').style.display = theme === 'dark' ? 'none' : 'block';
+      saveSettings();
+    }
+
+    function bindEvents() {
+      // Navigation tabs
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => switchView(btn.dataset.view));
+      });
+
+      // Theme toggle
+      $('themeBtn').addEventListener('click', () => {
+        applyTheme(settings.theme === 'dark' ? 'light' : 'dark');
+      });
+
+      // Difficulty buttons
+      document.querySelectorAll('.diff-btn').forEach(btn => {
+        btn.addEventListener('click', () => startNewGame(btn.dataset.diff));
+      });
+
+      // Main buttons
+      $('newGameBtn').addEventListener('click', () => startNewGame(selectedDiff));
+      $('pauseBtn').addEventListener('click', togglePause);
+      $('resumeBtn').addEventListener('click', togglePause);
+      $('undoBtn').addEventListener('click', undo);
+      $('redoBtn').addEventListener('click', redo);
+      $('eraseBtn').addEventListener('click', eraseCell);
+      $('hintBtn').addEventListener('click', giveHint);
+      $('restartBtn').addEventListener('click', restartCurrentPuzzle);
+      $('noteModeBtn').addEventListener('click', () => {
+        noteMode = !noteMode;
+        updateUndoRedoBtns();
+      });
+
+      // Complete overlay buttons
+      $('completeNextBtn').addEventListener('click', () => startNewGame(selectedDiff));
+      $('completeRetryBtn').addEventListener('click', () => replaySamePuzzle(current));
+      $('completeNoteBtn').addEventListener('click', () => {
+        switchView('notes');
+        if (current) openDetailModal(current.id);
+      });
+
+      // Options
+      $('optCheckMistakes').checked = settings.checkMistakes;
+      $('optConflicts').checked = settings.showConflicts;
+      $('optAutoNotes').checked = settings.autoNotes;
+
+      $('optCheckMistakes').addEventListener('change', e => {
+        settings.checkMistakes = e.target.checked; saveSettings(); renderBoard();
+      });
+      $('optConflicts').addEventListener('change', e => {
+        settings.showConflicts = e.target.checked; saveSettings(); renderBoard();
+      });
+      $('optAutoNotes').addEventListener('change', e => {
+        settings.autoNotes = e.target.checked; saveSettings();
+      });
+
+      // Notes filters
+      $('filterDiff').addEventListener('change', renderNotesView);
+      $('filterStatus').addEventListener('change', renderNotesView);
+      $('filterSort').addEventListener('change', renderNotesView);
+      $('clearAllNotesBtn').addEventListener('click', () => {
+        if (!records.length) return;
+        if (!confirm('저장된 모든 스도쿠 노트 기록을 삭제할까요? 이 작업은 되돌릴 수 없습니다.')) return;
+        records = [];
+        saveRecords();
+        renderNotesView();
+        startNewGame(selectedDiff);
+      });
+
+      // Detail modal
+      $('detailCloseBtn').addEventListener('click', closeDetailModal);
+      $('detailModal').addEventListener('click', e => {
+        if (e.target === $('detailModal')) closeDetailModal();
+      });
+
+      document.querySelectorAll('[data-detail-mode]').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const r = records.find(x => x.id === detailRecordId);
+          if (!r) return;
+          stopReplay();
+          detailMode = chip.dataset.detailMode;
+          document.querySelectorAll('[data-detail-mode]').forEach(c => c.classList.toggle('active', c === chip));
+          if (detailMode === 'final') renderDetailBoard(r, r.board, -1);
+          else if (detailMode === 'initial') renderDetailBoard(r, r.initial, -1);
+          else renderDetailBoard(r, r.solution, -1);
+        });
+      });
+
+      $('replaySlider').addEventListener('input', e => {
+        const r = records.find(x => x.id === detailRecordId);
+        if (!r) return;
+        stopReplay();
+        detailMode = 'final';
+        renderReplayAtStep(r, Number(e.target.value));
+      });
+      $('replayPlayBtn').addEventListener('click', toggleReplay);
+
+      $('detailMemo').addEventListener('input', e => {
+        const r = records.find(x => x.id === detailRecordId);
+        if (!r) return;
+        r.memo = e.target.value;
+        r.updatedAt = Date.now();
+        saveRecords();
+      });
+
+      $('detailRetryBtn').addEventListener('click', () => {
+        const r = records.find(x => x.id === detailRecordId);
+        if (r) replaySamePuzzle(r);
+      });
+      $('detailResumeBtn').addEventListener('click', () => {
+        const r = records.find(x => x.id === detailRecordId);
+        if (r) resumeRecord(r);
+      });
+      $('detailDeleteBtn').addEventListener('click', () => {
+        if (!detailRecordId) return;
+        if (!confirm('이 풀이 기록을 삭제할까요?')) return;
+        const wasCurrent = current && current.id === detailRecordId;
+        records = records.filter(x => x.id !== detailRecordId);
+        saveRecords();
+        closeDetailModal();
+        renderNotesView();
+        if (wasCurrent) {
+          current = null;
+          saveCurrentId(null);
+          startNewGame(selectedDiff);
+        }
+        showToast('기록을 삭제했어요.');
+      });
+
+      // Keyboard controls
+      window.addEventListener('keydown', e => {
+        if (e.target.matches('input, textarea, select')) return;
+        if ($('detailModal').classList.contains('show')) {
+          if (e.key === 'Escape') closeDetailModal();
+          return;
+        }
+        if (!$('viewPlay').classList.contains('active') || !current) return;
+
+        const size = current.size;
+        if (e.key >= '1' && e.key <= String(size)) {
+          inputDigit(Number(e.key));
+          return;
+        }
+        if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+          eraseCell();
+          return;
+        }
+        if (e.key.toLowerCase() === 'n') {
+          noteMode = !noteMode; updateUndoRedoBtns(); return;
+        }
+        if (e.key.toLowerCase() === 'h') {
+          giveHint(); return;
+        }
+        if (e.key.toLowerCase() === 'z' && !e.shiftKey) {
+          undo(); return;
+        }
+        if (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey)) {
+          redo(); return;
+        }
+        if (e.key === ' ') {
+          e.preventDefault(); togglePause(); return;
+        }
+
+        // Arrow / WASD movement
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+          e.preventDefault();
+          if (selectedIdx < 0) selectedIdx = 0;
+          else {
+            let r = Math.floor(selectedIdx / size);
+            let c = selectedIdx % size;
+            if (e.key === 'ArrowUp') r = (r + size - 1) % size;
+            if (e.key === 'ArrowDown') r = (r + 1) % size;
+            if (e.key === 'ArrowLeft') c = (c + size - 1) % size;
+            if (e.key === 'ArrowRight') c = (c + 1) % size;
+            selectedIdx = r * size + c;
+          }
+          renderBoard();
+        }
+      });
+
+      window.addEventListener('beforeunload', () => {
+        if (current) saveRecords();
+      });
+    }
+
+    function init() {
+      applyTheme(settings.theme || 'light');
+      bindEvents();
+      updateNotesBadge();
+
+      // Resume last active record if available
+      const lastId = localStorage.getItem(LS_CURRENT);
+      const found = lastId ? records.find(r => r.id === lastId) : null;
+      if (found) {
+        current = found;
+        selectedDiff = found.diffKey;
+        renderAll();
+        if (found.status === 'in_progress') startTimer();
+      } else {
+        startNewGame('beginner');
+      }
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
