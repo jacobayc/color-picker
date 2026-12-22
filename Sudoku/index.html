@@ -35,7 +35,7 @@
       --accent-soft: #F2E7DC;
       --accent-text: #F8F6F0;
       --user-ink: #8C5123;
-      --note-ink: #6E6A61;
+      --note-ink: #3E3A34;
       --hint-ink: #47634D;
       --hint-bg: #EBF0EA;
       --danger: #8E3128;
@@ -84,7 +84,7 @@
       --accent-soft: #31251B;
       --accent-text: #181715;
       --user-ink: #DE9E66;
-      --note-ink: #A39B8F;
+      --note-ink: #D8D2C6;
       --hint-ink: #88B08F;
       --hint-bg: #222B24;
       --danger: #D97A70;
@@ -639,8 +639,12 @@
       display: grid;
       width: 100%;
       height: 100%;
-      padding: 2px;
+      padding: 0;
       pointer-events: none;
+    }
+
+    @media (min-width: 640px) {
+      .cell-notes { padding: 1.5px; }
     }
 
     .board-grid[data-size="4"] .cell-notes {
@@ -657,18 +661,40 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-family: var(--font-mono);
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
       color: var(--note-ink);
-      font-weight: 400;
+      font-weight: 700;
       line-height: 1;
+      letter-spacing: -0.02em;
+      width: 100%;
+      height: 100%;
     }
 
-    .board-grid[data-size="4"] .note-num { font-size: clamp(10px, 2.3vw, 13px); }
-    .board-grid[data-size="9"] .note-num { font-size: clamp(7.5px, 1.65vw, 10px); }
+    .board-grid[data-size="4"] .note-num { font-size: clamp(12px, 3vw, 16px); }
+    .board-grid[data-size="9"] .note-num { font-size: clamp(9.5px, 2.55vw, 12px); }
 
     .note-num.same-note {
       color: var(--accent);
-      font-weight: 700;
+      font-weight: 800;
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    /* Mobile: reclaim horizontal padding so 9x9 cells & notes are larger and easier to read */
+    @media (max-width: 639px) {
+      .container {
+        padding: 16px 10px 32px;
+      }
+      .board-card {
+        padding: 8px;
+      }
+      .board-card::before,
+      .board-card::after {
+        width: 7px;
+        height: 7px;
+      }
+      .board-card::before { top: 3px; left: 3px; }
+      .board-card::after { bottom: 3px; right: 3px; }
     }
 
     /* Overlay */
