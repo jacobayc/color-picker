@@ -1,0 +1,2922 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>장기 전장 — Storybook Hex Tactics Janggi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Batang:wght@400;700&family=Grenze+Gotisch:wght@700&family=Jost:ital,wght@0,700;1,800&family=Song+Myung&display=swap" rel="stylesheet" />
+  <style>
+    /* =====================================================================
+       DESIGN SPEC: Storybook Hex Tactics — Adapted for Korean Janggi
+       ===================================================================== */
+    :root {
+      --ink: #241F21;
+      --ink-green: #222E2A;
+      --paper: #FFF9F0;
+      --parchment: #F8EDCA;
+      --white: #FFFFFF;
+      --green: #01A884;
+      --green-deep: #006850;
+      --red: #EF4D32;
+      --red-deep: #9E2A19;
+      --brick: #AE4B38;
+      --yellow: #FFC336;
+      --orange: #D87834;
+      --sky: #1DA4D4;
+      --skin: #E2B48F;
+      --steel: #B0BCB8;
+      --sage: #C0D8C0;
+      --slate-green: #3E564E;
+      --teal: #00858D;
+      --counter-dark: #02291E;
+      --neon-select: #4CFF4A;
+
+      --bg-forest: #2C4039;
+      --bg-forest-line: #21322C;
+      --bg-desert: #88734C;
+      --bg-desert-line: #735F3C;
+      --bg-volcano: #522D21;
+      --bg-volcano-line: #3E2017;
+
+      --terrain-bg: var(--bg-forest);
+      --terrain-line: var(--bg-forest-line);
+
+      --stroke: 3.5px;
+      --depth: 8px;
+      --radius-spell: 14px;
+
+      --font-title: 'Song Myung', 'Grenze Gotisch', Georgia, serif;
+      --font-body: 'Gowun Batang', Georgia, serif;
+      --font-num: 'Jost', 'Black Han Sans', sans-serif;
+      --font-ui: 'Gowun Batang', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    body[data-terrain="forest"]  { --terrain-bg: var(--bg-forest);  --terrain-line: var(--bg-forest-line); }
+    body[data-terrain="desert"]  { --terrain-bg: var(--bg-desert);  --terrain-line: var(--bg-desert-line); }
+    body[data-terrain="volcano"] { --terrain-bg: var(--bg-volcano); --terrain-line: var(--bg-volcano-line); }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: var(--font-ui);
+      background-color: var(--terrain-bg);
+      color: var(--ink);
+      overflow-x: hidden;
+      position: relative;
+      transition: background-color 0.25s steps(4);
+    }
+
+    /* Background Hex Grid Pattern */
+    .terrain-bg-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.55;
+      background-size: 96px 110px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='110' viewBox='0 0 96 110'%3E%3Cpath d='M48 2 L94 28 L94 82 L48 108 L2 82 L2 28 Z' fill='none' stroke='%23161B18' stroke-opacity='0.34' stroke-width='2.2'/%3E%3C/svg%3E");
+    }
+
+    /* Sparse Storybook Terrain Silhouettes (recedes behind board) */
+    .terrain-props {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: 0.28;
+    }
+
+    .terrain-props svg {
+      position: absolute;
+      color: var(--ink);
+    }
+
+    button, select, input {
+      font: inherit;
+      color: inherit;
+    }
+
+    button { cursor: pointer; }
+
+    /* =====================================================================
+       TOP RIBBON HEADER
+       ===================================================================== */
+    .topbar {
+      position: relative;
+      z-index: 20;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 14px 16px 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ribbon-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      padding: 0 12px;
+    }
+
+    .ribbon-tail {
+      position: absolute;
+      top: 7px;
+      width: 24px;
+      height: 36px;
+      background: var(--green-deep);
+      border: 3px solid var(--ink);
+      z-index: 0;
+    }
+    .ribbon-tail.left  { left: -6px;  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 35% 50%); }
+    .ribbon-tail.right { right: -6px; clip-path: polygon(0 0, 100% 0, 65% 50%, 100% 100%, 0 100%); }
+
+    .ribbon-front {
+      position: relative;
+      z-index: 1;
+      background: var(--green);
+      border: 3.5px solid var(--ink);
+      padding: 6px 22px 8px;
+      box-shadow: 0 6px 0 var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .ribbon-title {
+      font-family: var(--font-title);
+      font-size: clamp(22px, 4vw, 30px);
+      line-height: 1;
+      color: var(--ink);
+      letter-spacing: 0.04em;
+    }
+
+    .ribbon-sub {
+      font-family: var(--font-num);
+      font-style: italic;
+      font-weight: 800;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--parchment);
+      text-shadow: 1.5px 1.5px 0 var(--ink);
+    }
+
+    .top-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Plaque & Hex Buttons (Solid Bottom Depth, No Blurry Shadows) */
+    .plaque-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 14px;
+      background: var(--green);
+      color: var(--ink);
+      border: 3px solid var(--ink);
+      border-radius: 4px;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 5px 0 var(--ink);
+      transition: transform 80ms steps(2), box-shadow 80ms steps(2), outline-color 80ms;
+      user-select: none;
+    }
+
+    .plaque-btn:hover:not(:disabled) {
+      outline: 3px solid var(--white);
+      outline-offset: 1px;
+    }
+
+    .plaque-btn:active:not(:disabled) {
+      transform: translateY(5px);
+      box-shadow: 0 0 0 var(--ink);
+    }
+
+    .plaque-btn:disabled {
+      filter: saturate(0.3);
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .plaque-btn.parchment {
+      background: var(--parchment);
+      color: var(--ink);
+    }
+
+    .plaque-btn.danger {
+      background: var(--red);
+      color: var(--paper);
+      text-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .plaque-btn.yellow-core {
+      background: linear-gradient(180deg, var(--yellow) 0%, var(--orange) 100%);
+      color: var(--ink);
+      font-family: var(--font-num);
+      font-style: italic;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .plaque-btn.active-tab {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    .home-link {
+      text-decoration: none;
+    }
+
+    /* =====================================================================
+       MAIN BATTLEFIELD LAYOUT
+       ===================================================================== */
+    .main-shell {
+      position: relative;
+      z-index: 10;
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 10px 14px 36px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (min-width: 980px) {
+      .main-shell {
+        grid-template-columns: minmax(0, 620px) minmax(300px, 1fr);
+        gap: 24px;
+        justify-content: center;
+      }
+    }
+
+    /* Parchment Panel */
+    .panel {
+      background: var(--parchment);
+      border: 4px solid var(--ink-green);
+      border-radius: 3px;
+      box-shadow: 0 7px 0 var(--ink);
+      padding: 14px;
+      position: relative;
+    }
+
+    .panel.sage {
+      background: var(--sage);
+    }
+
+    .panel-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 3px solid var(--ink);
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel-heading h2 {
+      margin: 0;
+      font-family: var(--font-title);
+      font-size: 20px;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border: 2.5px solid var(--ink);
+      background: var(--white);
+      font-family: var(--font-num);
+      font-weight: 700;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .tag-pill.cho { background: var(--green); color: var(--ink); }
+    .tag-pill.han { background: var(--red); color: var(--paper); }
+    .tag-pill.gold { background: var(--yellow); color: var(--ink); }
+
+    /* =====================================================================
+       BOARD HUD (Top & Bottom Faction Strips)
+       ===================================================================== */
+    .board-column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .faction-bar {
+      background: var(--parchment);
+      border: 3.5px solid var(--ink);
+      box-shadow: 0 5px 0 var(--ink);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 54px;
+    }
+
+    .faction-bar.active-turn {
+      background: var(--paper);
+      outline: 3px solid var(--yellow);
+      outline-offset: -6px;
+    }
+
+    .faction-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .faction-badge {
+      width: 36px;
+      height: 36px;
+      border: 3px solid var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-title);
+      font-size: 20px;
+      font-weight: 700;
+      flex-shrink: 0;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    .faction-badge.cho { background: var(--green); color: var(--ink); }
+    .faction-badge.han { background: var(--red); color: var(--paper); }
+
+    .faction-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.2;
+    }
+
+    .faction-name {
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .faction-sub {
+      font-size: 12px;
+      color: var(--slate-green);
+      font-weight: 700;
+    }
+
+    .score-counter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .captured-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      max-width: 190px;
+      justify-content: flex-end;
+    }
+
+    .cap-chip {
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-title);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+    }
+    .cap-chip.cho { background: var(--parchment); color: var(--green-deep); }
+    .cap-chip.han { background: var(--red); color: var(--paper); }
+
+    .dark-circle-score {
+      min-width: 48px;
+      height: 40px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--counter-dark);
+      border: 3px solid var(--ink);
+      color: var(--yellow);
+      font-family: var(--font-num);
+      font-style: italic;
+      font-weight: 800;
+      font-size: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Deadpan Status Banner */
+    .narration-strip {
+      background: var(--counter-dark);
+      border: 3px solid var(--ink);
+      color: var(--parchment);
+      padding: 8px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 40px;
+    }
+
+    .narration-strip.check-alert {
+      background: var(--red);
+      color: var(--paper);
+      animation: shakeHard 180ms steps(2) 2;
+    }
+
+    .turn-num {
+      font-family: var(--font-num);
+      font-style: italic;
+      font-weight: 800;
+      color: var(--yellow);
+      white-space: nowrap;
+      font-size: 13px;
+    }
+
+    /* =====================================================================
+       JANGGI BOARD (Thick Chunky Wooden-Sage Tabletop Piece)
+       ===================================================================== */
+    .board-stage {
+      position: relative;
+      background: var(--sage);
+      border: 4px solid var(--ink);
+      box-shadow: 0 10px 0 var(--ink);
+      padding: clamp(10px, 2.6vw, 22px);
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .board-stage.shake {
+      animation: shakeHard 200ms steps(2) 2;
+    }
+
+    .board-inner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 9 / 10;
+      background: var(--parchment);
+      border: 3px solid var(--ink);
+    }
+
+    /* SVG grid lines */
+    .board-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Interactive 9x10 intersection grid */
+    .cells-layer {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      grid-template-rows: repeat(10, 1fr);
+      z-index: 4;
+    }
+
+    .cell-node {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      border: none;
+      background: transparent;
+      outline: none;
+    }
+
+    /* Last move subtle indicator */
+    .cell-node.last-from::after,
+    .cell-node.last-to::after {
+      content: "";
+      position: absolute;
+      width: 56%;
+      height: 56%;
+      border: 2.5px dashed var(--orange);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Neon Green ONLY for selectable/valid move targets per spec! */
+    .cell-node.valid-move::before {
+      content: "";
+      position: absolute;
+      width: 44%;
+      height: 44%;
+      background: var(--neon-select);
+      border: 3px solid var(--white);
+      box-shadow: 0 0 0 2.5px var(--ink), inset 0 0 8px var(--neon-select);
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      z-index: 2;
+      animation: popStep 150ms steps(3);
+    }
+
+    .cell-node.valid-capture::before {
+      content: "";
+      position: absolute;
+      inset: 6%;
+      background: rgba(239, 77, 50, 0.25);
+      border: 3px solid var(--neon-select);
+      box-shadow: inset 0 0 10px var(--neon-select), 0 0 0 2px var(--white);
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      z-index: 6;
+      pointer-events: none;
+    }
+
+    .capture-swords {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 22px;
+      height: 22px;
+      background: var(--red);
+      border: 2px solid var(--ink);
+      color: var(--yellow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 8;
+      pointer-events: none;
+      font-size: 12px;
+      font-weight: 900;
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    /* =====================================================================
+       JANGGI PIECE TOKENS (Chunky Octagonal Wood/Tile Pieces with Solid Depth)
+       ===================================================================== */
+    .piece {
+      position: relative;
+      z-index: 5;
+      width: 86%;
+      height: 86%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    .piece.king { width: 95%; height: 95%; }
+    .piece.minor { width: 76%; height: 76%; }
+
+    .piece-shadow {
+      position: absolute;
+      bottom: -3px;
+      width: 82%;
+      height: 22%;
+      border-radius: 50%;
+      background: var(--ink);
+      opacity: 0.4;
+      z-index: 0;
+    }
+
+    .piece-body {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      border: 3px solid var(--ink);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 5px 0 var(--ink);
+      overflow: hidden;
+    }
+
+    /* Cho (Green/Parchment Ally Style) */
+    .piece.cho .piece-body {
+      background: var(--parchment);
+      color: var(--green-deep);
+      box-shadow: 0 5px 0 var(--ink-green);
+    }
+
+    .piece.cho .piece-rim {
+      position: absolute;
+      inset: 3px;
+      border: 2px solid var(--green);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    /* Han (Red Enemy Style) */
+    .piece.han .piece-body {
+      background: var(--red);
+      color: var(--paper);
+      box-shadow: 0 5px 0 var(--red-deep), 0 7px 0 var(--ink);
+    }
+
+    .piece.han .piece-rim {
+      position: absolute;
+      inset: 3px;
+      border: 2px solid var(--yellow);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    /* King Special Heroic Gradient Accent (per spec 2.4) */
+    .piece.king.cho .piece-body {
+      background: linear-gradient(180deg, #F8EDCA 0%, #C0D8C0 100%);
+    }
+    .piece.king.han .piece-body {
+      background: linear-gradient(180deg, #EF4D32 0%, #AE4B38 100%);
+    }
+
+    /* Selected Piece — Neon Green Selection Ring */
+    .cell-node.selected .piece {
+      transform: translateY(-6px) scale(1.1);
+      z-index: 9;
+    }
+
+    .cell-node.selected .piece-body {
+      outline: 3px solid var(--neon-select);
+      box-shadow: 0 0 0 2px var(--white), 0 9px 0 var(--ink);
+    }
+
+    /* King in Check */
+    .cell-node.in-check .piece-body {
+      outline: 3.5px solid var(--yellow);
+      animation: checkPulse 420ms steps(2) infinite;
+    }
+
+    .piece-char {
+      font-family: var(--font-title);
+      font-size: clamp(16px, 4.2vw, 28px);
+      line-height: 1;
+      font-weight: 700;
+      position: relative;
+      z-index: 2;
+    }
+
+    .piece.king .piece-char { font-size: clamp(19px, 5vw, 33px); }
+    .piece.minor .piece-char { font-size: clamp(14px, 3.6vw, 22px); }
+
+    .piece.han .piece-char {
+      text-shadow: 1.5px 1.5px 0 var(--ink);
+    }
+
+    /* Prop Icon Mode (Storybook Studio Props) */
+    .piece-prop {
+      width: 58%;
+      height: 58%;
+      position: relative;
+      z-index: 2;
+      display: none;
+    }
+
+    .piece-subchar {
+      position: absolute;
+      bottom: 1px;
+      right: 3px;
+      font-family: var(--font-title);
+      font-size: clamp(9px, 1.9vw, 12px);
+      font-weight: 700;
+      line-height: 1;
+      z-index: 3;
+      display: none;
+      opacity: 0.9;
+    }
+
+    body[data-piece-style="prop"] .piece-char { display: none; }
+    body[data-piece-style="prop"] .piece-prop { display: block; }
+    body[data-piece-style="prop"] .piece-subchar { display: block; }
+
+    /* Landing squash animation */
+    .piece.just-landed {
+      animation: pieceLand 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* =====================================================================
+       CINEMATIC FX LAYER (Normal Move Slide + Underdog Assassination)
+       ===================================================================== */
+    .fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 30;
+      overflow: visible;
+    }
+
+    .stage-dim {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 16, 18, 0);
+      pointer-events: none;
+      z-index: 25;
+      transition: background-color 140ms ease-out;
+    }
+
+    .stage-dim.assassinate {
+      background: rgba(16, 13, 15, 0.72);
+    }
+
+    .fx-ghost {
+      position: absolute;
+      z-index: 35;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+
+    .fx-slash {
+      position: absolute;
+      height: 5px;
+      background: linear-gradient(90deg, transparent 0%, var(--white) 30%, var(--yellow) 70%, var(--red) 100%);
+      border: 1.5px solid var(--ink);
+      transform-origin: left center;
+      z-index: 36;
+      opacity: 0;
+      animation: slashCut 260ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .fx-starburst {
+      position: absolute;
+      width: 96px;
+      height: 96px;
+      transform: translate(-50%, -50%) scale(0.2);
+      z-index: 37;
+      animation: burstPop 360ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .fx-dust {
+      position: absolute;
+      width: 64px;
+      height: 64px;
+      transform: translate(-50%, -50%) scale(0.4);
+      z-index: 34;
+      animation: dustPuff 380ms ease-out forwards;
+    }
+
+    .fx-callout {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%) scale(0.7);
+      background: var(--ink);
+      color: var(--yellow);
+      border: 4px solid var(--red);
+      box-shadow: 0 7px 0 var(--ink);
+      padding: 10px 20px;
+      font-family: var(--font-title);
+      font-size: clamp(18px, 4.5vw, 28px);
+      white-space: nowrap;
+      z-index: 40;
+      opacity: 0;
+      animation: calloutFlash 900ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .fx-callout small {
+      display: block;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      color: var(--parchment);
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    @keyframes pieceLand {
+      0%   { transform: translateY(-10px) scale(1.12, 0.92); }
+      60%  { transform: translateY(2px) scale(1.06, 0.9); }
+      100% { transform: translateY(0) scale(1, 1); }
+    }
+
+    @keyframes shakeHard {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px) rotate(-0.6deg); }
+      75% { transform: translateX(6px) rotate(0.6deg); }
+    }
+
+    @keyframes checkPulse {
+      0%, 100% { box-shadow: 0 0 0 3px var(--yellow), 0 5px 0 var(--ink); }
+      50% { box-shadow: 0 0 0 6px var(--red), 0 5px 0 var(--ink); }
+    }
+
+    @keyframes popStep {
+      0%   { transform: scale(0.4); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes slashCut {
+      0%   { opacity: 1; transform: rotate(var(--ang)) scaleX(0.1); }
+      45%  { opacity: 1; transform: rotate(var(--ang)) scaleX(1.1); }
+      100% { opacity: 0; transform: rotate(var(--ang)) scaleX(1.25); }
+    }
+
+    @keyframes burstPop {
+      0%   { opacity: 1; transform: translate(-50%, -50%) scale(0.25) rotate(-18deg); }
+      55%  { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(8deg); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(1.35) rotate(14deg); }
+    }
+
+    @keyframes dustPuff {
+      0%   { opacity: 0.95; transform: translate(-50%, -50%) scale(0.45); }
+      100% { opacity: 0; transform: translate(-50%, -65%) scale(1.4); }
+    }
+
+    @keyframes calloutFlash {
+      0%   { opacity: 0; transform: translate(-50%, -40%) scale(0.75); }
+      16%  { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+      75%  { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -62%) scale(0.95); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .board-stage.shake,
+      .narration-strip.check-alert,
+      .cell-node.in-check .piece-body,
+      .piece.just-landed { animation: none !important; }
+    }
+
+    /* =====================================================================
+       SIDE PANEL CONTROLS & KIBO LOG
+       ===================================================================== */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .field select {
+      border: 3px solid var(--ink);
+      background: var(--white);
+      padding: 7px 8px;
+      font-weight: 700;
+      font-size: 13px;
+      min-height: 40px;
+    }
+
+    .terrain-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .terrain-chip {
+      border: 3px solid var(--ink);
+      padding: 7px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--paper);
+      text-shadow: 1px 1px 0 var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      transition: transform 80ms steps(2);
+    }
+    .terrain-chip[data-t="forest"]  { background: var(--bg-forest); }
+    .terrain-chip[data-t="desert"]  { background: var(--bg-desert); }
+    .terrain-chip[data-t="volcano"] { background: var(--bg-volcano); }
+    .terrain-chip.active {
+      outline: 3px solid var(--yellow);
+      outline-offset: -5px;
+    }
+
+    /* Kibo Move List */
+    .kibo-box {
+      max-height: 180px;
+      overflow-y: auto;
+      background: var(--white);
+      border: 3px solid var(--ink);
+      padding: 8px;
+      font-size: 12.5px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px 10px;
+    }
+
+    .kibo-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 4px;
+      border-bottom: 1.5px dotted var(--steel);
+    }
+
+    .kibo-idx {
+      font-family: var(--font-num);
+      font-weight: 800;
+      font-style: italic;
+      color: var(--brick);
+      min-width: 24px;
+    }
+
+    .kibo-row.underdog {
+      background: #FFF0D4;
+      font-weight: 700;
+    }
+
+    /* Archive View */
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    .archive-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 720px) {
+      .archive-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .archive-card {
+      background: var(--parchment);
+      border: 4px solid var(--ink);
+      box-shadow: 0 6px 0 var(--ink);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .replay-bar {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--yellow);
+      border: 3px solid var(--ink);
+      padding: 8px 10px;
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .replay-bar.show { display: flex; }
+    .replay-bar input[type="range"] { flex: 1; accent-color: var(--ink); }
+
+    /* Game Over Overlay on Board */
+    .board-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 28;
+      background: rgba(36, 31, 33, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .board-overlay.show { display: flex; }
+
+    .result-card {
+      background: var(--parchment);
+      border: 4px solid var(--ink);
+      box-shadow: 0 8px 0 var(--ink);
+      padding: 20px;
+      max-width: 340px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .result-card h3 {
+      margin: 0;
+      font-family: var(--font-title);
+      font-size: 28px;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 20px;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--ink);
+      color: var(--yellow);
+      border: 3px solid var(--parchment);
+      padding: 8px 16px;
+      font-weight: 700;
+      font-size: 13px;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms, transform 150ms;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 639px) {
+      .topbar { padding: 10px 10px 4px; }
+      .main-shell { padding: 8px 8px 28px; gap: 12px; }
+      .board-stage { padding: 8px; }
+      .faction-bar { padding: 6px 8px; }
+      .captured-tray { max-width: 110px; }
+    }
+  </style>
+</head>
+<body data-terrain="forest" data-piece-style="hanja">
+
+  <!-- Background Hex Grid & Sparse Storybook Silhouettes -->
+  <div class="terrain-bg-layer" aria-hidden="true"></div>
+  <div class="terrain-props" aria-hidden="true">
+    <svg style="left:3%;top:14%;width:92px" viewBox="0 0 80 100" fill="currentColor">
+      <polygon points="40,6 14,52 28,52 10,84 70,84 52,52 66,52"/>
+      <rect x="35" y="84" width="10" height="14"/>
+    </svg>
+    <svg style="right:4%;top:18%;width:110px" viewBox="0 0 110 70" fill="currentColor">
+      <polygon points="6,66 42,10 74,66"/>
+      <polygon points="48,66 78,22 104,66"/>
+    </svg>
+    <svg style="left:5%;bottom:10%;width:84px" viewBox="0 0 90 60" fill="currentColor">
+      <path d="M10 54 L22 22 L46 14 L76 28 L82 54 Z"/>
+    </svg>
+    <svg style="right:6%;bottom:12%;width:86px" viewBox="0 0 80 100" fill="currentColor">
+      <polygon points="40,10 18,54 30,54 14,84 66,84 50,54 62,54"/>
+      <rect x="36" y="84" width="8" height="12"/>
+    </svg>
+  </div>
+
+  <!-- Dramatic Stage Dim Overlay for Underdog Assassination -->
+  <div class="stage-dim" id="stageDim" aria-hidden="true"></div>
+
+  <!-- Top Ribbon Header -->
+  <header class="topbar">
+    <div class="ribbon-wrap">
+      <span class="ribbon-tail left" aria-hidden="true"></span>
+      <span class="ribbon-tail right" aria-hidden="true"></span>
+      <div class="ribbon-front">
+        <span class="ribbon-title">장기 전장</span>
+        <span class="ribbon-sub">JANGGI TACTICS</span>
+      </div>
+    </div>
+
+    <div class="top-controls">
+      <button class="plaque-btn active-tab" id="tabPlay" type="button">전장</button>
+      <button class="plaque-btn parchment" id="tabArchive" type="button">기보 노트 <span id="archiveCount">(0)</span></button>
+      <button class="plaque-btn parchment" id="pieceStyleBtn" type="button" title="한자 / 소품 아이콘 전환">기물: 한자</button>
+      <button class="plaque-btn parchment" id="soundBtn" type="button" title="효과음 켜기/끄기">소리 ON</button>
+      <a href="../" class="plaque-btn parchment home-link" title="메인 도구 목록">&larr; 홈</a>
+    </div>
+  </header>
+
+  <!-- PLAY VIEW -->
+  <main class="main-shell view-section active" id="viewPlay">
+    <section class="board-column">
+      <!-- Top Faction Bar (Opponent) -->
+      <div class="faction-bar" id="topFactionBar">
+        <div class="faction-id">
+          <div class="faction-badge han" id="topBadge">漢</div>
+          <div class="faction-meta">
+            <span class="faction-name" id="topName">한 (AI · 중급)</span>
+            <span class="faction-sub" id="topFormLabel">마상마상</span>
+          </div>
+        </div>
+        <div class="score-counter">
+          <div class="captured-tray" id="topCaptured"></div>
+          <div class="dark-circle-score" id="topScore" title="기물 점수">73.5</div>
+        </div>
+      </div>
+
+      <!-- Deadpan Narration Strip -->
+      <div class="narration-strip" id="narrationBar">
+        <span id="narrationText">짐은 쌌다. 이제 첫 수를 둘 차례다.</span>
+        <span class="turn-num" id="turnCounter">1수 · 초 차례</span>
+      </div>
+
+      <!-- Replay Control Bar (only visible when replaying saved kibo) -->
+      <div class="replay-bar" id="replayBar">
+        <span>기보 재생</span>
+        <button class="plaque-btn parchment" id="replayPlayBtn" type="button" style="min-height:34px;padding:4px 10px;font-size:12px">재생</button>
+        <input type="range" id="replaySlider" min="0" max="0" value="0" />
+        <span id="replayLabel">0/0</span>
+        <button class="plaque-btn danger" id="replayExitBtn" type="button" style="min-height:34px;padding:4px 10px;font-size:12px">닫기</button>
+      </div>
+
+      <!-- Thick Chunky Janggi Board -->
+      <div class="board-stage" id="boardStage">
+        <div class="board-inner" id="boardInner">
+          <svg class="board-svg" id="boardSvg" viewBox="0 0 900 1000" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="cells-layer" id="cellsLayer" role="grid" aria-label="장기판"></div>
+          <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
+
+          <!-- Game Over Result Card -->
+          <div class="board-overlay" id="resultOverlay">
+            <div class="result-card">
+              <span class="tag-pill gold" id="resultTag" style="align-self:center">대국 종료</span>
+              <h3 id="resultTitle">초 승리!</h3>
+              <p id="resultDesc" style="margin:0;font-size:14px">외통수로 승부가 갈렸다.</p>
+              <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+                <button class="plaque-btn yellow-core" id="resultNewBtn" type="button">새 대국</button>
+                <button class="plaque-btn parchment" id="resultArchiveBtn" type="button">기보 보기</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Faction Bar (Player) -->
+      <div class="faction-bar active-turn" id="bottomFactionBar">
+        <div class="faction-id">
+          <div class="faction-badge cho" id="bottomBadge">楚</div>
+          <div class="faction-meta">
+            <span class="faction-name" id="bottomName">초 (나 · 선공)</span>
+            <span class="faction-sub" id="bottomFormLabel">마상마상</span>
+          </div>
+        </div>
+        <div class="score-counter">
+          <div class="captured-tray" id="bottomCaptured"></div>
+          <div class="dark-circle-score" id="bottomScore" title="기물 점수">72.0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR (Parchment Panels) -->
+    <aside class="side-col">
+      <!-- Core Battle Actions -->
+      <div class="panel">
+        <div class="panel-heading">
+          <h2>전장 명령</h2>
+          <span class="tag-pill cho" id="modeBadge">AI 중급</span>
+        </div>
+        <div class="action-grid">
+          <button class="plaque-btn yellow-core" id="newGameBtn" type="button">새 대국 시작</button>
+          <button class="plaque-btn parchment" id="undoBtn" type="button">무르기</button>
+          <button class="plaque-btn" id="passBtn" type="button">한 수 쉼</button>
+          <button class="plaque-btn danger" id="resignBtn" type="button">기권</button>
+        </div>
+      </div>
+
+      <!-- Setup Panel -->
+      <div class="panel">
+        <div class="panel-heading">
+          <h2>대국 설정 &amp; 차림</h2>
+          <span class="tag-pill">초 선공</span>
+        </div>
+        <div class="form-grid">
+          <label class="field">
+            대전 모드
+            <select id="selMode">
+              <option value="ai_easy">AI 초급</option>
+              <option value="ai_mid" selected>AI 중급</option>
+              <option value="ai_hard">AI 상급</option>
+              <option value="local">2인 로컬 대전</option>
+            </select>
+          </label>
+          <label class="field">
+            내 진영 (초가 선공)
+            <select id="selSide">
+              <option value="cho" selected>초 (楚 · 선공)</option>
+              <option value="han">한 (漢 · 후공 +1.5)</option>
+            </select>
+          </label>
+          <label class="field">
+            초(楚) 상차림
+            <select id="selChoForm">
+              <option value="MSMS" selected>마상마상</option>
+              <option value="SMSM">상마상마</option>
+              <option value="MSSM">마상상마</option>
+              <option value="SMMS">상마마상</option>
+              <option value="RAND">랜덤 차림</option>
+            </select>
+          </label>
+          <label class="field">
+            한(漢) 상차림
+            <select id="selHanForm">
+              <option value="MSMS" selected>마상마상</option>
+              <option value="SMSM">상마상마</option>
+              <option value="MSSM">마상상마</option>
+              <option value="SMMS">상마마상</option>
+              <option value="RAND">랜덤 차림</option>
+            </select>
+          </label>
+        </div>
+
+        <div style="margin-top:12px">
+          <div style="font-size:12.5px;font-weight:700;margin-bottom:6px">전장 지형 배경</div>
+          <div class="terrain-picker" role="group" aria-label="지형 선택">
+            <button type="button" class="terrain-chip active" data-t="forest">Forest</button>
+            <button type="button" class="terrain-chip" data-t="desert">Desert</button>
+            <button type="button" class="terrain-chip" data-t="volcano">Volcano</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Kibo (Move Log) -->
+      <div class="panel sage">
+        <div class="panel-heading">
+          <h2>전장 기보</h2>
+          <span class="tag-pill" id="kiboCount">0수</span>
+        </div>
+        <div class="kibo-box" id="kiboBox">
+          <div style="grid-column:1/-1;text-align:center;color:var(--slate-green);padding:16px 4px">
+            아직 아무도 움직이지 않았다. 쥐는 빼고.
+          </div>
+        </div>
+      </div>
+
+      <!-- Sound & Underdog Guide -->
+      <div class="panel" style="font-size:12.5px;line-height:1.6">
+        <div class="panel-heading">
+          <h2>전장 안내</h2>
+          <span class="tag-pill gold">고유 사운드</span>
+        </div>
+        <div>
+          • <strong>고유 기물음:</strong> 졸·사·상·마·포·차·궁마다 다른 타격/이동음이 울립니다.<br />
+          • <strong>하극상 암살 연출:</strong> 계급이 낮은 말이 더 높은 말(예: 졸→차/포/마)을 잡으면 무대가 어두워지며 <strong>샤샤삭!</strong> 암살 연출이 발동합니다.<br />
+          • <strong>선택 색:</strong> 이동 가능한 교차점은 네온 초록 육각 표식으로 나타납니다.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- ARCHIVE / KIBO NOTE VIEW -->
+  <section class="main-shell view-section" id="viewArchive" style="grid-template-columns:1fr">
+    <div class="panel">
+      <div class="panel-heading">
+        <h2>기보 노트 (저장된 대국)</h2>
+        <button class="plaque-btn danger" id="clearArchiveBtn" type="button" style="min-height:38px;padding:6px 12px;font-size:12px">전체 기록 삭제</button>
+      </div>
+      <div class="archive-grid" id="archiveList"></div>
+    </div>
+  </section>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* =====================================================================
+       1. CONSTANTS & PIECE DEFINITIONS
+       ===================================================================== */
+    const COLS = 9;
+    const ROWS = 10;
+
+    // Piece codes:
+    // K=궁(왕), A=사, R=차, C=포, H=마, E=상, P=졸/병
+    const PIECE_META = {
+      K: { name: '궁', cho: '楚', han: '漢', score: 0,  rank: 7, sizeClass: 'king'  },
+      R: { name: '차', cho: '車', han: '車', score: 13, rank: 6, sizeClass: ''      },
+      C: { name: '포', cho: '包', han: '包', score: 7,  rank: 5, sizeClass: ''      },
+      H: { name: '마', cho: '馬', han: '馬', score: 5,  rank: 4, sizeClass: ''      },
+      E: { name: '상', cho: '象', han: '象', score: 3,  rank: 3, sizeClass: ''      },
+      A: { name: '사', cho: '士', han: '士', score: 3,  rank: 2, sizeClass: 'minor' },
+      P: { name: '졸', cho: '卒', han: '兵', score: 2,  rank: 1, sizeClass: 'minor' }
+    };
+
+    const FORMATIONS = {
+      MSMS: { label: '마상마상', left: ['H', 'E'], right: ['H', 'E'] },
+      SMSM: { label: '상마상마', left: ['E', 'H'], right: ['E', 'H'] },
+      MSSM: { label: '마상상마', left: ['H', 'E'], right: ['E', 'H'] },
+      SMMS: { label: '상마마상', left: ['E', 'H'], right: ['H', 'E'] }
+    };
+
+    // Storybook Prop SVG icons (readable at 48px, thick ink lines)
+    const PROP_SVGS = {
+      K: `<svg viewBox="0 0 48 48" fill="none"><path d="M8 34 L11 16 L19 24 L24 11 L29 24 L37 16 L40 34 Z" fill="#FFC336" stroke="#241F21" stroke-width="3.5" stroke-linejoin="round"/><rect x="9" y="34" width="30" height="6" fill="#AE4B38" stroke="#241F21" stroke-width="3.5"/><circle cx="24" cy="11" r="2.8" fill="#EF4D32" stroke="#241F21" stroke-width="2"/></svg>`,
+      R: `<svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="15" fill="#B0BCB8" stroke="#241F21" stroke-width="3.5"/><circle cx="24" cy="24" r="5" fill="#FFC336" stroke="#241F21" stroke-width="3"/><path d="M24 9 V39 M9 24 H39 M13.4 13.4 L34.6 34.6 M34.6 13.4 L13.4 34.6" stroke="#241F21" stroke-width="3"/></svg>`,
+      C: `<svg viewBox="0 0 48 48" fill="none"><path d="M10 31 L34 15 L39 22 L15 37 Z" fill="#241F21" stroke="#241F21" stroke-width="3" stroke-linejoin="round"/><circle cx="19" cy="34" r="7" fill="#AE4B38" stroke="#241F21" stroke-width="3"/><circle cx="38" cy="14" r="5" fill="#FFC336" stroke="#241F21" stroke-width="2.5"/></svg>`,
+      H: `<svg viewBox="0 0 48 48" fill="none"><path d="M14 39 L16 24 L12 19 L22 10 L32 12 L36 22 L28 24 L31 39 Z" fill="#E2B48F" stroke="#241F21" stroke-width="3.5" stroke-linejoin="round"/><circle cx="24" cy="17" r="2.2" fill="#241F21"/><path d="M18 11 L21 6 L25 10" fill="#FFC336" stroke="#241F21" stroke-width="2.5"/></svg>`,
+      E: `<svg viewBox="0 0 48 48" fill="none"><path d="M13 38 C11 26 14 14 24 14 C34 14 37 25 34 38 Z" fill="#B0BCB8" stroke="#241F21" stroke-width="3.5"/><path d="M17 29 C11 31 9 26 11 21" stroke="#FFF9F0" stroke-width="4" stroke-linecap="round"/><path d="M31 29 C37 31 39 26 37 21" stroke="#FFF9F0" stroke-width="4" stroke-linecap="round"/><circle cx="20" cy="22" r="2" fill="#241F21"/><circle cx="28" cy="22" r="2" fill="#241F21"/></svg>`,
+      A: `<svg viewBox="0 0 48 48" fill="none"><path d="M12 11 H36 V25 C36 33 24 39 24 39 C24 39 12 33 12 25 Z" fill="#B0BCB8" stroke="#241F21" stroke-width="3.5" stroke-linejoin="round"/><path d="M24 14 V35 M15 22 H33" stroke="#241F21" stroke-width="3"/></svg>`,
+      P: `<svg viewBox="0 0 48 48" fill="none"><line x1="12" y1="38" x2="31" y2="19" stroke="#AE4B38" stroke-width="4.5" stroke-linecap="round"/><polygon points="39,9 26,15 33,22" fill="#B0BCB8" stroke="#241F21" stroke-width="3" stroke-linejoin="round"/></svg>`
+    };
+
+    const DEADPAN = {
+      start: [
+        '짐은 쌌다. 이제 첫 수를 둘 차례다.',
+        '초가 먼저 움직인다. 왕의 모자는 단단히 썼다.',
+        '전장은 조용하다. 곧 시끄러워질 것이다.'
+      ],
+      aiThink: [
+        '상대가 턱을 괴고 고민 중이다.',
+        '말들이 서로 눈치를 보고 있다.',
+        '책사가 양피지를 뒤적거리는 중이다.'
+      ],
+      check: [
+        '장군! 왕의 모자가 조금 흔들렸다.',
+        '장군! 지금 안 피하면 퇴근이다.',
+        '장군! 멍군을 부를 시간이다.'
+      ],
+      pass: [
+        '이번 수는 차를 마시며 넘겼다.',
+        '한 수 쉼. 아무것도 안 하는 것도 전략이다.'
+      ],
+      underdog: [
+        '하극상! 계급장은 장식이었다.',
+        '암살 성공! 약한 말이 판을 뒤집었다.',
+        '샤샤삭! 방심한 대가가 컸다.'
+      ]
+    };
+
+    function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    /* =====================================================================
+       2. WEB AUDIO SYNTHESIZER (Unique Sound Per Piece + Capture/Assassination)
+       ===================================================================== */
+    const SoundFX = (() => {
+      let ctx = null;
+      let enabled = true;
+
+      function ensureCtx() {
+        if (!enabled) return null;
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          ctx = new AC();
+        }
+        if (ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+
+      function makeNoiseBuffer(ac, dur) {
+        const len = Math.floor(ac.sampleRate * dur);
+        const buf = ac.createBuffer(1, len, ac.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        return buf;
+      }
+
+      function playWoodClick(ac, time, freq, dur, gainVal) {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, time);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.45, time + dur);
+        g.gain.setValueAtTime(gainVal, time);
+        g.gain.exponentialRampToValueAtTime(0.001, time + dur);
+        osc.connect(g); g.connect(ac.destination);
+        osc.start(time); osc.stop(time + dur);
+      }
+
+      function playPieceMove(type) {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const t = ac.currentTime;
+
+        switch (type) {
+          case 'P': // 졸/병: 경쾌하고 가벼운 톡!
+            playWoodClick(ac, t, 640, 0.065, 0.24);
+            playWoodClick(ac, t + 0.025, 880, 0.04, 0.1);
+            break;
+
+          case 'A': // 사: 단단한 방패/목탁 2단 클릭
+            playWoodClick(ac, t, 390, 0.075, 0.25);
+            playWoodClick(ac, t + 0.055, 510, 0.065, 0.18);
+            break;
+
+          case 'E': // 상: 묵직하고 낮은 쿵! (코끼리 발걸음)
+            {
+              const osc = ac.createOscillator();
+              const g = ac.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(145, t);
+              osc.frequency.exponentialRampToValueAtTime(48, t + 0.22);
+              g.gain.setValueAtTime(0.45, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+              osc.connect(g); g.connect(ac.destination);
+              osc.start(t); osc.stop(t + 0.25);
+              playWoodClick(ac, t, 220, 0.09, 0.22);
+            }
+            break;
+
+          case 'H': // 마: 말발굽 다그닥! (3연타 클립클롭)
+            playWoodClick(ac, t, 520, 0.045, 0.22);
+            playWoodClick(ac, t + 0.06, 680, 0.045, 0.26);
+            playWoodClick(ac, t + 0.13, 440, 0.075, 0.28);
+            break;
+
+          case 'C': // 포: 슝~ 펑! (포탄 발사 + 저음 펀치)
+            {
+              const osc = ac.createOscillator();
+              const g = ac.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(420, t);
+              osc.frequency.exponentialRampToValueAtTime(75, t + 0.18);
+              g.gain.setValueAtTime(0.32, t);
+              g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+              osc.connect(g); g.connect(ac.destination);
+              osc.start(t); osc.stop(t + 0.21);
+
+              const n = ac.createBufferSource();
+              n.buffer = makeNoiseBuffer(ac, 0.14);
+              const bp = ac.createBiquadFilter();
+              bp.type = 'lowpass'; bp.frequency.value = 620;
+              const ng = ac.createGain();
+              ng.gain.setValueAtTime(0.28, t + 0.05);
+              ng.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+              n.connect(bp); bp.connect(ng); ng.connect(ac.destination);
+              n.start(t + 0.05); n.stop(t + 0.19);
+            }
+            break;
+
+          case 'R': // 차: 바퀴 드르륵 + 강한 착지 슬램
+            for (let i = 0; i < 3; i++) {
+              playWoodClick(ac, t + i * 0.032, 340 + i * 50, 0.035, 0.15);
+            }
+            playWoodClick(ac, t + 0.1, 210, 0.13, 0.36);
+            break;
+
+          case 'K': // 궁(왕): 엄숙한 북 + 금속 징 울림
+            {
+              const drum = ac.createOscillator();
+              const dg = ac.createGain();
+              drum.type = 'sine';
+              drum.frequency.setValueAtTime(160, t);
+              drum.frequency.exponentialRampToValueAtTime(58, t + 0.28);
+              dg.gain.setValueAtTime(0.4, t);
+              dg.gain.exponentialRampToValueAtTime(0.001, t + 0.32);
+              drum.connect(dg); dg.connect(ac.destination);
+              drum.start(t); drum.stop(t + 0.34);
+
+              const bell = ac.createOscillator();
+              const bg = ac.createGain();
+              bell.type = 'triangle';
+              bell.frequency.setValueAtTime(523.25, t);
+              bg.gain.setValueAtTime(0.11, t);
+              bg.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+              bell.connect(bg); bg.connect(ac.destination);
+              bell.start(t); bell.stop(t + 0.36);
+            }
+            break;
+        }
+      }
+
+      function playCapture() {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const t = ac.currentTime;
+        playWoodClick(ac, t, 280, 0.11, 0.36);
+        const n = ac.createBufferSource();
+        n.buffer = makeNoiseBuffer(ac, 0.12);
+        const hp = ac.createBiquadFilter();
+        hp.type = 'bandpass'; hp.frequency.value = 1400;
+        const ng = ac.createGain();
+        ng.gain.setValueAtTime(0.24, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        n.connect(hp); hp.connect(ng); ng.connect(ac.destination);
+        n.start(t); n.stop(t + 0.12);
+      }
+
+      function playAssassination() {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const t = ac.currentTime;
+
+        // 1. Sharp metallic "샤샤삭" triple slash
+        [0, 0.085, 0.17].forEach((offset, idx) => {
+          const n = ac.createBufferSource();
+          n.buffer = makeNoiseBuffer(ac, 0.09);
+          const bp = ac.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(2200 + idx * 700, t + offset);
+          bp.frequency.exponentialRampToValueAtTime(5600, t + offset + 0.075);
+          bp.Q.value = 2.6;
+          const ng = ac.createGain();
+          ng.gain.setValueAtTime(0.32, t + offset);
+          ng.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.085);
+          n.connect(bp); bp.connect(ng); ng.connect(ac.destination);
+          n.start(t + offset); n.stop(t + offset + 0.09);
+        });
+
+        // 2. Heavy dramatic impact + knockback whoosh
+        const boom = ac.createOscillator();
+        const bg = ac.createGain();
+        boom.type = 'sawtooth';
+        boom.frequency.setValueAtTime(170, t + 0.22);
+        boom.frequency.exponentialRampToValueAtTime(36, t + 0.52);
+        const lp = ac.createBiquadFilter();
+        lp.type = 'lowpass'; lp.frequency.value = 420;
+        bg.gain.setValueAtTime(0.42, t + 0.22);
+        bg.gain.exponentialRampToValueAtTime(0.001, t + 0.54);
+        boom.connect(lp); lp.connect(bg); bg.connect(ac.destination);
+        boom.start(t + 0.22); boom.stop(t + 0.55);
+      }
+
+      function playCheck() {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const t = ac.currentTime;
+        [440, 587.33].forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, t + i * 0.1);
+          g.gain.setValueAtTime(0.12, t + i * 0.1);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.1 + 0.18);
+          osc.connect(g); g.connect(ac.destination);
+          osc.start(t + i * 0.1); osc.stop(t + i * 0.1 + 0.19);
+        });
+      }
+
+      function playVictory() {
+        const ac = ensureCtx();
+        if (!ac) return;
+        const t = ac.currentTime;
+        [392, 493.88, 587.33, 783.99].forEach((freq, i) => {
+          const osc = ac.createOscillator();
+          const g = ac.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t + i * 0.095);
+          g.gain.setValueAtTime(0.2, t + i * 0.095);
+          g.gain.exponentialRampToValueAtTime(0.001, t + i * 0.095 + 0.32);
+          osc.connect(g); g.connect(ac.destination);
+          osc.start(t + i * 0.095); osc.stop(t + i * 0.095 + 0.34);
+        });
+      }
+
+      return {
+        setEnabled(v) { enabled = !!v; },
+        isEnabled() { return enabled; },
+        playPieceMove,
+        playCapture,
+        playAssassination,
+        playCheck,
+        playVictory
+      };
+    })();
+
+    /* =====================================================================
+       3. AUTHENTIC KOREAN JANGGI RULES ENGINE
+       ===================================================================== */
+    // Board indexing: r = 0..9 (0 = top/Han home, 9 = bottom/Cho home), c = 0..8
+    function inBounds(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
+    function opp(side) { return side === 'cho' ? 'han' : 'cho'; }
+
+    function inPalace(r, c, side) {
+      if (c < 3 || c > 5) return false;
+      if (side === 'han') return r >= 0 && r <= 2;
+      if (side === 'cho') return r >= 7 && r <= 9;
+      return (r >= 0 && r <= 2) || (r >= 7 && r <= 9);
+    }
+
+    // Palace diagonal adjacency map (both Han top palace & Cho bottom palace)
+    const PALACE_DIAGS = new Map();
+    function buildPalaceDiags() {
+      const addEdge = (r1, c1, r2, c2) => {
+        const k1 = `${r1},${c1}`, k2 = `${r2},${c2}`;
+        if (!PALACE_DIAGS.has(k1)) PALACE_DIAGS.set(k1, []);
+        if (!PALACE_DIAGS.has(k2)) PALACE_DIAGS.set(k2, []);
+        PALACE_DIAGS.get(k1).push([r2, c2]);
+        PALACE_DIAGS.get(k2).push([r1, c1]);
+      };
+      // Top palace (Han): center (1,4)
+      addEdge(0, 3, 1, 4); addEdge(0, 5, 1, 4);
+      addEdge(2, 3, 1, 4); addEdge(2, 5, 1, 4);
+      // Bottom palace (Cho): center (8,4)
+      addEdge(7, 3, 8, 4); addEdge(7, 5, 8, 4);
+      addEdge(9, 3, 8, 4); addEdge(9, 5, 8, 4);
+    }
+    buildPalaceDiags();
+
+    // Full diagonal lines inside palaces (for Chariot & Cannon sliding/jumping)
+    const PALACE_DIAG_LINES = [
+      [[0,3],[1,4],[2,5]],
+      [[0,5],[1,4],[2,3]],
+      [[7,3],[8,4],[9,5]],
+      [[7,5],[8,4],[9,3]]
+    ];
+
+    function createInitialBoard(choFormKey, hanFormKey) {
+      const board = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      const cf = FORMATIONS[choFormKey] || FORMATIONS.MSMS;
+      const hf = FORMATIONS[hanFormKey] || FORMATIONS.MSMS;
+
+      // Han (top, rows 0..3)
+      board[0][0] = { side: 'han', type: 'R' };
+      board[0][1] = { side: 'han', type: hf.left[0] };
+      board[0][2] = { side: 'han', type: hf.left[1] };
+      board[0][3] = { side: 'han', type: 'A' };
+      board[0][5] = { side: 'han', type: 'A' };
+      board[0][6] = { side: 'han', type: hf.right[0] };
+      board[0][7] = { side: 'han', type: hf.right[1] };
+      board[0][8] = { side: 'han', type: 'R' };
+      board[1][4] = { side: 'han', type: 'K' };
+      board[2][1] = { side: 'han', type: 'C' };
+      board[2][7] = { side: 'han', type: 'C' };
+      [0, 2, 4, 6, 8].forEach(c => { board[3][c] = { side: 'han', type: 'P' }; });
+
+      // Cho (bottom, rows 6..9)
+      board[9][0] = { side: 'cho', type: 'R' };
+      board[9][1] = { side: 'cho', type: cf.left[0] };
+      board[9][2] = { side: 'cho', type: cf.left[1] };
+      board[9][3] = { side: 'cho', type: 'A' };
+      board[9][5] = { side: 'cho', type: 'A' };
+      board[9][6] = { side: 'cho', type: cf.right[0] };
+      board[9][7] = { side: 'cho', type: cf.right[1] };
+      board[9][8] = { side: 'cho', type: 'R' };
+      board[8][4] = { side: 'cho', type: 'K' };
+      board[7][1] = { side: 'cho', type: 'C' };
+      board[7][7] = { side: 'cho', type: 'C' };
+      [0, 2, 4, 6, 8].forEach(c => { board[6][c] = { side: 'cho', type: 'P' }; });
+
+      return board;
+    }
+
+    function cloneBoard(b) {
+      return b.map(row => row.map(cell => (cell ? { side: cell.side, type: cell.type } : null)));
+    }
+
+    function findKing(board, side) {
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = board[r][c];
+          if (p && p.side === side && p.type === 'K') return [r, c];
+        }
+      }
+      return null;
+    }
+
+    function getPseudoMoves(board, r, c) {
+      const p = board[r][c];
+      if (!p) return [];
+      const moves = [];
+      const side = p.side;
+
+      const pushIfValid = (nr, nc) => {
+        if (!inBounds(nr, nc)) return false;
+        const t = board[nr][nc];
+        if (!t) { moves.push([nr, nc]); return true; }
+        if (t.side !== side) moves.push([nr, nc]);
+        return false;
+      };
+
+      if (p.type === 'K' || p.type === 'A') {
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dr, dc] of dirs) {
+          const nr = r + dr, nc = c + dc;
+          if (inPalace(nr, nc, side)) pushIfValid(nr, nc);
+        }
+        const diags = PALACE_DIAGS.get(`${r},${c}`) || [];
+        for (const [nr, nc] of diags) {
+          if (inPalace(nr, nc, side)) pushIfValid(nr, nc);
+        }
+      } else if (p.type === 'R') {
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          while (inBounds(nr, nc)) {
+            if (!pushIfValid(nr, nc)) break;
+            nr += dr; nc += dc;
+          }
+        }
+        // Palace diagonal sliding
+        for (const line of PALACE_DIAG_LINES) {
+          const idx = line.findIndex(([lr, lc]) => lr === r && lc === c);
+          if (idx === -1) continue;
+          for (let step of [-1, 1]) {
+            let k = idx + step;
+            while (k >= 0 && k < line.length) {
+              const [nr, nc] = line[k];
+              if (!pushIfValid(nr, nc)) break;
+              k += step;
+            }
+          }
+        }
+      } else if (p.type === 'C') {
+        // Cannon: must jump exactly one non-cannon piece, cannot capture cannon
+        const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+        for (const [dr, dc] of dirs) {
+          let nr = r + dr, nc = c + dc;
+          let jumped = false;
+          while (inBounds(nr, nc)) {
+            const t = board[nr][nc];
+            if (!jumped) {
+              if (t) {
+                if (t.type === 'C') break; // cannot jump over cannon
+                jumped = true;
+              }
+            } else {
+              if (!t) {
+                moves.push([nr, nc]);
+              } else {
+                if (t.side !== side && t.type !== 'C') moves.push([nr, nc]);
+                break;
+              }
+            }
+            nr += dr; nc += dc;
+          }
+        }
+        // Palace diagonal jump (corner to opposite corner over center piece)
+        for (const line of PALACE_DIAG_LINES) {
+          const idx = line.findIndex(([lr, lc]) => lr === r && lc === c);
+          if (idx === 0 || idx === 2) {
+            const [mr, mc] = line[1];
+            const mid = board[mr][mc];
+            if (mid && mid.type !== 'C') {
+              const [nr, nc] = line[idx === 0 ? 2 : 0];
+              const dest = board[nr][nc];
+              if (!dest || (dest.side !== side && dest.type !== 'C')) {
+                moves.push([nr, nc]);
+              }
+            }
+          }
+        }
+      } else if (p.type === 'H') {
+        // Horse: 1 orthogonal (must be empty) + 1 diagonal
+        const steps = [
+          [-1,0,-2,-1], [-1,0,-2,1],
+          [1,0,2,-1],   [1,0,2,1],
+          [0,-1,-1,-2], [0,-1,1,-2],
+          [0,1,-1,2],   [0,1,1,2]
+        ];
+        for (const [br, bc, dr, dc] of steps) {
+          const mr = r + br, mc = c + bc;
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && !board[mr][mc]) pushIfValid(nr, nc);
+        }
+      } else if (p.type === 'E') {
+        // Elephant: 1 orthogonal + 2 diagonal (both intermediate points must be empty)
+        const steps = [
+          [-1,0,-2,-1,-3,-2], [-1,0,-2,1,-3,2],
+          [1,0,2,-1,3,-2],    [1,0,2,1,3,2],
+          [0,-1,-1,-2,-2,-3], [0,-1,1,-2,2,-3],
+          [0,1,-1,2,-2,3],    [0,1,1,2,2,3]
+        ];
+        for (const [b1r, b1c, b2r, b2c, dr, dc] of steps) {
+          const nr = r + dr, nc = c + dc;
+          if (inBounds(nr, nc) && !board[r + b1r][c + b1c] && !board[r + b2r][c + b2c]) {
+            pushIfValid(nr, nc);
+          }
+        }
+      } else if (p.type === 'P') {
+        const fwd = side === 'cho' ? -1 : 1;
+        pushIfValid(r + fwd, c);
+        pushIfValid(r, c - 1);
+        pushIfValid(r, c + 1);
+        // Forward diagonal inside enemy palace
+        const enemy = opp(side);
+        if (inPalace(r, c, enemy)) {
+          const diags = PALACE_DIAGS.get(`${r},${c}`) || [];
+          for (const [nr, nc] of diags) {
+            if (nr === r + fwd && inPalace(nr, nc, enemy)) pushIfValid(nr, nc);
+          }
+        }
+      }
+
+      return moves;
+    }
+
+    function isInCheck(board, side) {
+      const kPos = findKing(board, side);
+      if (!kPos) return true;
+      const [kr, kc] = kPos;
+      const enemy = opp(side);
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = board[r][c];
+          if (!p || p.side !== enemy) continue;
+          const moves = getPseudoMoves(board, r, c);
+          for (const [mr, mc] of moves) {
+            if (mr === kr && mc === kc) return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function isBikjang(board) {
+      const ck = findKing(board, 'cho');
+      const hk = findKing(board, 'han');
+      if (!ck || !hk || ck[1] !== hk[1]) return false;
+      const col = ck[1];
+      const rMin = Math.min(ck[0], hk[0]) + 1;
+      const rMax = Math.max(ck[0], hk[0]);
+      for (let r = rMin; r < rMax; r++) {
+        if (board[r][col]) return false;
+      }
+      return true;
+    }
+
+    function applyMoveOnClone(board, fr, fc, tr, tc) {
+      const next = cloneBoard(board);
+      next[tr][tc] = next[fr][fc];
+      next[fr][fc] = null;
+      return next;
+    }
+
+    function getLegalMoves(board, r, c) {
+      const p = board[r][c];
+      if (!p) return [];
+      const pseudo = getPseudoMoves(board, r, c);
+      const legal = [];
+      for (const [nr, nc] of pseudo) {
+        const next = applyMoveOnClone(board, r, c, nr, nc);
+        if (!isInCheck(next, p.side)) legal.push([nr, nc]);
+      }
+      return legal;
+    }
+
+    function getAllLegalMoves(board, side) {
+      const all = [];
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = board[r][c];
+          if (p && p.side === side) {
+            const ms = getLegalMoves(board, r, c);
+            for (const [tr, tc] of ms) {
+              all.push({ fr: r, fc: c, tr, tc, piece: p, captured: board[tr][tc] });
+            }
+          }
+        }
+      }
+      return all;
+    }
+
+    function computeScores(board) {
+      let cho = 0, han = 1.5; // Han receives 1.5 dum
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          const val = PIECE_META[p.type].score;
+          if (p.side === 'cho') cho += val;
+          else han += val;
+        }
+      }
+      return { cho, han };
+    }
+
+    /* =====================================================================
+       4. AI ENGINE (Alpha-Beta Pruning + Piece-Square Heuristic)
+       ===================================================================== */
+    const AI_WEIGHTS = { K: 10000, R: 1300, C: 700, H: 500, E: 320, A: 310, P: 210 };
+
+    function evaluateBoard(board, aiSide) {
+      let score = 0;
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const p = board[r][c];
+          if (!p) continue;
+          let val = AI_WEIGHTS[p.type];
+          // Positional bonus: central control & advancing pawns/chariots
+          const centerBonus = (4 - Math.abs(4 - c)) * 7;
+          if (p.type === 'P') {
+            const adv = p.side === 'cho' ? (6 - r) : (r - 3);
+            val += Math.max(0, adv) * 18 + centerBonus;
+          } else if (p.type === 'R' || p.type === 'C' || p.type === 'H') {
+            val += centerBonus;
+          }
+          score += p.side === aiSide ? val : -val;
+        }
+      }
+      return score;
+    }
+
+    function orderMoves(moves) {
+      return moves.sort((a, b) => {
+        const va = a.captured ? AI_WEIGHTS[a.captured.type] * 10 - AI_WEIGHTS[a.piece.type] : 0;
+        const vb = b.captured ? AI_WEIGHTS[b.captured.type] * 10 - AI_WEIGHTS[b.piece.type] : 0;
+        return vb - va;
+      });
+    }
+
+    function chooseAIMove(board, aiSide, difficulty) {
+      const moves = orderMoves(getAllLegalMoves(board, aiSide));
+      if (!moves.length) return null;
+
+      if (difficulty === 'ai_easy') {
+        // 50% capture/decent move, 50% random from top half
+        const captures = moves.filter(m => m.captured);
+        if (captures.length && Math.random() < 0.65) {
+          return captures[Math.floor(Math.random() * Math.min(3, captures.length))];
+        }
+        const pool = moves.slice(0, Math.max(4, Math.ceil(moves.length * 0.45)));
+        return pool[Math.floor(Math.random() * pool.length)];
+      }
+
+      const depth = difficulty === 'ai_hard' ? 3 : 2;
+      let bestMove = moves[0];
+      let bestScore = -Infinity;
+
+      function alphaBeta(b, d, alpha, beta, maximizing, turnSide) {
+        if (d === 0) return evaluateBoard(b, aiSide);
+        const ms = orderMoves(getAllLegalMoves(b, turnSide));
+        if (!ms.length) {
+          return isInCheck(b, turnSide)
+            ? (maximizing ? -90000 - d : 90000 + d)
+            : 0;
+        }
+        // Cap branching slightly at depth 3 for instant responsiveness
+        const limit = d >= 3 ? Math.min(ms.length, 24) : ms.length;
+
+        if (maximizing) {
+          let maxEval = -Infinity;
+          for (let i = 0; i < limit; i++) {
+            const m = ms[i];
+            const nb = applyMoveOnClone(b, m.fr, m.fc, m.tr, m.tc);
+            const ev = alphaBeta(nb, d - 1, alpha, beta, false, opp(turnSide));
+            if (ev > maxEval) maxEval = ev;
+            if (ev > alpha) alpha = ev;
+            if (beta <= alpha) break;
+          }
+          return maxEval;
+        } else {
+          let minEval = Infinity;
+          for (let i = 0; i < limit; i++) {
+            const m = ms[i];
+            const nb = applyMoveOnClone(b, m.fr, m.fc, m.tr, m.tc);
+            const ev = alphaBeta(nb, d - 1, alpha, beta, true, opp(turnSide));
+            if (ev < minEval) minEval = ev;
+            if (ev < beta) beta = ev;
+            if (beta <= alpha) break;
+          }
+          return minEval;
+        }
+      }
+
+      for (const m of moves) {
+        const nb = applyMoveOnClone(board, m.fr, m.fc, m.tr, m.tc);
+        const ev = alphaBeta(nb, depth - 1, -Infinity, Infinity, false, opp(aiSide)) + (Math.random() * 8 - 4);
+        if (ev > bestScore) {
+          bestScore = ev;
+          bestMove = m;
+        }
+      }
+      return bestMove;
+    }
+
+    /* =====================================================================
+       5. STATE & STORAGE (Kibo Notebook)
+       ===================================================================== */
+    const LS_ARCHIVE = 'janggi_tactics_archive_v1';
+    const LS_PREFS   = 'janggi_tactics_prefs_v1';
+
+    let prefs = {
+      terrain: 'forest',
+      pieceStyle: 'hanja',
+      sound: true,
+      mode: 'ai_mid',
+      playerSide: 'cho',
+      choForm: 'MSMS',
+      hanForm: 'MSMS',
+      ...loadJSON(LS_PREFS, {})
+    };
+
+    let archive = loadJSON(LS_ARCHIVE, []);
+
+    let game = null;
+    let selected = null;       // [r, c]
+    let validTargets = [];     // [[r, c], ...]
+    let aiThinking = false;
+    let animating = false;
+    let replayState = null;    // { record, step, timer }
+
+    function loadJSON(key, fb) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fb; }
+      catch { return fb; }
+    }
+    function savePrefs() { try { localStorage.setItem(LS_PREFS, JSON.stringify(prefs)); } catch {} }
+    function saveArchive() {
+      try { localStorage.setItem(LS_ARCHIVE, JSON.stringify(archive.slice(0, 40))); } catch {}
+      $('archiveCount').textContent = `(${archive.length})`;
+    }
+    function $(id) { return document.getElementById(id); }
+
+    function resolveForm(key) {
+      if (key === 'RAND') {
+        const keys = Object.keys(FORMATIONS);
+        return keys[Math.floor(Math.random() * keys.length)];
+      }
+      return FORMATIONS[key] ? key : 'MSMS';
+    }
+
+    function isBoardFlipped() {
+      // Flip board when playing as Han against AI so player is always at bottom
+      return game && game.mode !== 'local' && game.playerSide === 'han';
+    }
+
+    function toVisual(r, c) {
+      return isBoardFlipped() ? [ROWS - 1 - r, COLS - 1 - c] : [r, c];
+    }
+
+    function formatMoveNotation(m) {
+      if (m.pass) return `${m.side === 'cho' ? '초' : '한'} 한수쉼`;
+      const pName = PIECE_META[m.piece.type][m.side];
+      const capMark = m.captured ? `×${PIECE_META[m.captured.type][m.captured.side]}` : '→';
+      return `${pName}(${m.fc + 1},${m.fr + 1})${capMark}(${m.tc + 1},${m.tr + 1})`;
+    }
+
+    /* =====================================================================
+       6. GAME LIFECYCLE
+       ===================================================================== */
+    function startNewGame() {
+      exitReplay(false);
+      aiThinking = false;
+      animating = false;
+
+      const choForm = resolveForm(prefs.choForm);
+      const hanForm = resolveForm(prefs.hanForm);
+      const initialBoard = createInitialBoard(choForm, hanForm);
+
+      game = {
+        id: `jg_${Date.now().toString(36)}`,
+        createdAt: Date.now(),
+        mode: prefs.mode,
+        playerSide: prefs.mode === 'local' ? 'cho' : prefs.playerSide,
+        choForm,
+        hanForm,
+        initialBoard: cloneBoard(initialBoard),
+        board: initialBoard,
+        turn: 'cho', // 초가 항상 선공!
+        moves: [],
+        capturedByCho: [],
+        capturedByHan: [],
+        lastMove: null,
+        status: 'playing', // 'playing' | 'cho_win' | 'han_win' | 'draw'
+        endReason: '',
+        consecutivePasses: 0
+      };
+
+      selected = null;
+      validTargets = [];
+      $('resultOverlay').classList.remove('show');
+      setNarration(pick(DEADPAN.start), false);
+      renderAll();
+
+      // If player chose Han against AI, AI (Cho) moves first!
+      if (game.mode !== 'local' && game.playerSide === 'han') {
+        scheduleAIMove();
+      }
+    }
+
+    function persistFinishedOrActiveGame() {
+      if (!game || game.moves.length === 0) return;
+      const entry = {
+        id: game.id,
+        createdAt: game.createdAt,
+        updatedAt: Date.now(),
+        mode: game.mode,
+        playerSide: game.playerSide,
+        choForm: game.choForm,
+        hanForm: game.hanForm,
+        status: game.status,
+        endReason: game.endReason,
+        moveCount: game.moves.length,
+        moves: game.moves.map(m => ({ ...m }))
+      };
+      const idx = archive.findIndex(a => a.id === game.id);
+      if (idx >= 0) archive[idx] = entry;
+      else archive.unshift(entry);
+      saveArchive();
+    }
+
+    function isUnderdogCapture(attacker, victim) {
+      if (!attacker || !victim) return false;
+      // Lower-rank piece capturing a higher-rank piece (e.g. 졸->차/포/마/상/사, 마->포/차, etc.)
+      return PIECE_META[attacker.type].rank < PIECE_META[victim.type].rank;
+    }
+
+    async function executeMove(fr, fc, tr, tc) {
+      if (!game || game.status !== 'playing' || animating) return;
+      const piece = game.board[fr][fc];
+      if (!piece || piece.side !== game.turn) return;
+      const captured = game.board[tr][tc];
+      const underdog = isUnderdogCapture(piece, captured);
+
+      animating = true;
+      selected = null;
+      validTargets = [];
+
+      // Run visual animation + piece-specific audio
+      if (underdog) {
+        SoundFX.playAssassination();
+        await animateUnderdogAssassination(fr, fc, tr, tc, piece, captured);
+      } else {
+        SoundFX.playPieceMove(piece.type);
+        if (captured) setTimeout(() => SoundFX.playCapture(), 95);
+        await animateNormalSlide(fr, fc, tr, tc, piece, captured);
+      }
+
+      // Commit state
+      game.board[tr][tc] = piece;
+      game.board[fr][fc] = null;
+      if (captured) {
+        if (piece.side === 'cho') game.capturedByCho.push(captured);
+        else game.capturedByHan.push(captured);
+      }
+
+      const moveRec = {
+        side: game.turn,
+        fr, fc, tr, tc,
+        piece: { ...piece },
+        captured: captured ? { ...captured } : null,
+        underdog,
+        pass: false
+      };
+      game.moves.push(moveRec);
+      game.lastMove = moveRec;
+      game.consecutivePasses = 0;
+
+      const nextTurn = opp(game.turn);
+      game.turn = nextTurn;
+      animating = false;
+
+      // Evaluate check / checkmate / bikjang
+      const inChk = isInCheck(game.board, nextTurn);
+      const nextMoves = getAllLegalMoves(game.board, nextTurn);
+
+      if (nextMoves.length === 0) {
+        const winner = opp(nextTurn);
+        game.status = winner === 'cho' ? 'cho_win' : 'han_win';
+        game.endReason = inChk ? '외통수(Checkmate)로 승부가 결정났다.' : '더 이상 둘 수 있는 수가 없다.';
+        SoundFX.playVictory();
+        showResultOverlay();
+      } else if (inChk) {
+        SoundFX.playCheck();
+        setNarration(underdog ? `${pick(DEADPAN.underdog)} 그리고 장군!` : pick(DEADPAN.check), true);
+      } else if (isBikjang(game.board)) {
+        setNarration('빅장! 두 왕이 눈을 마주쳤다. 피하거나 한 수 쉬면 무승부.', true);
+      } else if (underdog) {
+        setNarration(pick(DEADPAN.underdog), false);
+      } else {
+        setNarration(`${formatMoveNotation(moveRec)}`, false);
+      }
+
+      persistFinishedOrActiveGame();
+      renderAll(tr, tc);
+
+      if (game.status === 'playing' && game.mode !== 'local' && game.turn !== game.playerSide) {
+        scheduleAIMove();
+      }
+    }
+
+    function passTurn() {
+      if (!game || game.status !== 'playing' || aiThinking || animating || replayState) return;
+      if (isInCheck(game.board, game.turn)) {
+        showToast('장군 상태에서는 한 수 쉴 수 없습니다!');
+        return;
+      }
+      const bik = isBikjang(game.board);
+      const rec = { side: game.turn, pass: true };
+      game.moves.push(rec);
+      game.lastMove = rec;
+      game.consecutivePasses++;
+      SoundFX.playPieceMove('A');
+
+      if (bik || game.consecutivePasses >= 2) {
+        game.status = 'draw';
+        game.endReason = bik ? '빅장 합의로 무승부가 선언됐다.' : '양측 모두 한 수 쉬어 무승부가 됐다.';
+        showResultOverlay();
+      } else {
+        game.turn = opp(game.turn);
+        setNarration(pick(DEADPAN.pass), false);
+      }
+
+      selected = null;
+      validTargets = [];
+      persistFinishedOrActiveGame();
+      renderAll();
+
+      if (game.status === 'playing' && game.mode !== 'local' && game.turn !== game.playerSide) {
+        scheduleAIMove();
+      }
+    }
+
+    function undoMove() {
+      if (!game || !game.moves.length || aiThinking || animating || replayState) return;
+      // In AI mode, undo 2 plies so it returns to player's turn (unless only 1 ply exists)
+      const stepsBack = (game.mode !== 'local' && game.turn === game.playerSide && game.moves.length >= 2) ? 2 : 1;
+      for (let i = 0; i < stepsBack && game.moves.length > 0; i++) {
+        game.moves.pop();
+      }
+      rebuildGameFromMoves();
+      SoundFX.playPieceMove('P');
+      setNarration('시간을 한 수 되감았다. 없던 일이다.', false);
+      renderAll();
+    }
+
+    function rebuildGameFromMoves() {
+      game.board = cloneBoard(game.initialBoard);
+      game.capturedByCho = [];
+      game.capturedByHan = [];
+      game.turn = 'cho';
+      game.status = 'playing';
+      game.endReason = '';
+      game.consecutivePasses = 0;
+      game.lastMove = null;
+      for (const m of game.moves) {
+        if (!m.pass) {
+          const cap = game.board[m.tr][m.tc];
+          if (cap) {
+            if (m.side === 'cho') game.capturedByCho.push(cap);
+            else game.capturedByHan.push(cap);
+          }
+          game.board[m.tr][m.tc] = game.board[m.fr][m.fc];
+          game.board[m.fr][m.fc] = null;
+          game.consecutivePasses = 0;
+        } else {
+          game.consecutivePasses++;
+        }
+        game.lastMove = m;
+        game.turn = opp(m.side);
+      }
+      selected = null;
+      validTargets = [];
+      $('resultOverlay').classList.remove('show');
+    }
+
+    function resignGame() {
+      if (!game || game.status !== 'playing' || replayState) return;
+      if (!confirm('현재 대국을 기권할까요?')) return;
+      const loser = game.mode === 'local' ? game.turn : game.playerSide;
+      const winner = opp(loser);
+      game.status = winner === 'cho' ? 'cho_win' : 'han_win';
+      game.endReason = `${loser === 'cho' ? '초' : '한'} 진영이 정중히 깃발을 내렸다.`;
+      persistFinishedOrActiveGame();
+      showResultOverlay();
+      renderAll();
+    }
+
+    function scheduleAIMove() {
+      if (!game || game.status !== 'playing') return;
+      aiThinking = true;
+      setNarration(pick(DEADPAN.aiThink), false);
+      renderMeta();
+
+      setTimeout(() => {
+        if (!game || game.status !== 'playing') { aiThinking = false; return; }
+        const m = chooseAIMove(game.board, game.turn, game.mode);
+        aiThinking = false;
+        if (!m) {
+          passTurn();
+          return;
+        }
+        executeMove(m.fr, m.fc, m.tr, m.tc);
+      }, 320);
+    }
+
+    /* =====================================================================
+       7. DYNAMIC ANIMATIONS (Ease-Out Slide + Underdog Assassination Stage)
+       ===================================================================== */
+    function cellCenterPx(r, c) {
+      const inner = $('boardInner');
+      const [vr, vc] = toVisual(r, c);
+      const cw = inner.clientWidth / COLS;
+      const ch = inner.clientHeight / ROWS;
+      return { x: (vc + 0.5) * cw, y: (vr + 0.5) * ch, cw, ch };
+    }
+
+    function createPieceHTML(piece, extraClass = '') {
+      const meta = PIECE_META[piece.type];
+      const char = meta[piece.side];
+      return `
+        <div class="piece ${piece.side} ${meta.sizeClass} ${extraClass}">
+          <span class="piece-shadow"></span>
+          <div class="piece-body">
+            <span class="piece-rim"></span>
+            <span class="piece-char">${char}</span>
+            <span class="piece-prop">${PROP_SVGS[piece.type]}</span>
+            <span class="piece-subchar">${char}</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function animateNormalSlide(fr, fc, tr, tc, piece, captured) {
+      return new Promise(resolve => {
+        const fx = $('fxLayer');
+        const from = cellCenterPx(fr, fc);
+        const to = cellCenterPx(tr, tc);
+
+        // Hide origin piece during flight
+        const originNode = document.querySelector(`.cell-node[data-r="${fr}"][data-c="${fc}"] .piece`);
+        if (originNode) originNode.style.opacity = '0';
+
+        const ghost = document.createElement('div');
+        ghost.className = 'fx-ghost';
+        ghost.style.width = `${from.cw}px`;
+        ghost.style.height = `${from.ch}px`;
+        ghost.style.left = `${from.x - from.cw / 2}px`;
+        ghost.style.top = `${from.y - from.ch / 2}px`;
+        ghost.innerHTML = createPieceHTML(piece);
+        fx.appendChild(ghost);
+
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const anim = ghost.animate([
+          { transform: 'translate(0px, 0px) scale(1.06)' },
+          { transform: `translate(${dx * 0.6}px, ${dy * 0.6 - 10}px) scale(1.12)`, offset: 0.55 },
+          { transform: `translate(${dx}px, ${dy}px) scale(1)` }
+        ], { duration: 210, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+
+        anim.onfinish = () => {
+          ghost.remove();
+          if (captured) spawnDust(to.x, to.y);
+          resolve();
+        };
+      });
+    }
+
+    function animateUnderdogAssassination(fr, fc, tr, tc, attacker, victim) {
+      return new Promise(resolve => {
+        const fx = $('fxLayer');
+        const dim = $('stageDim');
+        const stage = $('boardStage');
+        const from = cellCenterPx(fr, fc);
+        const to = cellCenterPx(tr, tc);
+
+        // 1. Darken the stage!
+        dim.classList.add('assassinate');
+
+        const originNode = document.querySelector(`.cell-node[data-r="${fr}"][data-c="${fc}"] .piece`);
+        const victimNode = document.querySelector(`.cell-node[data-r="${tr}"][data-c="${tc}"] .piece`);
+        if (originNode) originNode.style.opacity = '0';
+        if (victimNode) victimNode.style.opacity = '0';
+
+        // Floating victim ghost (will get knocked flying out!)
+        const vGhost = document.createElement('div');
+        vGhost.className = 'fx-ghost';
+        vGhost.style.width = `${to.cw}px`;
+        vGhost.style.height = `${to.ch}px`;
+        vGhost.style.left = `${to.x - to.cw / 2}px`;
+        vGhost.style.top = `${to.y - to.ch / 2}px`;
+        vGhost.innerHTML = createPieceHTML(victim);
+        fx.appendChild(vGhost);
+
+        // Floating attacker ghost (fast ease-out dash)
+        const aGhost = document.createElement('div');
+        aGhost.className = 'fx-ghost';
+        aGhost.style.width = `${from.cw}px`;
+        aGhost.style.height = `${from.ch}px`;
+        aGhost.style.left = `${from.x - from.cw / 2}px`;
+        aGhost.style.top = `${from.y - from.ch / 2}px`;
+        aGhost.innerHTML = createPieceHTML(attacker);
+        fx.appendChild(aGhost);
+
+        const dx = to.x - from.x;
+        const dy = to.y - from.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = dx / len, ny = dy / len;
+
+        // 2. Triple "샤샤삭" slash streaks across target
+        [-28, 22, -6].forEach((angOffset, i) => {
+          setTimeout(() => {
+            const slash = document.createElement('div');
+            slash.className = 'fx-slash';
+            const sLen = Math.max(76, to.cw * 1.9);
+            const ang = Math.atan2(dy, dx) * (180 / Math.PI) + angOffset;
+            slash.style.width = `${sLen}px`;
+            slash.style.left = `${to.x - Math.cos(ang * Math.PI / 180) * sLen * 0.5}px`;
+            slash.style.top = `${to.y - Math.sin(ang * Math.PI / 180) * sLen * 0.5}px`;
+            slash.style.setProperty('--ang', `${ang}deg`);
+            fx.appendChild(slash);
+            setTimeout(() => slash.remove(), 290);
+          }, i * 70);
+        });
+
+        // 3. Attacker darts in with sharp ease-out
+        const dash = aGhost.animate([
+          { transform: 'translate(0px, 0px) scale(1)' },
+          { transform: `translate(${dx * 0.35}px, ${dy * 0.35}px) scale(1.25, 0.85)`, offset: 0.35 },
+          { transform: `translate(${dx}px, ${dy}px) scale(1.12)`, offset: 0.78 },
+          { transform: `translate(${dx}px, ${dy}px) scale(1)` }
+        ], { duration: 290, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+
+        // 4. On impact: starburst, screen shake, callout, and victim flies off spinning (ease-out)!
+        setTimeout(() => {
+          stage.classList.add('shake');
+          setTimeout(() => stage.classList.remove('shake'), 420);
+
+          spawnStarburst(to.x, to.y);
+          spawnDust(to.x, to.y);
+
+          const callout = document.createElement('div');
+          callout.className = 'fx-callout';
+          const aName = PIECE_META[attacker.type][attacker.side];
+          const vName = PIECE_META[victim.type][victim.side];
+          callout.innerHTML = `하극상 암살!<small>${aName} → ${vName} 격파</small>`;
+          fx.appendChild(callout);
+          setTimeout(() => callout.remove(), 920);
+
+          // Victim knocked flying out of the board with strong ease-out curve
+          const flyX = nx * 240 + (Math.random() * 80 - 40);
+          const flyY = ny * 210 - 110;
+          const spinDeg = (nx >= 0 ? 1 : -1) * (420 + Math.random() * 180);
+          const fly = vGhost.animate([
+            { transform: 'translate(0px, 0px) rotate(0deg) scale(1)', opacity: 1 },
+            { transform: `translate(${flyX * 0.55}px, ${flyY * 0.65}px) rotate(${spinDeg * 0.55}deg) scale(1.22)`, opacity: 0.95, offset: 0.45 },
+            { transform: `translate(${flyX}px, ${flyY}px) rotate(${spinDeg}deg) scale(0.35)`, opacity: 0 }
+          ], { duration: 540, easing: 'cubic-bezier(0.12, 0.88, 0.22, 1)', fill: 'forwards' });
+
+          fly.onfinish = () => {
+            vGhost.remove();
+            aGhost.remove();
+            dim.classList.remove('assassinate');
+            resolve();
+          };
+        }, 210);
+      });
+    }
+
+    function spawnStarburst(x, y) {
+      const el = document.createElement('div');
+      el.className = 'fx-starburst';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%"><polygon points="50,4 61,32 94,20 72,46 96,70 64,66 68,96 48,74 22,92 32,62 4,56 30,40 16,14 44,28" fill="#FFC336" stroke="#241F21" stroke-width="5" stroke-linejoin="round"/><polygon points="50,22 57,40 76,34 62,50 76,66 56,62 50,80 44,62 24,66 38,50 24,34 43,40" fill="#EF4D32"/></svg>`;
+      $('fxLayer').appendChild(el);
+      setTimeout(() => el.remove(), 380);
+    }
+
+    function spawnDust(x, y) {
+      const el = document.createElement('div');
+      el.className = 'fx-dust';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.innerHTML = `<svg viewBox="0 0 80 80" width="100%" height="100%"><path d="M22 56 C10 54 10 38 22 34 C22 20 42 16 50 26 C64 24 70 40 60 50 C64 60 48 66 38 60 C32 64 24 62 22 56 Z" fill="#FFFFFF" stroke="#241F21" stroke-width="4"/></svg>`;
+      $('fxLayer').appendChild(el);
+      setTimeout(() => el.remove(), 400);
+    }
+
+    /* =====================================================================
+       8. RENDERING (SVG Board Lines, Pieces, HUD, Kibo, Archive)
+       ===================================================================== */
+    function drawBoardGridSVG() {
+      const svg = $('boardSvg');
+      // 9x10 grid centers: x = 50 + c*100, y = 50 + r*100
+      let out = '';
+      // Subtle paper corner dots
+      for (let r = 0; r < ROWS; r++) {
+        const y = 50 + r * 100;
+        out += `<line x1="50" y1="${y}" x2="850" y2="${y}" stroke="#241F21" stroke-width="3.2" stroke-linecap="round"/>`;
+      }
+      for (let c = 0; c < COLS; c++) {
+        const x = 50 + c * 100;
+        out += `<line x1="${x}" y1="50" x2="${x}" y2="950" stroke="#241F21" stroke-width="3.2" stroke-linecap="round"/>`;
+      }
+      // Outer thick ink frame
+      out += `<rect x="46" y="46" width="808" height="908" fill="none" stroke="#241F21" stroke-width="6"/>`;
+      // Palace shading & diagonals (top & bottom)
+      out += `<rect x="350" y="50" width="200" height="200" fill="#E2B48F" fill-opacity="0.22"/>`;
+      out += `<rect x="350" y="750" width="200" height="200" fill="#01A884" fill-opacity="0.12"/>`;
+      out += `<line x1="350" y1="50" x2="550" y2="250" stroke="#241F21" stroke-width="3.2"/>`;
+      out += `<line x1="550" y1="50" x2="350" y2="250" stroke="#241F21" stroke-width="3.2"/>`;
+      out += `<line x1="350" y1="750" x2="550" y2="950" stroke="#241F21" stroke-width="3.2"/>`;
+      out += `<line x1="550" y1="750" x2="350" y2="950" stroke="#241F21" stroke-width="3.2"/>`;
+
+      // Traditional marker dots (화점)
+      const dots = [
+        [2,1],[2,7],[3,0],[3,2],[3,4],[3,6],[3,8],
+        [7,1],[7,7],[6,0],[6,2],[6,4],[6,6],[6,8]
+      ];
+      for (const [r, c] of dots) {
+        out += `<circle cx="${50 + c * 100}" cy="${50 + r * 100}" r="5.5" fill="#241F21"/>`;
+      }
+      svg.innerHTML = out;
+    }
+
+    function renderBoard(landedR = -1, landedC = -1) {
+      const layer = $('cellsLayer');
+      if (!game) return;
+      const flipped = isBoardFlipped();
+      const choInCheck = isInCheck(game.board, 'cho');
+      const hanInCheck = isInCheck(game.board, 'han');
+      const validSet = new Set(validTargets.map(([r, c]) => `${r},${c}`));
+
+      const frag = document.createDocumentFragment();
+      for (let vr = 0; vr < ROWS; vr++) {
+        for (let vc = 0; vc < COLS; vc++) {
+          const r = flipped ? ROWS - 1 - vr : vr;
+          const c = flipped ? COLS - 1 - vc : vc;
+          const piece = game.board[r][c];
+
+          const node = document.createElement('button');
+          node.type = 'button';
+          node.className = 'cell-node';
+          node.dataset.r = String(r);
+          node.dataset.c = String(c);
+
+          if (selected && selected[0] === r && selected[1] === c) node.classList.add('selected');
+          if (game.lastMove && !game.lastMove.pass) {
+            if (game.lastMove.fr === r && game.lastMove.fc === c) node.classList.add('last-from');
+            if (game.lastMove.tr === r && game.lastMove.tc === c) node.classList.add('last-to');
+          }
+
+          const isTarget = validSet.has(`${r},${c}`);
+          if (isTarget) {
+            node.classList.add(piece ? 'valid-capture' : 'valid-move');
+          }
+
+          if (piece) {
+            if (piece.type === 'K' && ((piece.side === 'cho' && choInCheck) || (piece.side === 'han' && hanInCheck))) {
+              node.classList.add('in-check');
+            }
+            const extra = (r === landedR && c === landedC) ? 'just-landed' : '';
+            node.innerHTML = createPieceHTML(piece, extra);
+            if (isTarget) {
+              node.insertAdjacentHTML('beforeend', `<span class="capture-swords" aria-hidden="true">⚔</span>`);
+            }
+            node.setAttribute('aria-label', `${piece.side === 'cho' ? '초' : '한'} ${PIECE_META[piece.type].name} (${c + 1},${r + 1})`);
+          } else {
+            node.setAttribute('aria-label', `빈 칸 (${c + 1},${r + 1})`);
+          }
+
+          node.addEventListener('click', () => handleCellClick(r, c));
+          frag.appendChild(node);
+        }
+      }
+      layer.innerHTML = '';
+      layer.appendChild(frag);
+    }
+
+    function handleCellClick(r, c) {
+      if (!game || game.status !== 'playing' || aiThinking || animating || replayState) return;
+      if (game.mode !== 'local' && game.turn !== game.playerSide) return;
+
+      // If clicking a valid target, execute move
+      if (selected && validTargets.some(([tr, tc]) => tr === r && tc === c)) {
+        executeMove(selected[0], selected[1], r, c);
+        return;
+      }
+
+      const p = game.board[r][c];
+      if (p && p.side === game.turn) {
+        if (selected && selected[0] === r && selected[1] === c) {
+          selected = null;
+          validTargets = [];
+        } else {
+          selected = [r, c];
+          validTargets = getLegalMoves(game.board, r, c);
+        }
+        renderBoard();
+      } else {
+        selected = null;
+        validTargets = [];
+        renderBoard();
+      }
+    }
+
+    function renderMeta() {
+      if (!game) return;
+      const flipped = isBoardFlipped();
+      const topSide = flipped ? 'cho' : 'han';
+      const botSide = flipped ? 'han' : 'cho';
+      const scores = computeScores(game.board);
+
+      const modeText = { ai_easy: 'AI 초급', ai_mid: 'AI 중급', ai_hard: 'AI 상급', local: '2인 로컬' }[game.mode];
+      $('modeBadge').textContent = modeText;
+
+      const labelFor = (side) => {
+        const base = side === 'cho' ? '초' : '한';
+        const order = side === 'cho' ? '선공' : '후공 +1.5';
+        if (game.mode === 'local') return `${base} (${order})`;
+        return side === game.playerSide ? `${base} (나 · ${order})` : `${base} (${modeText})`;
+      };
+
+      $('topBadge').className = `faction-badge ${topSide}`;
+      $('topBadge').textContent = topSide === 'cho' ? '楚' : '漢';
+      $('topName').textContent = labelFor(topSide);
+      $('topFormLabel').textContent = FORMATIONS[topSide === 'cho' ? game.choForm : game.hanForm].label;
+      $('topScore').textContent = scores[topSide].toFixed(1);
+      $('topFactionBar').classList.toggle('active-turn', game.status === 'playing' && game.turn === topSide);
+
+      $('bottomBadge').className = `faction-badge ${botSide}`;
+      $('bottomBadge').textContent = botSide === 'cho' ? '楚' : '漢';
+      $('bottomName').textContent = labelFor(botSide);
+      $('bottomFormLabel').textContent = FORMATIONS[botSide === 'cho' ? game.choForm : game.hanForm].label;
+      $('bottomScore').textContent = scores[botSide].toFixed(1);
+      $('bottomFactionBar').classList.toggle('active-turn', game.status === 'playing' && game.turn === botSide);
+
+      const renderCaps = (el, list) => {
+        const sorted = list.slice().sort((a, b) => PIECE_META[b.type].rank - PIECE_META[a.type].rank);
+        el.innerHTML = sorted.map(p => `<span class="cap-chip ${p.side}">${PIECE_META[p.type][p.side]}</span>`).join('');
+      };
+      renderCaps($('topCaptured'), topSide === 'cho' ? game.capturedByCho : game.capturedByHan);
+      renderCaps($('bottomCaptured'), botSide === 'cho' ? game.capturedByCho : game.capturedByHan);
+
+      const turnLabel = game.status === 'playing'
+        ? `${game.moves.length + 1}수 · ${game.turn === 'cho' ? '초' : '한'} 차례`
+        : `${game.moves.length}수 종료`;
+      $('turnCounter').textContent = turnLabel;
+
+      $('undoBtn').disabled = !game.moves.length || aiThinking || !!replayState;
+      $('passBtn').disabled = game.status !== 'playing' || aiThinking || !!replayState;
+      $('resignBtn').disabled = game.status !== 'playing' || !!replayState;
+    }
+
+    function renderKibo() {
+      const box = $('kiboBox');
+      if (!game || !game.moves.length) {
+        $('kiboCount').textContent = '0수';
+        box.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--slate-green);padding:16px 4px">아직 아무도 움직이지 않았다. 쥐는 빼고.</div>`;
+        return;
+      }
+      $('kiboCount').textContent = `${game.moves.length}수`;
+      box.innerHTML = game.moves.map((m, i) => `
+        <div class="kibo-row ${m.underdog ? 'underdog' : ''}">
+          <span class="kibo-idx">${i + 1}.</span>
+          <span>${formatMoveNotation(m)}${m.underdog ? ' ⚔' : ''}</span>
+        </div>
+      `).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function renderAll(landedR = -1, landedC = -1) {
+      renderMeta();
+      renderBoard(landedR, landedC);
+      renderKibo();
+    }
+
+    function setNarration(text, isCheck) {
+      $('narrationText').textContent = text;
+      $('narrationBar').classList.toggle('check-alert', !!isCheck);
+    }
+
+    function showResultOverlay() {
+      const titleMap = { cho_win: '초(楚) 승리!', han_win: '한(漢) 승리!', draw: '무승부' };
+      $('resultTitle').textContent = titleMap[game.status] || '대국 종료';
+      $('resultDesc').textContent = game.endReason;
+      $('resultOverlay').classList.add('show');
+    }
+
+    /* =====================================================================
+       9. ARCHIVE & KIBO REPLAY
+       ===================================================================== */
+    function renderArchive() {
+      const list = $('archiveList');
+      if (!archive.length) {
+        list.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:36px;color:var(--slate-green);font-weight:700">저장된 대국 기보가 아직 없다. 첫 판을 두어보자.</div>`;
+        return;
+      }
+      const modeName = { ai_easy: 'AI 초급', ai_mid: 'AI 중급', ai_hard: 'AI 상급', local: '2인 로컬' };
+      const statusText = { playing: '진행 중', cho_win: '초 승', han_win: '한 승', draw: '무승부' };
+
+      list.innerHTML = archive.map(rec => {
+        const d = new Date(rec.createdAt);
+        const dt = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        const underdogs = rec.moves.filter(m => m.underdog).length;
+        return `
+          <article class="archive-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <span class="tag-pill cho">${modeName[rec.mode] || rec.mode}</span>
+                <span class="tag-pill ${rec.status === 'han_win' ? 'han' : 'gold'}">${statusText[rec.status] || rec.status}</span>
+                ${underdogs ? `<span class="tag-pill han">하극상 ${underdogs}회</span>` : ''}
+              </div>
+              <span style="font-size:11.5px;color:var(--slate-green);font-weight:700">${dt}</span>
+            </div>
+            <div style="font-size:13px;font-weight:700">
+              초(${FORMATIONS[rec.choForm]?.label || rec.choForm}) vs 한(${FORMATIONS[rec.hanForm]?.label || rec.hanForm}) · 총 ${rec.moveCount}수
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end">
+              <button class="plaque-btn parchment" data-replay="${rec.id}" type="button" style="min-height:38px;padding:6px 12px;font-size:12px">기보 재생</button>
+              <button class="plaque-btn danger" data-del="${rec.id}" type="button" style="min-height:38px;padding:6px 10px;font-size:12px">삭제</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-replay]').forEach(btn => {
+        btn.addEventListener('click', () => startReplay(btn.dataset.replay));
+      });
+      list.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          archive = archive.filter(x => x.id !== btn.dataset.del);
+          saveArchive();
+          renderArchive();
+          showToast('기보를 삭제했다.');
+        });
+      });
+    }
+
+    function startReplay(id) {
+      const rec = archive.find(a => a.id === id);
+      if (!rec) return;
+      switchTab('play');
+      const initBoard = createInitialBoard(rec.choForm, rec.hanForm);
+      game = {
+        id: rec.id,
+        createdAt: rec.createdAt,
+        mode: rec.mode,
+        playerSide: rec.playerSide,
+        choForm: rec.choForm,
+        hanForm: rec.hanForm,
+        initialBoard: cloneBoard(initBoard),
+        board: cloneBoard(initBoard),
+        turn: 'cho',
+        moves: [],
+        capturedByCho: [],
+        capturedByHan: [],
+        lastMove: null,
+        status: 'playing',
+        endReason: '',
+        consecutivePasses: 0
+      };
+      replayState = { record: rec, step: 0, timer: null };
+      $('replayBar').classList.add('show');
+      $('replaySlider').max = String(rec.moves.length);
+      $('replaySlider').value = '0';
+      $('resultOverlay').classList.remove('show');
+      applyReplayStep(0);
+    }
+
+    function applyReplayStep(step) {
+      if (!replayState) return;
+      const rec = replayState.record;
+      replayState.step = step;
+      game.moves = rec.moves.slice(0, step);
+      rebuildGameFromMoves();
+      $('replaySlider').value = String(step);
+      $('replayLabel').textContent = `${step}/${rec.moves.length}`;
+      const last = game.moves[game.moves.length - 1];
+      setNarration(last ? `기보 ${step}수: ${formatMoveNotation(last)}` : '기보 시작 (초기 배치)', false);
+      renderAll();
+    }
+
+    function toggleReplayPlay() {
+      if (!replayState) return;
+      if (replayState.timer) {
+        clearInterval(replayState.timer);
+        replayState.timer = null;
+        $('replayPlayBtn').textContent = '재생';
+        return;
+      }
+      if (replayState.step >= replayState.record.moves.length) applyReplayStep(0);
+      $('replayPlayBtn').textContent = '정지';
+      replayState.timer = setInterval(() => {
+        if (!replayState) return;
+        const next = replayState.step + 1;
+        if (next > replayState.record.moves.length) {
+          clearInterval(replayState.timer);
+          replayState.timer = null;
+          $('replayPlayBtn').textContent = '재생';
+          return;
+        }
+        const m = replayState.record.moves[next - 1];
+        if (m && !m.pass) SoundFX.playPieceMove(m.piece.type);
+        applyReplayStep(next);
+      }, 650);
+    }
+
+    function exitReplay(startFresh = true) {
+      if (replayState && replayState.timer) clearInterval(replayState.timer);
+      replayState = null;
+      $('replayBar').classList.remove('show');
+      $('replayPlayBtn').textContent = '재생';
+      if (startFresh) startNewGame();
+    }
+
+    /* =====================================================================
+       10. UI WIRING & INIT
+       ===================================================================== */
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function switchTab(tab) {
+      $('viewPlay').classList.toggle('active', tab === 'play');
+      $('viewArchive').classList.toggle('active', tab === 'archive');
+      $('tabPlay').classList.toggle('active-tab', tab === 'play');
+      $('tabPlay').classList.toggle('parchment', tab !== 'play');
+      $('tabArchive').classList.toggle('active-tab', tab === 'archive');
+      $('tabArchive').classList.toggle('parchment', tab !== 'archive');
+      if (tab === 'archive') renderArchive();
+    }
+
+    function applyPrefsToUI() {
+      document.body.dataset.terrain = prefs.terrain;
+      document.body.dataset.pieceStyle = prefs.pieceStyle;
+      SoundFX.setEnabled(prefs.sound);
+
+      $('pieceStyleBtn').textContent = prefs.pieceStyle === 'hanja' ? '기물: 한자' : '기물: 소품';
+      $('soundBtn').textContent = prefs.sound ? '소리 ON' : '소리 OFF';
+      $('selMode').value = prefs.mode;
+      $('selSide').value = prefs.playerSide;
+      $('selChoForm').value = prefs.choForm;
+      $('selHanForm').value = prefs.hanForm;
+
+      document.querySelectorAll('.terrain-chip').forEach(ch => {
+        ch.classList.toggle('active', ch.dataset.t === prefs.terrain);
+      });
+    }
+
+    function bindEvents() {
+      $('tabPlay').addEventListener('click', () => switchTab('play'));
+      $('tabArchive').addEventListener('click', () => switchTab('archive'));
+
+      $('pieceStyleBtn').addEventListener('click', () => {
+        prefs.pieceStyle = prefs.pieceStyle === 'hanja' ? 'prop' : 'hanja';
+        savePrefs();
+        applyPrefsToUI();
+        showToast(prefs.pieceStyle === 'hanja' ? '전통 한자 기물로 전환' : '스토리북 소품 기물로 전환');
+      });
+
+      $('soundBtn').addEventListener('click', () => {
+        prefs.sound = !prefs.sound;
+        savePrefs();
+        applyPrefsToUI();
+        if (prefs.sound) SoundFX.playPieceMove('K');
+      });
+
+      $('newGameBtn').addEventListener('click', startNewGame);
+      $('resultNewBtn').addEventListener('click', startNewGame);
+      $('resultArchiveBtn').addEventListener('click', () => {
+        $('resultOverlay').classList.remove('show');
+        switchTab('archive');
+      });
+      $('undoBtn').addEventListener('click', undoMove);
+      $('passBtn').addEventListener('click', passTurn);
+      $('resignBtn').addEventListener('click', resignGame);
+
+      ['selMode', 'selSide', 'selChoForm', 'selHanForm'].forEach(id => {
+        $(id).addEventListener('change', () => {
+          prefs.mode = $('selMode').value;
+          prefs.playerSide = $('selSide').value;
+          prefs.choForm = $('selChoForm').value;
+          prefs.hanForm = $('selHanForm').value;
+          savePrefs();
+          startNewGame();
+        });
+      });
+
+      document.querySelectorAll('.terrain-chip').forEach(btn => {
+        btn.addEventListener('click', () => {
+          prefs.terrain = btn.dataset.t;
+          savePrefs();
+          applyPrefsToUI();
+        });
+      });
+
+      $('replayPlayBtn').addEventListener('click', toggleReplayPlay);
+      $('replaySlider').addEventListener('input', e => {
+        if (replayState && replayState.timer) toggleReplayPlay();
+        applyReplayStep(Number(e.target.value));
+      });
+      $('replayExitBtn').addEventListener('click', () => exitReplay(true));
+
+      $('clearArchiveBtn').addEventListener('click', () => {
+        if (!archive.length) return;
+        if (!confirm('저장된 모든 기보 기록을 삭제할까요? 이 작업은 되돌릴 수 없습니다.')) return;
+        archive = [];
+        saveArchive();
+        renderArchive();
+        showToast('모든 기보 기록을 지웠다.');
+      });
+    }
+
+    function init() {
+      drawBoardGridSVG();
+      applyPrefsToUI();
+      bindEvents();
+      $('archiveCount').textContent = `(${archive.length})`;
+      startNewGame();
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
