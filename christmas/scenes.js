@@ -1682,31 +1682,31 @@
       aoBuf.fill(1.0);
 
       const groundY = 0.725;
-      const treeCx = 0.565;
-      const husCx = 0.355;
+      const treeCx = 0.592;
+      const husCx = 0.340;
       const tiers = [
-        [0.18, 0.28, 0.006, 0.046],
-        [0.25, 0.37, 0.018, 0.072],
-        [0.33, 0.46, 0.032, 0.100],
-        [0.41, 0.55, 0.048, 0.126],
-        [0.50, 0.64, 0.066, 0.148],
-        [0.58, 0.73, 0.084, 0.168],
+        [0.18, 0.28, 0.006, 0.045],
+        [0.25, 0.37, 0.018, 0.070],
+        [0.33, 0.46, 0.032, 0.096],
+        [0.41, 0.55, 0.046, 0.120],
+        [0.50, 0.64, 0.064, 0.142],
+        [0.58, 0.73, 0.080, 0.160],
       ];
 
       const ornaments = [
         [treeCx - 0.015, 0.30, [238, 48, 52]], [treeCx + 0.016, 0.34, [248, 208, 86]],
-        [treeCx - 0.036, 0.41, [235, 242, 250]], [treeCx + 0.036, 0.43, [238, 48, 52]],
-        [treeCx - 0.006, 0.49, [248, 208, 86]], [treeCx - 0.056, 0.55, [238, 48, 52]],
-        [treeCx + 0.052, 0.56, [235, 242, 250]], [treeCx - 0.028, 0.63, [248, 208, 86]],
-        [treeCx + 0.030, 0.65, [238, 48, 52]], [treeCx - 0.070, 0.69, [248, 208, 86]],
-        [treeCx + 0.072, 0.68, [238, 48, 52]],
+        [treeCx - 0.035, 0.41, [235, 242, 250]], [treeCx + 0.035, 0.43, [238, 48, 52]],
+        [treeCx - 0.006, 0.49, [248, 208, 86]], [treeCx - 0.052, 0.55, [238, 48, 52]],
+        [treeCx + 0.050, 0.56, [235, 242, 250]], [treeCx - 0.026, 0.63, [248, 208, 86]],
+        [treeCx + 0.028, 0.65, [238, 48, 52]], [treeCx - 0.066, 0.69, [248, 208, 86]],
+        [treeCx + 0.068, 0.68, [238, 48, 52]],
       ];
 
       const stalls = [
-        { x0: 0.01, x1: 0.140, roofY: 0.51, bodyY: 0.565, stripe: true },
-        { x0: 0.148, x1: 0.258, roofY: 0.53, bodyY: 0.58, stripe: false },
-        { x0: 0.742, x1: 0.855, roofY: 0.53, bodyY: 0.58, stripe: false },
-        { x0: 0.862, x1: 0.99, roofY: 0.51, bodyY: 0.565, stripe: true },
+        { x0: 0.01, x1: 0.132, roofY: 0.51, bodyY: 0.565, stripe: true },
+        { x0: 0.138, x1: 0.232, roofY: 0.53, bodyY: 0.58, stripe: false },
+        { x0: 0.755, x1: 0.862, roofY: 0.53, bodyY: 0.58, stripe: false },
+        { x0: 0.868, x1: 0.99, roofY: 0.51, bodyY: 0.565, stripe: true },
       ];
 
       for (let y = 0; y < H; y++) {
@@ -1723,7 +1723,7 @@
           if (v < 0.44 && hash2(Math.floor(u * 195), Math.floor(v * 92)) > 0.991) {
             r = 232; g = 238; b = 255;
           }
-          const mD = Math.hypot((u - 0.18) / 0.022, (v - 0.16) / 0.042);
+          const mD = Math.hypot((u - 0.16) / 0.022, (v - 0.15) / 0.042);
           if (mD <= 1.0) { r = 250; g = 242; b = 202; }
           else if (mD < 3.2) {
             const mh = Math.exp(-mD * 0.9) * 0.36;
@@ -1731,38 +1731,36 @@
           }
 
           // 좌측: 구시청사 천문시계탑
-          if (v >= 0.16 && v < groundY) {
-            if (u >= 0.270 && u <= 0.335 && v >= 0.30) {
+          if (v >= 0.15 && v < groundY) {
+            if (u >= 0.245 && u <= 0.310 && v >= 0.29) {
               mat = 0; r = 36; g = 34; b = 48;
-              if (Math.abs(u - 0.302) < 0.026 && v >= 0.32 && v <= 0.36) { r = 52; g = 46; b = 62; }
+              if (Math.abs(u - 0.277) < 0.026 && v >= 0.31 && v <= 0.35) { r = 52; g = 46; b = 62; }
               // 천문시계 다이얼 (상/하 황금빛 원반)
-              if (Math.hypot((u - 0.302) / 0.015, (v - 0.42) / 0.026) < 1.0) {
+              if (Math.hypot((u - 0.277) / 0.015, (v - 0.41) / 0.026) < 1.0) {
                 mat = 3; r = 250; g = 208; b = 112;
-                if (Math.hypot((u - 0.302) / 0.008, (v - 0.42) / 0.014) < 1.0) {
+                if (Math.hypot((u - 0.277) / 0.008, (v - 0.41) / 0.014) < 1.0) {
                   r = 68; g = 104; b = 178; // 천문시계 블루 코어
                 }
               }
-              if (Math.hypot((u - 0.302) / 0.012, (v - 0.475) / 0.020) < 1.0) {
+              if (Math.hypot((u - 0.277) / 0.012, (v - 0.465) / 0.020) < 1.0) {
                 mat = 3; r = 236; g = 188; b = 96;
               }
             }
             // 시계탑 뾰족한 고딕 지붕
-            if (v >= 0.16 && v < 0.30 && Math.abs(u - 0.302) <= ((v - 0.16) / 0.14) * 0.036) {
-              mat = 0; r = v < 0.20 ? 198 : 26; g = v < 0.20 ? 210 : 30; b = v < 0.20 ? 236 : 48;
+            if (v >= 0.15 && v < 0.29 && Math.abs(u - 0.277) <= ((v - 0.15) / 0.14) * 0.036) {
+              mat = 0; r = v < 0.19 ? 198 : 26; g = v < 0.19 ? 210 : 30; b = v < 0.19 ? 236 : 48;
             }
           }
 
           // 우측 중앙: 틴 성당(Týn Church) 쌍둥이 고딕 첨탑
           if (v >= 0.10 && v < groundY) {
-            // 성당 본체
-            if (u >= 0.615 && u <= 0.770 && v >= 0.38) {
+            if (u >= 0.630 && u <= 0.785 && v >= 0.38) {
               mat = 0; r = 42; g = 38; b = 52;
-              if (v >= 0.46 && v <= 0.56 && (Math.abs(u - 0.692) < 0.010)) {
-                mat = 3; r = 246; g = 200; b = 108; // 스테인드글라스 창
+              if (v >= 0.46 && v <= 0.56 && (Math.abs(u - 0.707) < 0.010)) {
+                mat = 3; r = 246; g = 200; b = 108;
               }
             }
-            // 쌍둥이 첨탑 2기
-            for (const tx of [0.648, 0.736]) {
+            for (const tx of [0.663, 0.751]) {
               if (u >= tx - 0.024 && u <= tx + 0.024 && v >= 0.28 && v < 0.39) {
                 mat = 0; r = 38; g = 36; b = 50;
               }
@@ -1771,7 +1769,6 @@
                 const isTip = v < 0.15;
                 r = isTip ? 235 : 24; g = isTip ? 198 : 26; b = isTip ? 92 : 44;
               }
-              // 작은 주변 포탑들
               for (const ox of [-0.022, 0.022]) {
                 if (v >= 0.19 && v < 0.29 && Math.abs(u - (tx + ox)) <= ((v - 0.19) / 0.10) * 0.008) {
                   mat = 0; r = v < 0.21 ? 232 : 28; g = v < 0.21 ? 192 : 30; b = v < 0.21 ? 88 : 48;
@@ -1780,15 +1777,35 @@
             }
           }
 
-          // 원경 프라하 구시가지 지붕라인
-          const skyLine = 0.50 + 0.03 * Math.sin(u * 42 + 1.0);
-          if (v >= skyLine && v < groundY && u > 0.22 && u < 0.78) {
-            if (mat === 2) {
-              mat = 0; r = 34; g = 32; b = 46;
-              if (v - skyLine < 0.015) { r = 178; g = 194; b = 224; }
-              if (v > skyLine + 0.03 && ((Math.floor(u * 85) + Math.floor(v * 38)) % 6 === 0) &&
-                  (u * 85) % 1 > 0.28 && (u * 85) % 1 < 0.72 && (v * 38) % 1 > 0.25 && (v * 38) % 1 < 0.75) {
-                mat = 3; r = 242; g = 186; b = 98;
+          // 원경 프라하 구시가지 바로크 파사드 (어두운 얀 후스 청동 실루엣을 돋보이게 하는 따뜻한 야간 외벽)
+          if (v >= 0.45 && v < groundY && u > 0.21 && u < 0.78 && mat === 2) {
+            const bIdx = Math.floor((u - 0.21) / 0.082);
+            const bLocal = ((u - 0.21) % 0.082) / 0.082;
+            const roofH = [0.505, 0.485, 0.468, 0.482, 0.495, 0.478, 0.492][bIdx % 7];
+            // 바로크 곡선 박공 지붕
+            const gable = roofH - 0.024 * Math.sin(bLocal * Math.PI);
+            if (v >= gable) {
+              mat = 0;
+              if (v < gable + 0.015) {
+                r = 185; g = 198; b = 224; // 지붕 눈
+              } else if (v < roofH + 0.025) {
+                r = 88; g = 42; b = 40; // 프라하 붉은 테라코타 지붕
+              } else {
+                // 야간 조명 받은 프라하 파스텔 파사드 (크림/오커/로즈 톤)
+                const palettes = [
+                  [78, 70, 76], [90, 74, 68], [86, 80, 66], [76, 68, 74],
+                ];
+                const pal = palettes[bIdx % palettes.length];
+                const colShade = Math.abs(bLocal - 0.5) > 0.45 ? 0.78 : 1.0;
+                r = pal[0] * colShade; g = pal[1] * colShade; b = pal[2] * colShade;
+                // 규칙적인 창문 격자
+                const winCol = (bLocal * 3) % 1;
+                const winRow = ((v - roofH) * 26) % 1;
+                if (v > roofH + 0.04 && winCol > 0.28 && winCol < 0.72 && winRow > 0.24 && winRow < 0.76) {
+                  const lit = ((bIdx * 7 + Math.floor(bLocal * 3) * 3 + Math.floor(v * 26)) % 3) !== 0;
+                  if (lit) { mat = 3; r = 238; g = 188; b = 104; }
+                  else { r *= 0.55; g *= 0.55; b *= 0.62; }
+                }
               }
             }
           }
@@ -1800,12 +1817,11 @@
                 mat = 0;
                 const underLip = v > st2.bodyY - 0.012;
                 const stripeR = st2.stripe && ((Math.floor((u - st2.x0) * 90) & 1) === 0);
-                if (v < st2.roofY + 0.014) { r = 220; g = 232; b = 248; } // 지붕 눈
+                if (v < st2.roofY + 0.014) { r = 220; g = 232; b = 248; }
                 else if (underLip) { r = 98; g = 30; b = 32; }
                 else if (stripeR) { r = 196; g = 42; b = 46; }
                 else { r = 222; g = 206; b = 188; }
               } else if (v < 0.655 && u > st2.x0 + 0.012 && u < st2.x1 - 0.012) {
-                // 따뜻한 가판대 내부 조명
                 mat = 3;
                 const gFade = 1.0 - Math.abs(v - 0.61) * 6;
                 r = 252 * (0.85 + 0.15 * gFade); g = 188 * (0.82 + 0.18 * gFade); b = 86;
@@ -1875,99 +1891,246 @@
           }
 
           // -----------------------------------------------------------------
-          // 얀 후스 동상 (Pomník Mistra Jana Husa) — 전경 좌중앙
-          //  - 3단 화강암 기단 + 눈 쌓인 상판 + 황동 명판
-          //  - 청동 파티나(베르디그리) 후스파 군상(좌) + 망명자·모자상(우)
-          //  - 중앙 높이 솟은 얀 후스 입상 (긴 망토, 고딕 성당을 향한 머리)
+          // 얀 후스 기념비 (Pomník Mistra Jana Husa — Ladislav Šaloun, 1915)
+          //  실사 구도 충실 반영 (mat=6: 짙은 흑청동 전용 머티리얼로 과노출 방지):
+          //  1) 하단 넓은 5단 타원 곡선 화강암 계단 (기단과 빈틈없이 밀착)
+          //  2) 거친 밝은 회색 화강암 비대칭 거대 기단 + 좌우 날개 좌대
+          //     + 상단 음각 비문 띠 + 중앙 아르누보 S자 물결 양각 부조
+          //  3) 좌측 중반 우뚝 솟은 얀 후스 입상 (뚜렷한 머리·목·넓은 어깨·세로 주름 망토·우측 자락)
+          //  4) 좌측 웅크린 인물 군상 & 우측 사선 청동 모노리스 + 기대어 선 전사/모자상
           // -----------------------------------------------------------------
           const hdu = u - husCx;
           const hadu = Math.abs(hdu);
-          // 1) 3단 계단식 어두운 화강암 기단
-          const inStep1 = v >= 0.778 && v <= 0.806 && hadu <= 0.104;
-          const inStep2 = v >= 0.752 && v < 0.778 && hadu <= 0.092;
-          const inStep3 = v >= 0.728 && v < 0.752 && hadu <= 0.080;
-          if (inStep1 || inStep2 || inStep3) {
-            mat = 0;
-            const gn = noise2(u * 90, v * 70) * 14;
-            const isSnowCap =
-              (inStep1 && v < 0.785 && hadu > 0.088) ||
-              (inStep2 && v < 0.759 && hadu > 0.076) ||
-              (inStep3 && v < 0.735);
-            if (isSnowCap) {
-              r = 188 + gn * 0.6; g = 204 + gn * 0.6; b = 228 + gn * 0.6;
-            } else {
-              const tierShade = inStep1 ? 0.78 : inStep2 ? 0.90 : 1.02;
-              r = (66 + gn) * tierShade;
-              g = (64 + gn) * tierShade;
-              b = (74 + gn) * tierShade;
-              // 중앙 전면 황금빛 청동 명판 ("Pravda vítězí" 상징)
-              if (inStep2 && hadu <= 0.028 && v >= 0.761 && v <= 0.772) {
-                r = 168; g = 136; b = 76;
+
+          // 1) 넓은 5단 원형 곡선 화강암 계단 (v: 0.768 ~ 0.875)
+          const stepRadius = 0.168;
+          if (hadu <= stepRadius && v >= 0.765 && v <= 0.882) {
+            const curve = (1.0 - Math.pow(hdu / stepRadius, 2)) * 0.020;
+            const sv = v - curve;
+            if (sv >= 0.768 && sv <= 0.858) {
+              const stepFloat = (sv - 0.768) / 0.018; // 5단
+              const stepIdx = Math.floor(stepFloat);
+              const stepFrac = stepFloat - stepIdx;
+              const allowedW = 0.122 + stepIdx * 0.010;
+              if (hadu <= allowedW) {
+                mat = 0;
+                const gn = noise2(u * 125, v * 95) * 10;
+                const sideShade = 1.0 - 0.18 * (hadu / allowedW);
+                if (stepFrac > 0.82) {
+                  // 계단 경계 짙은 수평 그림자선
+                  r = (34 + gn * 0.4) * sideShade;
+                  g = (36 + gn * 0.4) * sideShade;
+                  b = (42 + gn * 0.4) * sideShade;
+                } else if (stepFrac > 0.40) {
+                  // 어두운 화강암 수직 디딤면
+                  r = (66 + gn) * sideShade;
+                  g = (69 + gn) * sideShade;
+                  b = (77 + gn) * sideShade;
+                } else {
+                  // 밝은 계단 윗면
+                  const frost = noise2(u * 65 + 2, v * 65) > 0.72 ? 22 : 0;
+                  r = (114 + gn + frost) * sideShade;
+                  g = (118 + gn + frost) * sideShade;
+                  b = (128 + gn + frost * 1.1) * sideShade;
+                }
               }
             }
           }
 
-          // 2) 좌/우 청동 파티나(Verdigris) 군상 실루엣
-          const drawBronze = (uOff, vTop, baseW, topW, skew = 0) => {
-            const topY = vTop;
-            if (v >= topY && v <= 0.730) {
-              const p = clamp01((v - topY) / (0.730 - topY));
-              const center = husCx + uOff + skew * p;
-              const hw = topW + (baseW - topW) * Math.sqrt(p);
-              const d = u - center;
-              if (Math.abs(d) <= hw) {
-                mat = 0;
-                const fold = 0.74 + 0.26 * Math.sin((u - husCx) * 155 + v * 18);
-                const rim = Math.abs(d) > hw * 0.68 ? 1.18 : 1.0;
-                const snowTop = v < topY + 0.008 && d < hw * 0.45;
-                if (snowTop) {
-                  r = 196; g = 212; b = 236;
-                } else {
-                  // 베르디그리 청동 (어두운 청록~따뜻한 올리브 브론즈)
-                  r = (58 + 26 * fold) * rim;
-                  g = (98 + 34 * fold) * rim;
-                  b = (90 + 26 * fold) * rim;
+          // 2) 비대칭 거대 화강암 기단 + 좌우 날개 좌대 (계단 윗면과 완전히 밀착)
+          const plinthBot = 0.774 + (1.0 - Math.min(1, Math.pow(hdu / stepRadius, 2))) * 0.020;
+          let plinthTop = 9.0;
+          let isWing = false;
+          if (hdu >= -0.094 && hdu <= 0.082) {
+            const norm = (hdu + 0.094) / 0.176;
+            plinthTop = 0.674 - 0.010 * Math.sin(norm * Math.PI) + (norm < 0.24 ? (0.24 - norm) * 0.036 : 0);
+          } else if (hdu >= -0.126 && hdu < -0.094) {
+            plinthTop = 0.712 + (-0.094 - hdu) * 0.22;
+            isWing = true;
+          } else if (hdu > 0.082 && hdu <= 0.124) {
+            plinthTop = 0.704 + (hdu - 0.082) * 0.18;
+            isWing = true;
+          }
+
+          if (v >= plinthTop && v <= plinthBot) {
+            mat = 0;
+            const gn = (noise2(u * 140, v * 110) - 0.5) * 18;
+            const coarse = (noise2(u * 45, v * 38) - 0.5) * 14;
+            const facetShade = isWing
+              ? (hdu < 0 ? 0.72 : 0.78)
+              : (hdu < -0.072 ? 0.80 : hdu > 0.062 ? 0.70 : 1.0);
+            const vertGrad = 0.88 + 0.16 * (1.0 - clamp01((v - plinthTop) / (plinthBot - plinthTop)));
+            let pr = (106 + gn + coarse) * facetShade * vertGrad;
+            let pg = (108 + gn + coarse) * facetShade * vertGrad;
+            let pb = (116 + gn + coarse) * facetShade * vertGrad;
+
+            // 기단 최상단 모서리 눈/서리
+            if (v < plinthTop + 0.008) {
+              pr = 168 + gn * 0.4; pg = 180 + gn * 0.4; pb = 202 + gn * 0.4;
+            } else if (!isWing) {
+              // 2-a) 상단 음각 비문 띠 ("MILUJTE SE, PRAVDY KAŽDÉMU PŘEJTE")
+              const textY = plinthTop + 0.022;
+              if (Math.abs(v - textY) < 0.008 && hdu > -0.078 && hdu < 0.064) {
+                const glyphTick = Math.sin(u * 480) * Math.cos(u * 175 + 0.6);
+                if (glyphTick > 0.15) {
+                  pr *= 0.46; pg *= 0.46; pb *= 0.50;
                 }
-                return true;
+              }
+
+              // 2-b) 정면 중앙 아르누보 물결 양각 부조 (강한 명암 대비)
+              const relU = (hdu + 0.004) / 0.072;
+              const wave1 = 0.744 + 0.017 * Math.sin(relU * 5.0 - 0.5) - 0.012 * relU;
+              const wave2 = 0.764 + 0.013 * Math.sin(relU * 5.8 + 0.8) - 0.008 * relU;
+              const dW1 = v - wave1;
+              const dW2 = v - wave2;
+              if (Math.abs(relU) < 0.96) {
+                if ((dW1 > -0.008 && dW1 < 0.0) || (dW2 > -0.007 && dW2 < 0.0)) {
+                  pr += 34; pg += 34; pb += 30; // 양각 하이라이트 능선
+                } else if ((dW1 >= 0.0 && dW1 < 0.011) || (dW2 >= 0.0 && dW2 < 0.009)) {
+                  pr *= 0.48; pg *= 0.48; pb *= 0.54; // 깊은 음각 그림자 골
+                }
+              }
+              // 기단 하단 계단 접지 그림자
+              if (v > plinthBot - 0.009) {
+                pr *= 0.58; pg *= 0.58; pb *= 0.62;
               }
             }
-            return false;
+            r = pr; g = pg; b = pb;
+          }
+
+          // 3) 청동 군상 전용 셰이더 (mat=6: 짙은 흑청동 본연의 무게감 + 청록 림라이트)
+          const shadeBronze = (localX, hw, topDist, facetBias = 0) => {
+            mat = 6;
+            const fold = 0.65 + 0.35 * Math.sin((u - husCx) * 230 + v * 28);
+            const micro = (noise2(u * 170, v * 140) - 0.5) * 10;
+            const edgeRatio = Math.min(1, Math.abs(localX) / Math.max(hw, 0.004));
+            const rim = edgeRatio > 0.70 ? 1.55 : 1.0;
+            const lightSide = localX > 0 ? 1.18 : 0.86;
+            if (topDist < 0.0055 && localX < hw * 0.35) {
+              // 청동 상단 모서리 은은한 눈/서리 포인트
+              r = 148 + micro * 0.4; g = 166 + micro * 0.4; b = 186 + micro * 0.4;
+            } else {
+              // 실제 사진의 짙은 흑청동(#263030) + 미세한 베르디그리 광택
+              const base = (24 + 20 * fold + facetBias * 20) * rim * lightSide;
+              r = Math.max(14, base * 0.88 + micro * 0.4);
+              g = Math.max(18, base * 1.12 + micro * 0.5);
+              b = Math.max(18, base * 1.06 + micro * 0.5);
+            }
           };
 
-          // 좌측: 승리한 후스파 전사들 군상 (점차 바깥으로 기울어지는 역동적 실루엣)
-          drawBronze(-0.056, 0.668, 0.022, 0.011, -0.010);
-          drawBronze(-0.036, 0.636, 0.024, 0.012, -0.006);
-          // 우측: 망명자와 어머니·아이 군상
-          drawBronze(0.054, 0.664, 0.022, 0.011, 0.009);
-          drawBronze(0.032, 0.642, 0.022, 0.011, 0.004);
-          // 군상 하단 연결 망토(아르누보 덩어리감)
-          if (v >= 0.692 && v <= 0.730 && hadu <= 0.074 - (0.730 - v) * 0.35) {
-            mat = 0;
-            const fold = 0.75 + 0.25 * Math.sin(u * 140 + v * 22);
-            r = 50 + 24 * fold;
-            g = 86 + 32 * fold;
-            b = 80 + 24 * fold;
+          // 3-a) 왼쪽 웅크린/쓰러진 인물 군상 (hdu: -0.114 ~ -0.042)
+          if (hdu >= -0.114 && hdu <= -0.072 && v >= 0.664 && v <= 0.716) {
+            const p = clamp01((v - 0.664) / 0.052);
+            const c = -0.090 - 0.011 * p;
+            const hw = 0.008 + 0.015 * Math.sqrt(p);
+            if (Math.abs(hdu - c) <= hw) shadeBronze(hdu - c, hw, v - 0.664, -0.08);
+          }
+          if (hdu >= -0.088 && hdu <= -0.036 && v >= 0.624 && v <= 0.684) {
+            const archTop = 0.628 + 0.028 * Math.pow((hdu + 0.062) / 0.027, 2);
+            if (v >= archTop) shadeBronze(hdu + 0.062, 0.025, v - archTop, 0.08);
+          }
+          if (Math.hypot((hdu + 0.066) / 0.0085, (v - 0.622) / 0.013) <= 1.0) {
+            shadeBronze(hdu + 0.066, 0.0085, v - 0.609, 0.22);
           }
 
-          // 3) 중앙 얀 후스 입상 (우뚝 솟은 긴 수도사 망토 + 머리)
-          drawBronze(0.0, 0.562, 0.022, 0.013, 0.0);
-          // 후스의 머리 (살짝 오른쪽 틴 성당 쪽을 바라보는 형태)
-          const hdx = (u - (husCx + 0.002)) / 0.011;
-          const hdy = (v - 0.542) / 0.020;
-          if (hdx * hdx + hdy * hdy <= 1.0) {
-            mat = 0;
-            if (hdy < -0.58) {
-              r = 204; g = 218; b = 240; // 머리 위 소복한 눈
-            } else {
-              const lit = hdx > -0.15 ? 1.18 : 0.86;
-              r = 76 * lit; g = 114 * lit; b = 104 * lit;
+          // 3-b) 우측 사선 청동 모노리스(방패/석판) + 전사/어머니 군상 (hdu: +0.002 ~ +0.108)
+          if (hdu >= 0.002 && hdu <= 0.046 && v >= 0.634 && v <= 0.682) {
+            const top = 0.638 + 0.022 * Math.pow((hdu - 0.026) / 0.024, 2);
+            if (v >= top) shadeBronze(hdu - 0.026, 0.022, v - top, 0.04);
+          }
+          if (hdu >= 0.020 && hdu <= 0.058 && v >= 0.590 && v <= 0.680) {
+            const p = clamp01((v - 0.590) / 0.090);
+            const c = 0.038 - 0.005 * p;
+            const hw = 0.011 + 0.011 * p;
+            if (Math.abs(hdu - c) <= hw) shadeBronze(hdu - c, hw, v - 0.590, 0.14);
+          }
+          // 우측 군상 두상 2개
+          for (const [hx, hy] of [[0.036, 0.580], [0.056, 0.576]]) {
+            if (Math.hypot((hdu - hx) / 0.008, (v - hy) / 0.013) <= 1.0) {
+              shadeBronze(hdu - hx, 0.008, v - (hy - 0.013), 0.26);
             }
           }
-          // 오른팔/가슴을 감싸는 청동 어깨 망토 윤곽 하이라이트
-          if (v >= 0.566 && v <= 0.582 && hadu <= 0.017) {
-            r = Math.min(255, r + 18);
-            g = Math.min(255, g + 22);
-            b = Math.min(255, b + 16);
+          // 사선 청동 모노리스/석판 (뚜렷한 2면 각진 음영)
+          if (v >= 0.594 && v <= 0.692) {
+            const p = clamp01((v - 0.594) / 0.098);
+            const monoCenter = 0.055 + 0.008 * (1.0 - p);
+            const monoHw = 0.016 + 0.004 * p;
+            const md = hdu - monoCenter;
+            if (Math.abs(md) <= monoHw) {
+              const isSideFace = md > monoHw * 0.38;
+              const isLeftRim = md < -monoHw * 0.72;
+              mat = 6;
+              const gn = (noise2(u * 130, v * 110) - 0.5) * 10;
+              const lit = isSideFace ? 0.45 : isLeftRim ? 1.55 : (1.05 - md * 5.0);
+              r = (44 + gn) * lit;
+              g = (56 + gn) * lit;
+              b = (58 + gn) * lit;
+            }
+          }
+          // 우측 끝 몸을 숙여 팔을 뻗은 인물 실루엣
+          if (hdu >= 0.070 && hdu <= 0.100 && v >= 0.624 && v <= 0.706) {
+            const p = clamp01((v - 0.624) / 0.082);
+            const c = 0.080 + 0.008 * p;
+            const hw = 0.009 + 0.009 * p;
+            if (Math.abs(hdu - c) <= hw) shadeBronze(hdu - c, hw, v - 0.624, -0.06);
+          }
+          if (hdu >= 0.085 && hdu <= 0.110 && Math.abs(v - (0.652 + (hdu - 0.085) * 0.52)) < 0.007) {
+            shadeBronze(0.004, 0.008, 0.01, 0.18);
+          }
+
+          // 3-c) 중앙 약간 좌측에 우뚝 솟은 얀 후스 입상 (명확한 인체 실루엣: 머리-목-어깨-긴 망토-자락)
+          const husU = husCx - 0.030;
+          const duH = u - husU;
+
+          // 우측 하단으로 유려하게 끌리는 긴 망토 자락 (Trailing Cloak)
+          if (v >= 0.598 && v <= 0.684 && duH >= 0.008 && duH <= 0.056) {
+            const p = clamp01((v - 0.598) / 0.086);
+            const trailMax = 0.014 + 0.040 * Math.pow(p, 1.3);
+            if (duH <= trailMax) {
+              const dr = duH / Math.max(trailMax, 0.005);
+              shadeBronze(duH, trailMax, v - (0.598 + dr * 0.042), 0.14 - dr * 0.24);
+            }
+          }
+
+          // 얀 후스 본체 — 넓은 어깨에서 단단히 수직 낙하하는 굵은 주름 망토 (v: 0.512 ~ 0.682)
+          if (v >= 0.512 && v <= 0.682) {
+            const p = clamp01((v - 0.512) / 0.170);
+            // 어깨(p=0.0..0.12)가 넓고 자연스럽게 이어지며 몸통이 곧게 낙하
+            const shoulder = p < 0.10 ? (0.0115 + (p / 0.10) * 0.008) : 0.0195;
+            const skirt = p > 0.55 ? ((p - 0.55) / 0.45) * 0.0075 : 0;
+            const hw = shoulder + skirt;
+            const ld = duH - 0.002 * p;
+            if (Math.abs(ld) <= hw) {
+              mat = 6;
+              // 굵고 깊은 수직 수도사 망토 주름
+              const pleats = 0.58 + 0.42 * Math.cos(ld * 520 + p * 1.8);
+              const rim = Math.abs(ld) > hw * 0.72 ? 1.58 : 1.0;
+              const sideLit = ld > -0.003 ? 1.15 : 0.84;
+              const collarShade = p < 0.06 ? 1.12 : 1.0;
+              const base = (22 + 24 * pleats) * rim * sideLit * collarShade;
+              r = base * 0.86;
+              g = base * 1.12;
+              b = base * 1.06;
+            }
+          }
+
+          // 잘록한 목 (머리-어깨 연결, v: 0.504 ~ 0.514)
+          if (v >= 0.504 && v <= 0.514 && Math.abs(duH) <= 0.0068) {
+            mat = 6; r = 24; g = 32; b = 31;
+          }
+
+          // 얀 후스의 수염 있는 머리 (v: 0.474 ~ 0.508)
+          const headDx = (duH - 0.001) / 0.010;
+          const headDy = (v - 0.491) / 0.0175;
+          if (headDx * headDx + headDy * headDy <= 1.0) {
+            mat = 6;
+            // 이마·광대 밝고, 수염(하단)은 짙은 청동 입체감
+            const topRim = headDy < -0.58 ? 1.38 : 1.0;
+            const beard = headDy > 0.25 ? 0.68 : 1.05;
+            const faceLit = (headDx > -0.18 ? 1.38 : 0.82) * beard * topRim;
+            r = 38 * faceLit;
+            g = 52 * faceLit;
+            b = 50 * faceLit;
           }
 
           const o = idx * 3;
@@ -1976,7 +2139,7 @@
         }
       }
 
-      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([2, 3, 5]), 152);
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([2, 3, 5]), 136);
       const stallK = new Float32Array(N_PIX);
       const treeK = new Float32Array(N_PIX);
       const husK = new Float32Array(N_PIX);
@@ -1988,22 +2151,24 @@
           const idx = y * W + x;
           const mat = matBuf[idx];
           if (mat === 2) continue;
-          const dt = Math.pow((u - treeCx) / 0.23, 2) + Math.pow((v - 0.52) / 0.34, 2);
+          const dt = Math.pow((u - treeCx) / 0.22, 2) + Math.pow((v - 0.52) / 0.34, 2);
           if (dt < 2.0) treeK[idx] = Math.exp(-dt * 2.0) * 0.42;
-          // 얀 후스 동상 하단 -> 상단으로 비추는 따뜻한 황금 업라이트
-          const dh = Math.pow((u - husCx) / 0.13, 2) + Math.pow((v - 0.67) / 0.18, 2);
-          if (dh < 2.2) husK[idx] = Math.exp(-dh * 1.9) * 0.48;
-          const dL = Math.pow((u - 0.13) / 0.19, 2) + Math.pow((v - 0.62) / 0.22, 2);
-          const dR = Math.pow((u - 0.87) / 0.19, 2) + Math.pow((v - 0.62) / 0.22, 2);
+          // 얀 후스 동상 기단 하단 업라이트 (화강암 기단과 계단 강조, 청동은 과노출되지 않게 절제)
+          const dhL = Math.pow((u - (husCx - 0.032)) / 0.12, 2) + Math.pow((v - 0.72) / 0.18, 2);
+          const dhR = Math.pow((u - (husCx + 0.055)) / 0.11, 2) + Math.pow((v - 0.74) / 0.16, 2);
+          if (dhL < 2.2) husK[idx] += Math.exp(-dhL * 2.0) * 0.34;
+          if (dhR < 2.0) husK[idx] += Math.exp(-dhR * 2.1) * 0.26;
+          const dL = Math.pow((u - 0.12) / 0.18, 2) + Math.pow((v - 0.62) / 0.22, 2);
+          const dR = Math.pow((u - 0.88) / 0.18, 2) + Math.pow((v - 0.62) / 0.22, 2);
           if (dL < 2.0) stallK[idx] += Math.exp(-dL * 1.9) * 0.54;
           if (dR < 2.0) stallK[idx] += Math.exp(-dR * 1.9) * 0.54;
           if (mat === 1) {
             const depth = (v - groundY) / (1 - groundY);
             cobbleReflK[idx] =
               (Math.exp(-Math.pow((u - treeCx) / 0.15, 2)) * 0.7 +
-                Math.exp(-Math.pow((u - husCx) / 0.10, 2)) * 0.65 +
-                Math.exp(-Math.pow((u - 0.13) / 0.11, 2)) * 0.85 +
-                Math.exp(-Math.pow((u - 0.87) / 0.11, 2)) * 0.85) *
+                Math.exp(-Math.pow((u - husCx) / 0.14, 2)) * 0.55 +
+                Math.exp(-Math.pow((u - 0.12) / 0.11, 2)) * 0.85 +
+                Math.exp(-Math.pow((u - 0.88) / 0.11, 2)) * 0.85) *
               (1 - depth * 0.58);
           }
         }
@@ -2011,12 +2176,12 @@
 
       // 트리 64개 + 좌/우 마켓 처마 가랜드 24개 = 88개
       const bulbs = buildTreeBulbs(rand, NOTE_T, SCORE.silentStart, {
-        startIdx: 0, count: 64, cx: treeCx, yBottom: 0.71, yTop: 0.21, wTop: 0.013, wRange: 0.148, swirls: 6.4,
+        startIdx: 0, count: 64, cx: treeCx, yBottom: 0.71, yTop: 0.21, wTop: 0.013, wRange: 0.142, swirls: 6.4,
       });
       for (let j = 0; j < 24; j++) {
         const isLeft = j < 12;
         const k = isLeft ? j : j - 12;
-        const vx = isLeft ? 0.02 + k * 0.021 : 0.75 + k * 0.021;
+        const vx = isLeft ? 0.02 + k * 0.019 : 0.76 + k * 0.019;
         const sag = Math.sin((k / 11) * Math.PI) * 0.020;
         const vy = 0.562 + sag;
         bulbs.push({
@@ -2066,13 +2231,21 @@
           let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
           if (mat === 2) { frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b; continue; }
           if (mat === 3) { const w = 0.8 + 0.2 * flicker; r *= w; g *= w; b *= w; }
-          else { r *= amb; g *= amb; b *= amb; }
+          else if (mat === 6) {
+            // 짙은 흑청동 전용 조명: 화강암/배경 대비 또렷한 실루엣 유지 + 미세한 황금 광택
+            const bAmb = 0.78 + 0.18 * ramp + 0.14 * treeWarmth;
+            r *= bAmb; g *= bAmb; b *= bAmb;
+            const hk = d.husK[i] * ramp * 0.35;
+            if (hk > 0) { r += hk * 95; g += hk * 80; b += hk * 48; }
+            frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
+            continue;
+          } else { r *= amb; g *= amb; b *= amb; }
           const sk = d.stallK[i] * flicker;
           if (sk > 0) { r += sk * 185; g += sk * 116; b += sk * 42; }
           const tk = d.treeK[i] * treeWarmth;
           if (tk > 0) { r += tk * 150; g += tk * 114; b += tk * 54; }
           const hk = d.husK[i] * ramp;
-          if (hk > 0) { r += hk * 145; g += hk * 110; b += hk * 58; }
+          if (hk > 0) { r += hk * 85; g += hk * 70; b += hk * 42; }
           if (mat === 1 && d.cobbleReflK[i] > 0) {
             const rf = d.cobbleReflK[i] * (0.45 * flicker + 0.55 * treeWarmth);
             r += rf * 118; g += rf * 80; b += rf * 34;
@@ -2080,9 +2253,10 @@
           frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
         }
 
-        // 천문시계탑 은은한 황금빛 글로우 + 얀 후스 동상 바닥 업라이트
-        addGlow(frameRGB, Math.round(W * 0.302), Math.round(H * 0.42), 210 * flicker, 170 * flicker, 82 * flicker, 4, 0.8);
-        addGlow(frameRGB, Math.round(W * 0.355), Math.round(H * 0.785), 165 * ramp, 128 * ramp, 68 * ramp, 4, 0.55);
+        // 천문시계탑 황금빛 글로우 + 얀 후스 계단 하단 은은한 야간 스포트라이트
+        addGlow(frameRGB, Math.round(W * 0.277), Math.round(H * 0.41), 210 * flicker, 170 * flicker, 82 * flicker, 4, 0.8);
+        addGlow(frameRGB, Math.round(W * 0.308), Math.round(H * 0.80), 95 * ramp, 78 * ramp, 46 * ramp, 3, 0.35);
+        addGlow(frameRGB, Math.round(W * 0.388), Math.round(H * 0.80), 88 * ramp, 72 * ramp, 42 * ramp, 3, 0.35);
 
         for (let i = 0; i < d.snow.length; i++) {
           const s = d.snow[i];
