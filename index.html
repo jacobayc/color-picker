@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Workspace Suite | Developer Tools</title>
+  <title>Workspace Hub | All Apps &amp; Experiments</title>
 
   <!-- 웹폰트: Pretendard & JetBrains Mono -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
@@ -46,232 +46,406 @@
       font-family: 'Pretendard', sans-serif;
     }
     .tool-card {
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+                  border-color 0.2s ease,
+                  background-color 0.2s ease;
     }
     .tool-card:hover {
       transform: translateY(-3px);
       box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.45);
     }
+    .filter-btn {
+      transition: all 0.15s ease;
+    }
+    .filter-btn.active {
+      background-color: rgba(99, 102, 241, 0.18);
+      border-color: rgba(99, 102, 241, 0.5);
+      color: #e0e7ff;
+    }
   </style>
 </head>
-<body class="min-h-full flex flex-col justify-between select-none antialiased">
+<body class="min-h-full flex flex-col justify-between antialiased">
 
   <!-- 상단 네비게이션 헤더 -->
-  <header class="w-full border-b border-app-border bg-app-panel/80 backdrop-blur-md sticky top-0 z-10">
-    <div class="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
+  <header class="w-full border-b border-app-border bg-app-panel/80 backdrop-blur-md sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5 shrink-0">
         <div class="w-6 h-6 rounded-md bg-gradient-to-tr from-blue-600 via-indigo-500 to-purple-500 flex items-center justify-center shadow-sm">
           <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path>
           </svg>
         </div>
-        <span class="text-sm font-semibold tracking-tight text-white font-mono">WORKSPACE SUITE</span>
+        <span class="text-sm font-semibold tracking-tight text-white font-mono">WORKSPACE HUB</span>
       </div>
       <div class="flex items-center gap-3 text-xs text-app-muted">
         <span class="hidden sm:inline font-mono text-[11px] bg-slate-800/80 border border-slate-700/60 px-2 py-0.5 rounded text-slate-300">
-          단축키 [1] ~ [6]
+          [/] 검색 &middot; [1]~[9] 바로가기
         </span>
-        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-        <span>Online</span>
+        <span class="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          <span id="route-count">12 Routes</span>
+        </span>
       </div>
     </div>
   </header>
 
   <!-- 메인 런처 섹션 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-5 py-12 sm:py-16 flex flex-col justify-center">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-5 py-10 sm:py-14">
 
     <!-- 타이틀 & 안내 문구 -->
-    <div class="text-center mb-12 sm:mb-14">
-      <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight mb-3">
-        Developer Utilities
+    <div class="text-center mb-8 sm:mb-10">
+      <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-tight mb-2.5">
+        Workspace Hub
       </h1>
-      <p class="text-xs sm:text-sm text-app-muted max-w-lg mx-auto">
-        작업 효율을 높여주는 가볍고 빠른 웹 전용 개발 유틸리티 모음입니다.<br class="hidden sm:inline" />
-        원하는 도구를 선택하거나 키보드 번호를 눌러 바로 실행하세요.
+      <p class="text-xs sm:text-sm text-app-muted max-w-xl mx-auto">
+        개발 유틸리티, 보드·퍼즐 게임, 3D 인터랙티브 실험실까지 모든 경로를 한곳에서 바로 실행하세요.
       </p>
     </div>
 
-    <!-- 6개 핵심 도구 카드 그리드 -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <!-- 필터 & 검색 바 -->
+    <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 mb-8">
+      <!-- 카테고리 필터 -->
+      <div id="category-tabs" class="flex flex-wrap items-center gap-2" role="tablist" aria-label="카테고리 필터">
+        <button type="button" data-category="all" class="filter-btn active px-3 py-1.5 rounded-lg text-xs font-medium border border-app-border bg-app-panel text-slate-300 hover:border-app-borderHover flex items-center gap-1.5">
+          <span>전체</span>
+          <span class="font-mono text-[10px] opacity-75">12</span>
+        </button>
+        <button type="button" data-category="tools" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-app-border bg-app-panel text-slate-300 hover:border-app-borderHover flex items-center gap-1.5">
+          <span>개발 도구</span>
+          <span class="font-mono text-[10px] opacity-75">6</span>
+        </button>
+        <button type="button" data-category="games" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-app-border bg-app-panel text-slate-300 hover:border-app-borderHover flex items-center gap-1.5">
+          <span>게임 · 퍼즐</span>
+          <span class="font-mono text-[10px] opacity-75">3</span>
+        </button>
+        <button type="button" data-category="interactive" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-app-border bg-app-panel text-slate-300 hover:border-app-borderHover flex items-center gap-1.5">
+          <span>3D · 인터랙티브</span>
+          <span class="font-mono text-[10px] opacity-75">3</span>
+        </button>
+      </div>
 
-      <!-- 1. Color Picker -->
-      <a href="./picker/" class="tool-card group block p-6 rounded-xl bg-app-panel border border-app-border hover:border-blue-500/50 hover:bg-[#222632] relative overflow-hidden">
-        <div class="absolute top-4 right-4 flex items-center gap-1.5">
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-400 border border-blue-500/30 font-semibold">1</span>
-        </div>
-        <div class="w-11 h-11 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mb-4 group-hover:scale-105 group-hover:bg-blue-500/20 transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4 8.014 8.014 0 014.288-7.106A9.957 9.957 0 0110 9a9.957 9.957 0 017 2.894A8.014 8.014 0 0121 17a4 4 0 01-4 4h-2a2 2 0 01-2-2v-1a2 2 0 00-2-2H9a2 2 0 00-2 2v1a2 2 0 01-2 2H7z"></path>
-          </svg>
-        </div>
-        <h2 class="text-base font-semibold text-white group-hover:text-blue-300 transition-colors flex items-center gap-2 mb-2">
-          Color Picker
-          <svg class="w-3.5 h-3.5 text-app-muted group-hover:text-blue-400 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-          </svg>
-        </h2>
-        <p class="text-xs text-app-muted leading-relaxed">
-          100개 이상의 체계적인 컬러 팔레트 라이브러리와 HEX/RGB 색상 관리 및 원클릭 복사 도구
-        </p>
-        <div class="mt-5 pt-3.5 border-t border-app-border/60 flex items-center justify-between text-[11px] font-mono text-app-muted">
-          <span>/picker</span>
-          <span class="text-blue-400 group-hover:underline">실행 &rarr;</span>
-        </div>
-      </a>
+      <!-- 검색 입력 -->
+      <div class="relative w-full md:w-72">
+        <svg class="w-4 h-4 text-app-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 103.5 10.5a7.5 7.5 0 0013.15 6.15z"></path>
+        </svg>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="이름, 경로(/picker) 또는 키워드 검색..."
+          autocomplete="off"
+          class="w-full pl-9 pr-9 py-1.5 rounded-lg bg-app-panel border border-app-border text-xs text-white placeholder-app-muted focus:outline-none focus:border-indigo-500/70 focus:ring-1 focus:ring-indigo-500/40"
+        />
+        <kbd class="hidden sm:inline-block absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[10px] text-app-muted bg-app-panelAlt border border-app-border px-1.5 py-0.5 rounded pointer-events-none">/</kbd>
+      </div>
+    </div>
 
-      <!-- 2. Image Clip -->
-      <a href="./clip/" class="tool-card group block p-6 rounded-xl bg-app-panel border border-app-border hover:border-emerald-500/50 hover:bg-[#222632] relative overflow-hidden">
-        <div class="absolute top-4 right-4 flex items-center gap-1.5">
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold">2</span>
-        </div>
-        <div class="w-11 h-11 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center mb-4 group-hover:scale-105 group-hover:bg-emerald-500/20 transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
-          </svg>
-        </div>
-        <h2 class="text-base font-semibold text-white group-hover:text-emerald-300 transition-colors flex items-center gap-2 mb-2">
-          Image Clip
-          <svg class="w-3.5 h-3.5 text-app-muted group-hover:text-emerald-400 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-          </svg>
-        </h2>
-        <p class="text-xs text-app-muted leading-relaxed">
-          스크린샷 크롭, 이미지 영역 캡처, 비율 조정 및 웹 최적화 이미지 클립 유틸리티
-        </p>
-        <div class="mt-5 pt-3.5 border-t border-app-border/60 flex items-center justify-between text-[11px] font-mono text-app-muted">
-          <span>/clip</span>
-          <span class="text-emerald-400 group-hover:underline">실행 &rarr;</span>
-        </div>
-      </a>
+    <!-- 카드 그리드 -->
+    <div id="hub-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
 
-      <!-- 3. Markdown Preview -->
-      <a href="./preview/" class="tool-card group block p-6 rounded-xl bg-app-panel border border-app-border hover:border-amber-500/50 hover:bg-[#222632] relative overflow-hidden">
-        <div class="absolute top-4 right-4 flex items-center gap-1.5">
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 border border-amber-500/30 font-semibold">3</span>
-        </div>
-        <div class="w-11 h-11 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mb-4 group-hover:scale-105 group-hover:bg-amber-500/20 transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-          </svg>
-        </div>
-        <h2 class="text-base font-semibold text-white group-hover:text-amber-300 transition-colors flex items-center gap-2 mb-2">
-          Markdown Preview
-          <svg class="w-3.5 h-3.5 text-app-muted group-hover:text-amber-400 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-          </svg>
-        </h2>
-        <p class="text-xs text-app-muted leading-relaxed">
-          실시간 2-Pane 에디터, 공식 Mermaid v11 다이어그램, 100건 FIFO 이력 보관 및 2x Retina PNG 저장
-        </p>
-        <div class="mt-5 pt-3.5 border-t border-app-border/60 flex items-center justify-between text-[11px] font-mono text-app-muted">
-          <span>/preview</span>
-          <span class="text-amber-400 group-hover:underline">실행 &rarr;</span>
-        </div>
-      </a>
-
-      <!-- 4. JWT Inspector -->
-      <a href="./JWT/" class="tool-card group block p-6 rounded-xl bg-app-panel border border-app-border hover:border-violet-500/50 hover:bg-[#222632] relative overflow-hidden">
-        <div class="absolute top-4 right-4 flex items-center gap-1.5">
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-400 border border-violet-500/30 font-semibold">4</span>
-        </div>
-        <div class="w-11 h-11 rounded-lg bg-violet-500/10 border border-violet-500/20 text-violet-400 flex items-center justify-center mb-4 group-hover:scale-105 group-hover:bg-violet-500/20 transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>
-          </svg>
-        </div>
-        <h2 class="text-base font-semibold text-white group-hover:text-violet-300 transition-colors flex items-center gap-2 mb-2">
-          JWT Inspector
-          <svg class="w-3.5 h-3.5 text-app-muted group-hover:text-violet-400 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-          </svg>
-        </h2>
-        <p class="text-xs text-app-muted leading-relaxed">
-          JWT 토큰 즉시 디코딩, 만료 시각/남은 시간 계산, HMAC 서명 로컬 검증 및 Base64·Epoch 변환
-        </p>
-        <div class="mt-5 pt-3.5 border-t border-app-border/60 flex items-center justify-between text-[11px] font-mono text-app-muted">
-          <span>/JWT</span>
-          <span class="text-violet-400 group-hover:underline">실행 &rarr;</span>
-        </div>
-      </a>
-
-      <!-- 5. 3D Rig Showcase -->
-      <a href="./3d/" class="tool-card group block p-6 rounded-xl bg-app-panel border border-app-border hover:border-cyan-500/50 hover:bg-[#222632] relative overflow-hidden">
-        <div class="absolute top-4 right-4 flex items-center gap-1.5">
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 font-semibold">5</span>
-        </div>
-        <div class="w-11 h-11 rounded-lg bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 flex items-center justify-center mb-4 group-hover:scale-105 group-hover:bg-cyan-500/20 transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>
-          </svg>
-        </div>
-        <h2 class="text-base font-semibold text-white group-hover:text-cyan-300 transition-colors flex items-center gap-2 mb-2">
-          3D Rig Showcase
-          <svg class="w-3.5 h-3.5 text-app-muted group-hover:text-cyan-400 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-          </svg>
-        </h2>
-        <p class="text-xs text-app-muted leading-relaxed">
-          Three.js CustomVehicleRig 코드 실시간 렌더링, 6방향 뷰, 조향·바퀴·조명 검증 쇼케이스
-        </p>
-        <div class="mt-5 pt-3.5 border-t border-app-border/60 flex items-center justify-between text-[11px] font-mono text-app-muted">
-          <span>/3d</span>
-          <span class="text-cyan-400 group-hover:underline">실행 &rarr;</span>
-        </div>
-      </a>
-
-      <!-- 6. HTML Share -->
-      <a href="./html/" class="tool-card group block p-6 rounded-xl bg-app-panel border border-app-border hover:border-rose-500/50 hover:bg-[#222632] relative overflow-hidden">
-        <div class="absolute top-4 right-4 flex items-center gap-1.5">
-          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 border border-rose-500/30 font-semibold">6</span>
-        </div>
-        <div class="w-11 h-11 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center mb-4 group-hover:scale-105 group-hover:bg-rose-500/20 transition-all">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>
-          </svg>
-        </div>
-        <h2 class="text-base font-semibold text-white group-hover:text-rose-300 transition-colors flex items-center gap-2 mb-2">
-          HTML Share
-          <svg class="w-3.5 h-3.5 text-app-muted group-hover:text-rose-400 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
-          </svg>
-        </h2>
-        <p class="text-xs text-app-muted leading-relaxed">
-          HTML 코드 발행 및 공유 URL 생성, 선택적 암호 잠금·샌드박스 렌더링
-        </p>
-        <div class="mt-5 pt-3.5 border-t border-app-border/60 flex items-center justify-between text-[11px] font-mono text-app-muted">
-          <span>/html</span>
-          <span class="text-rose-400 group-hover:underline">실행 &rarr;</span>
-        </div>
-      </a>
-
+    <!-- 검색 결과 없음 -->
+    <div id="empty-state" class="hidden text-center py-16 rounded-xl border border-dashed border-app-border bg-app-panel/40">
+      <p class="text-sm text-slate-300 mb-1">일치하는 경로를 찾을 수 없습니다.</p>
+      <p class="text-xs text-app-muted mb-4">다른 검색어나 카테고리를 선택해보세요.</p>
+      <button id="reset-filter-btn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 hover:bg-indigo-500/30 transition-colors">
+        필터 초기화
+      </button>
     </div>
 
   </main>
 
   <!-- 하단 풋터 -->
   <footer class="w-full border-t border-app-border/80 py-4 text-center text-xs text-app-muted font-mono select-none">
-    <span>Workspace Suite &bull; Buildless Static Web Apps</span>
+    <span>Workspace Hub &bull; Buildless Static Web Apps</span>
   </footer>
 
-  <!-- 키보드 단축키 스크립트 -->
   <script>
+    const ROUTES = [
+      // 개발 도구 (6)
+      {
+        title: 'Color Picker',
+        path: '/picker',
+        href: './picker/',
+        category: 'tools',
+        categoryLabel: '개발 도구',
+        shortcut: '1',
+        accent: 'blue',
+        description: '100개 이상의 체계적인 컬러 팔레트 라이브러리와 HEX/RGB 색상 관리 및 원클릭 복사 도구',
+        keywords: 'color picker palette hex rgb 색상 팔레트 컬러',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4 8.014 8.014 0 014.288-7.106A9.957 9.957 0 0110 9a9.957 9.957 0 017 2.894A8.014 8.014 0 0121 17a4 4 0 01-4 4h-2a2 2 0 01-2-2v-1a2 2 0 00-2-2H9a2 2 0 00-2 2v1a2 2 0 01-2 2H7z"></path>'
+      },
+      {
+        title: 'Image Clip',
+        path: '/clip',
+        href: './clip/',
+        category: 'tools',
+        categoryLabel: '개발 도구',
+        shortcut: '2',
+        accent: 'emerald',
+        description: '클립보드 이미지를 복사해 자유롭게 배치·크롭·가공하는 무한 캔버스 이미지 클립 도구',
+        keywords: 'image clip clipboard canvas screenshot crop 이미지 클립보드 캔버스 캡처',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>'
+      },
+      {
+        title: 'Markdown Preview',
+        path: '/preview',
+        href: './preview/',
+        category: 'tools',
+        categoryLabel: '개발 도구',
+        shortcut: '3',
+        accent: 'amber',
+        description: '실시간 2-Pane 마크다운 에디터, 공식 Mermaid v11 다이어그램, 이력 보관 및 2x PNG 저장',
+        keywords: 'markdown preview studio mermaid editor 마크다운 프리뷰 다이어그램',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>'
+      },
+      {
+        title: 'JWT Inspector',
+        path: '/JWT',
+        href: './JWT/',
+        category: 'tools',
+        categoryLabel: '개발 도구',
+        shortcut: '4',
+        accent: 'violet',
+        description: 'JWT 토큰 즉시 디코딩, 만료 시각·남은 시간 계산, HMAC 서명 로컬 검증 및 Base64·Epoch 변환',
+        keywords: 'jwt token decode hmac base64 epoch 토큰 디코더 검증',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"></path>'
+      },
+      {
+        title: '3D Rig Showcase',
+        path: '/3d',
+        href: './3d/',
+        category: 'tools',
+        categoryLabel: '개발 도구',
+        shortcut: '5',
+        accent: 'cyan',
+        description: 'Three.js CustomVehicleRig 코드 실시간 렌더링, 6방향 뷰, 조향·바퀴·조명 검증 쇼케이스',
+        keywords: '3d rig showcase threejs vehicle car 차량 렌더링 쓰리디',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"></path>'
+      },
+      {
+        title: 'HTML Share',
+        path: '/html',
+        href: './html/',
+        category: 'tools',
+        categoryLabel: '개발 도구',
+        shortcut: '6',
+        accent: 'rose',
+        description: 'HTML 코드 발행 및 공유 URL 생성, 선택적 암호 잠금·샌드박스 렌더링 도구',
+        keywords: 'html share publish url sandbox 공유 발행 코드',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path>'
+      },
+
+      // 게임 · 퍼즐 (3)
+      {
+        title: '장기 전장',
+        path: '/Janggi',
+        href: './Janggi/',
+        category: 'games',
+        categoryLabel: '게임 · 퍼즐',
+        shortcut: '7',
+        accent: 'orange',
+        description: '스토리북 감성의 육각 전술 보드에서 펼치는 전략 장기 게임 (Storybook Hex Tactics Janggi)',
+        keywords: 'janggi hex tactics board game 장기 전장 보드게임 전략',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zm0 0v18m8-13.5L4 16.5M4 7.5l16 9"></path>'
+      },
+      {
+        title: 'KERN · SUDOKU',
+        path: '/Sudoku',
+        href: './Sudoku/',
+        category: 'games',
+        categoryLabel: '게임 · 퍼즐',
+        shortcut: '8',
+        accent: 'lime',
+        description: '보태니컬 표본 노트 감성으로 즐기는 깔끔한 스도쿠 퍼즐 노트',
+        keywords: 'sudoku puzzle kern botanical 스도쿠 퍼즐 노트 숫자',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 5a1 1 0 011-1h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5zm5-1v16m6-16v16M4 10h16M4 15h16"></path>'
+      },
+      {
+        title: 'BORDERS 지리 퀴즈',
+        path: '/map',
+        href: './map/',
+        category: 'games',
+        categoryLabel: '게임 · 퍼즐',
+        shortcut: '9',
+        accent: 'indigo',
+        description: '세계 지도와 국경선을 보고 국가를 맞추는 인터랙티브 지리 퀴즈 게임',
+        keywords: 'map borders geography quiz world country 지도 국경 지리 퀴즈 국가',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>'
+      },
+
+      // 3D · 인터랙티브 (3)
+      {
+        title: '선자령 설산 3D',
+        path: '/mountain',
+        href: './mountain/',
+        category: 'interactive',
+        categoryLabel: '3D · 인터랙티브',
+        shortcut: '',
+        accent: 'sky',
+        description: '대관령 선자령(1,157m) 은하수·텐트 야영지·동해 일출·운해를 걷고 비행하는 360° 3D 파노라마',
+        keywords: 'mountain seonjaryeong 3d panorama snow sunrise 선자령 설산 등산 파노라마',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 19l6-11 4 7 3-5 5 9H3z"></path>'
+      },
+      {
+        title: 'Winter Tree Atelier',
+        path: '/making-tree',
+        href: './making-tree/',
+        category: 'interactive',
+        categoryLabel: '3D · 인터랙티브',
+        shortcut: '',
+        accent: 'teal',
+        description: '유리·글리터·벨벳 오너먼트를 직접 디자인해 나만의 3D 겨울 트리를 꾸미고 링크로 공유',
+        keywords: 'making tree winter atelier ornament 3d christmas 트리 오너먼트 겨울 크리스마스',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 2l4 6h-2.5l3.5 5.5H14l4 6.5H6l4-6.5H7L10.5 8H8l4-6z"></path>'
+      },
+      {
+        title: 'Christmas Eve Living Room',
+        path: '/christmas',
+        href: './christmas/',
+        category: 'interactive',
+        categoryLabel: '3D · 인터랙티브',
+        shortcut: '',
+        accent: 'pink',
+        description: '따뜻한 크리스마스 이브 거실 감성의 메들리 ASCII 아트 & 어쿠스틱 비주얼라이저',
+        keywords: 'christmas eve living room ascii visualizer acoustic 크리스마스 아스키 비주얼라이저',
+        icon: '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m8.66-10h-1M4.34 12h-1m15.07-6.07l-.7.7M6.34 17.66l-.7.7m12.73 0l-.7-.7M6.34 6.34l-.7-.7M12 8a4 4 0 100 8 4 4 0 000-8z"></path>'
+      }
+    ];
+
+    const ACCENT_CLASSES = {
+      blue:    { hoverBorder: 'hover:border-blue-500/50',    badge: 'bg-blue-500/15 text-blue-400 border-blue-500/30',       iconBox: 'bg-blue-500/10 border-blue-500/20 text-blue-400 group-hover:bg-blue-500/20',       titleHover: 'group-hover:text-blue-300',    arrow: 'group-hover:text-blue-400',    cta: 'text-blue-400' },
+      emerald: { hoverBorder: 'hover:border-emerald-500/50', badge: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30', iconBox: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400 group-hover:bg-emerald-500/20', titleHover: 'group-hover:text-emerald-300', arrow: 'group-hover:text-emerald-400', cta: 'text-emerald-400' },
+      amber:   { hoverBorder: 'hover:border-amber-500/50',   badge: 'bg-amber-500/15 text-amber-400 border-amber-500/30',     iconBox: 'bg-amber-500/10 border-amber-500/20 text-amber-400 group-hover:bg-amber-500/20',     titleHover: 'group-hover:text-amber-300',   arrow: 'group-hover:text-amber-400',   cta: 'text-amber-400' },
+      violet:  { hoverBorder: 'hover:border-violet-500/50',  badge: 'bg-violet-500/15 text-violet-400 border-violet-500/30',  iconBox: 'bg-violet-500/10 border-violet-500/20 text-violet-400 group-hover:bg-violet-500/20',  titleHover: 'group-hover:text-violet-300',  arrow: 'group-hover:text-violet-400',  cta: 'text-violet-400' },
+      cyan:    { hoverBorder: 'hover:border-cyan-500/50',    badge: 'bg-cyan-500/15 text-cyan-400 border-cyan-500/30',       iconBox: 'bg-cyan-500/10 border-cyan-500/20 text-cyan-400 group-hover:bg-cyan-500/20',       titleHover: 'group-hover:text-cyan-300',    arrow: 'group-hover:text-cyan-400',    cta: 'text-cyan-400' },
+      rose:    { hoverBorder: 'hover:border-rose-500/50',    badge: 'bg-rose-500/15 text-rose-400 border-rose-500/30',       iconBox: 'bg-rose-500/10 border-rose-500/20 text-rose-400 group-hover:bg-rose-500/20',       titleHover: 'group-hover:text-rose-300',    arrow: 'group-hover:text-rose-400',    cta: 'text-rose-400' },
+      orange:  { hoverBorder: 'hover:border-orange-500/50',  badge: 'bg-orange-500/15 text-orange-400 border-orange-500/30',  iconBox: 'bg-orange-500/10 border-orange-500/20 text-orange-400 group-hover:bg-orange-500/20',  titleHover: 'group-hover:text-orange-300',  arrow: 'group-hover:text-orange-400',  cta: 'text-orange-400' },
+      lime:    { hoverBorder: 'hover:border-lime-500/50',    badge: 'bg-lime-500/15 text-lime-400 border-lime-500/30',       iconBox: 'bg-lime-500/10 border-lime-500/20 text-lime-400 group-hover:bg-lime-500/20',       titleHover: 'group-hover:text-lime-300',    arrow: 'group-hover:text-lime-400',    cta: 'text-lime-400' },
+      indigo:  { hoverBorder: 'hover:border-indigo-500/50',  badge: 'bg-indigo-500/15 text-indigo-400 border-indigo-500/30',  iconBox: 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400 group-hover:bg-indigo-500/20',  titleHover: 'group-hover:text-indigo-300',  arrow: 'group-hover:text-indigo-400',  cta: 'text-indigo-400' },
+      sky:     { hoverBorder: 'hover:border-sky-500/50',     badge: 'bg-sky-500/15 text-sky-400 border-sky-500/30',         iconBox: 'bg-sky-500/10 border-sky-500/20 text-sky-400 group-hover:bg-sky-500/20',         titleHover: 'group-hover:text-sky-300',     arrow: 'group-hover:text-sky-400',     cta: 'text-sky-400' },
+      teal:    { hoverBorder: 'hover:border-teal-500/50',    badge: 'bg-teal-500/15 text-teal-400 border-teal-500/30',       iconBox: 'bg-teal-500/10 border-teal-500/20 text-teal-400 group-hover:bg-teal-500/20',       titleHover: 'group-hover:text-teal-300',    arrow: 'group-hover:text-teal-400',    cta: 'text-teal-400' },
+      pink:    { hoverBorder: 'hover:border-pink-500/50',    badge: 'bg-pink-500/15 text-pink-400 border-pink-500/30',       iconBox: 'bg-pink-500/10 border-pink-500/20 text-pink-400 group-hover:bg-pink-500/20',       titleHover: 'group-hover:text-pink-300',    arrow: 'group-hover:text-pink-400',    cta: 'text-pink-400' }
+    };
+
+    const gridEl = document.getElementById('hub-grid');
+    const emptyEl = document.getElementById('empty-state');
+    const searchInput = document.getElementById('search-input');
+    const routeCountEl = document.getElementById('route-count');
+    const filterButtons = Array.from(document.querySelectorAll('.filter-btn'));
+    const resetFilterBtn = document.getElementById('reset-filter-btn');
+
+    let activeCategory = 'all';
+    let searchQuery = '';
+
+    function renderCards() {
+      const q = searchQuery.trim().toLowerCase();
+      const filtered = ROUTES.filter((item) => {
+        const matchCategory = activeCategory === 'all' || item.category === activeCategory;
+        if (!matchCategory) return false;
+        if (!q) return true;
+        const haystack = `${item.title} ${item.path} ${item.description} ${item.categoryLabel} ${item.keywords}`.toLowerCase();
+        return haystack.includes(q);
+      });
+
+      routeCountEl.textContent = `${filtered.length} / ${ROUTES.length} Routes`;
+
+      if (filtered.length === 0) {
+        gridEl.innerHTML = '';
+        gridEl.classList.add('hidden');
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      gridEl.classList.remove('hidden');
+
+      gridEl.innerHTML = filtered.map((item) => {
+        const c = ACCENT_CLASSES[item.accent] || ACCENT_CLASSES.blue;
+        const shortcutBadge = item.shortcut
+          ? `<span class="text-[10px] font-mono px-1.5 py-0.5 rounded border font-semibold ${c.badge}">${item.shortcut}</span>`
+          : '';
+
+        return `
+          <a href="${item.href}" class="tool-card group flex flex-col justify-between p-5 rounded-xl bg-app-panel border border-app-border ${c.hoverBorder} hover:bg-[#222632] relative overflow-hidden">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-4">
+                <div class="w-10 h-10 rounded-lg border flex items-center justify-center group-hover:scale-105 transition-all ${c.iconBox}">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    ${item.icon}
+                  </svg>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] px-2 py-0.5 rounded-full bg-app-panelAlt border border-app-border text-app-muted">${item.categoryLabel}</span>
+                  ${shortcutBadge}
+                </div>
+              </div>
+              <h2 class="text-base font-semibold text-white ${c.titleHover} transition-colors flex items-center gap-1.5 mb-2">
+                <span>${item.title}</span>
+                <svg class="w-3.5 h-3.5 text-app-muted ${c.arrow} group-hover:translate-x-1 transition-all shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+              </h2>
+              <p class="text-xs text-app-muted leading-relaxed">
+                ${item.description}
+              </p>
+            </div>
+            <div class="mt-5 pt-3.5 border-t border-app-border/60 flex items-center justify-between text-[11px] font-mono text-app-muted">
+              <span>${item.path}</span>
+              <span class="${c.cta} group-hover:underline">열기 &rarr;</span>
+            </div>
+          </a>
+        `;
+      }).join('');
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCategory = btn.dataset.category;
+        filterButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        renderCards();
+      });
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderCards();
+    });
+
+    resetFilterBtn.addEventListener('click', () => {
+      activeCategory = 'all';
+      searchQuery = '';
+      searchInput.value = '';
+      filterButtons.forEach((b) => b.classList.toggle('active', b.dataset.category === 'all'));
+      renderCards();
+    });
+
     window.addEventListener('keydown', (e) => {
-      // 텍스트 입력 중이 아닐 때 단축키 동작
-      if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
-      if (e.key === '1') {
-        window.location.href = './picker/';
-      } else if (e.key === '2') {
-        window.location.href = './clip/';
-      } else if (e.key === '3') {
-        window.location.href = './preview/';
-      } else if (e.key === '4') {
-        window.location.href = './JWT/';
-      } else if (e.key === '5') {
-        window.location.href = './3d/';
-      } else if (e.key === '6') {
-        window.location.href = './html/';
+      const isTyping = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
+
+      if (e.key === '/' && !isTyping) {
+        e.preventDefault();
+        searchInput.focus();
+        return;
+      }
+
+      if (e.key === 'Escape' && isTyping) {
+        searchInput.value = '';
+        searchQuery = '';
+        searchInput.blur();
+        renderCards();
+        return;
+      }
+
+      if (isTyping || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const target = ROUTES.find((r) => r.shortcut === e.key);
+      if (target) {
+        window.location.href = target.href;
       }
     });
+
+    renderCards();
   </script>
 </body>
 </html>
