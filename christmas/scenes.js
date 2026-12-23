@@ -1649,8 +1649,8 @@
 
   // =========================================================================
   // SCENE 4: 프라하 크리스마스 마켓 (Prague Old Town Square Market)
-  //  - 틴 성당 쌍둥이 고딕 첨탑 + 구시청사 천문시계탑 + 붉은 지붕 목조 마켓 가판대
-  //  - 중앙 대형 트리 전구 64개 + 마켓 가판대 처마 가랜드 24개 = 88개
+  //  - 틴 성당 쌍둥이 고딕 첨탑 + 구시청사 천문시계탑 + 얀 후스 동상 + 붉은 지붕 마켓 가판대
+  //  - 중앙 우측 대형 트리 전구 64개 + 마켓 가판대 처마 가랜드 24개 = 88개
   // =========================================================================
   function createPragueScene(SCORE, NOTE_T) {
     let data = null;
@@ -1663,29 +1663,31 @@
       aoBuf.fill(1.0);
 
       const groundY = 0.725;
+      const treeCx = 0.565;
+      const husCx = 0.355;
       const tiers = [
-        [0.18, 0.28, 0.006, 0.052],
-        [0.25, 0.37, 0.020, 0.082],
-        [0.33, 0.46, 0.038, 0.114],
-        [0.41, 0.55, 0.056, 0.144],
-        [0.50, 0.64, 0.076, 0.172],
-        [0.58, 0.73, 0.098, 0.198],
+        [0.18, 0.28, 0.006, 0.046],
+        [0.25, 0.37, 0.018, 0.072],
+        [0.33, 0.46, 0.032, 0.100],
+        [0.41, 0.55, 0.048, 0.126],
+        [0.50, 0.64, 0.066, 0.148],
+        [0.58, 0.73, 0.084, 0.168],
       ];
 
       const ornaments = [
-        [0.485, 0.30, [238, 48, 52]], [0.516, 0.34, [248, 208, 86]],
-        [0.460, 0.41, [235, 242, 250]], [0.540, 0.43, [238, 48, 52]],
-        [0.494, 0.49, [248, 208, 86]], [0.434, 0.55, [238, 48, 52]],
-        [0.558, 0.56, [235, 242, 250]], [0.468, 0.63, [248, 208, 86]],
-        [0.532, 0.65, [238, 48, 52]], [0.418, 0.69, [248, 208, 86]],
-        [0.580, 0.68, [238, 48, 52]],
+        [treeCx - 0.015, 0.30, [238, 48, 52]], [treeCx + 0.016, 0.34, [248, 208, 86]],
+        [treeCx - 0.036, 0.41, [235, 242, 250]], [treeCx + 0.036, 0.43, [238, 48, 52]],
+        [treeCx - 0.006, 0.49, [248, 208, 86]], [treeCx - 0.056, 0.55, [238, 48, 52]],
+        [treeCx + 0.052, 0.56, [235, 242, 250]], [treeCx - 0.028, 0.63, [248, 208, 86]],
+        [treeCx + 0.030, 0.65, [238, 48, 52]], [treeCx - 0.070, 0.69, [248, 208, 86]],
+        [treeCx + 0.072, 0.68, [238, 48, 52]],
       ];
 
       const stalls = [
-        { x0: 0.01, x1: 0.145, roofY: 0.51, bodyY: 0.565, stripe: true },
-        { x0: 0.155, x1: 0.275, roofY: 0.53, bodyY: 0.58, stripe: false },
-        { x0: 0.725, x1: 0.845, roofY: 0.53, bodyY: 0.58, stripe: false },
-        { x0: 0.855, x1: 0.99, roofY: 0.51, bodyY: 0.565, stripe: true },
+        { x0: 0.01, x1: 0.140, roofY: 0.51, bodyY: 0.565, stripe: true },
+        { x0: 0.148, x1: 0.258, roofY: 0.53, bodyY: 0.58, stripe: false },
+        { x0: 0.742, x1: 0.855, roofY: 0.53, bodyY: 0.58, stripe: false },
+        { x0: 0.862, x1: 0.99, roofY: 0.51, bodyY: 0.565, stripe: true },
       ];
 
       for (let y = 0; y < H; y++) {
@@ -1815,8 +1817,8 @@
             }
           }
 
-          // 중앙 대형 크리스마스 트리
-          if (u >= 0.480 && u <= 0.520 && v >= 0.70 && v <= 0.765) {
+          // 중앙 우측 대형 크리스마스 트리
+          if (u >= treeCx - 0.018 && u <= treeCx + 0.018 && v >= 0.70 && v <= 0.765) {
             mat = 0; r = 56; g = 34; b = 18;
           }
           for (let t = 0; t < tiers.length; t++) {
@@ -1824,8 +1826,8 @@
             if (v >= y0 && v <= y1) {
               const prog = (v - y0) / (y1 - y0);
               const hw = w0 + (w1 - w0) * prog;
-              const droop = 0.009 * Math.sin((u - 0.50) * 95 + t * 2.0) * prog;
-              const dxC = u - 0.50;
+              const droop = 0.009 * Math.sin((u - treeCx) * 95 + t * 2.0) * prog;
+              const dxC = u - treeCx;
               if (Math.abs(dxC) <= hw + droop) {
                 mat = 4;
                 const n = noise2(u * 135, v * 115);
@@ -1853,6 +1855,102 @@
             }
           }
 
+          // -----------------------------------------------------------------
+          // 얀 후스 동상 (Pomník Mistra Jana Husa) — 전경 좌중앙
+          //  - 3단 화강암 기단 + 눈 쌓인 상판 + 황동 명판
+          //  - 청동 파티나(베르디그리) 후스파 군상(좌) + 망명자·모자상(우)
+          //  - 중앙 높이 솟은 얀 후스 입상 (긴 망토, 고딕 성당을 향한 머리)
+          // -----------------------------------------------------------------
+          const hdu = u - husCx;
+          const hadu = Math.abs(hdu);
+          // 1) 3단 계단식 어두운 화강암 기단
+          const inStep1 = v >= 0.778 && v <= 0.806 && hadu <= 0.104;
+          const inStep2 = v >= 0.752 && v < 0.778 && hadu <= 0.092;
+          const inStep3 = v >= 0.728 && v < 0.752 && hadu <= 0.080;
+          if (inStep1 || inStep2 || inStep3) {
+            mat = 0;
+            const gn = noise2(u * 90, v * 70) * 14;
+            const isSnowCap =
+              (inStep1 && v < 0.785 && hadu > 0.088) ||
+              (inStep2 && v < 0.759 && hadu > 0.076) ||
+              (inStep3 && v < 0.735);
+            if (isSnowCap) {
+              r = 188 + gn * 0.6; g = 204 + gn * 0.6; b = 228 + gn * 0.6;
+            } else {
+              const tierShade = inStep1 ? 0.78 : inStep2 ? 0.90 : 1.02;
+              r = (66 + gn) * tierShade;
+              g = (64 + gn) * tierShade;
+              b = (74 + gn) * tierShade;
+              // 중앙 전면 황금빛 청동 명판 ("Pravda vítězí" 상징)
+              if (inStep2 && hadu <= 0.028 && v >= 0.761 && v <= 0.772) {
+                r = 168; g = 136; b = 76;
+              }
+            }
+          }
+
+          // 2) 좌/우 청동 파티나(Verdigris) 군상 실루엣
+          const drawBronze = (uOff, vTop, baseW, topW, skew = 0) => {
+            const topY = vTop;
+            if (v >= topY && v <= 0.730) {
+              const p = clamp01((v - topY) / (0.730 - topY));
+              const center = husCx + uOff + skew * p;
+              const hw = topW + (baseW - topW) * Math.sqrt(p);
+              const d = u - center;
+              if (Math.abs(d) <= hw) {
+                mat = 0;
+                const fold = 0.74 + 0.26 * Math.sin((u - husCx) * 155 + v * 18);
+                const rim = Math.abs(d) > hw * 0.68 ? 1.18 : 1.0;
+                const snowTop = v < topY + 0.008 && d < hw * 0.45;
+                if (snowTop) {
+                  r = 196; g = 212; b = 236;
+                } else {
+                  // 베르디그리 청동 (어두운 청록~따뜻한 올리브 브론즈)
+                  r = (58 + 26 * fold) * rim;
+                  g = (98 + 34 * fold) * rim;
+                  b = (90 + 26 * fold) * rim;
+                }
+                return true;
+              }
+            }
+            return false;
+          };
+
+          // 좌측: 승리한 후스파 전사들 군상 (점차 바깥으로 기울어지는 역동적 실루엣)
+          drawBronze(-0.056, 0.668, 0.022, 0.011, -0.010);
+          drawBronze(-0.036, 0.636, 0.024, 0.012, -0.006);
+          // 우측: 망명자와 어머니·아이 군상
+          drawBronze(0.054, 0.664, 0.022, 0.011, 0.009);
+          drawBronze(0.032, 0.642, 0.022, 0.011, 0.004);
+          // 군상 하단 연결 망토(아르누보 덩어리감)
+          if (v >= 0.692 && v <= 0.730 && hadu <= 0.074 - (0.730 - v) * 0.35) {
+            mat = 0;
+            const fold = 0.75 + 0.25 * Math.sin(u * 140 + v * 22);
+            r = 50 + 24 * fold;
+            g = 86 + 32 * fold;
+            b = 80 + 24 * fold;
+          }
+
+          // 3) 중앙 얀 후스 입상 (우뚝 솟은 긴 수도사 망토 + 머리)
+          drawBronze(0.0, 0.562, 0.022, 0.013, 0.0);
+          // 후스의 머리 (살짝 오른쪽 틴 성당 쪽을 바라보는 형태)
+          const hdx = (u - (husCx + 0.002)) / 0.011;
+          const hdy = (v - 0.542) / 0.020;
+          if (hdx * hdx + hdy * hdy <= 1.0) {
+            mat = 0;
+            if (hdy < -0.58) {
+              r = 204; g = 218; b = 240; // 머리 위 소복한 눈
+            } else {
+              const lit = hdx > -0.15 ? 1.18 : 0.86;
+              r = 76 * lit; g = 114 * lit; b = 104 * lit;
+            }
+          }
+          // 오른팔/가슴을 감싸는 청동 어깨 망토 윤곽 하이라이트
+          if (v >= 0.566 && v <= 0.582 && hadu <= 0.017) {
+            r = Math.min(255, r + 18);
+            g = Math.min(255, g + 22);
+            b = Math.min(255, b + 16);
+          }
+
           const o = idx * 3;
           albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
           matBuf[idx] = mat;
@@ -1862,6 +1960,7 @@
       const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([2, 3, 5]), 152);
       const stallK = new Float32Array(N_PIX);
       const treeK = new Float32Array(N_PIX);
+      const husK = new Float32Array(N_PIX);
       const cobbleReflK = new Float32Array(N_PIX);
       for (let y = 0; y < H; y++) {
         const v = y / (H - 1);
@@ -1870,18 +1969,22 @@
           const idx = y * W + x;
           const mat = matBuf[idx];
           if (mat === 2) continue;
-          const dt = Math.pow((u - 0.50) / 0.25, 2) + Math.pow((v - 0.52) / 0.34, 2);
+          const dt = Math.pow((u - treeCx) / 0.23, 2) + Math.pow((v - 0.52) / 0.34, 2);
           if (dt < 2.0) treeK[idx] = Math.exp(-dt * 2.0) * 0.42;
-          const dL = Math.pow((u - 0.14) / 0.20, 2) + Math.pow((v - 0.62) / 0.22, 2);
-          const dR = Math.pow((u - 0.86) / 0.20, 2) + Math.pow((v - 0.62) / 0.22, 2);
+          // 얀 후스 동상 하단 -> 상단으로 비추는 따뜻한 황금 업라이트
+          const dh = Math.pow((u - husCx) / 0.13, 2) + Math.pow((v - 0.67) / 0.18, 2);
+          if (dh < 2.2) husK[idx] = Math.exp(-dh * 1.9) * 0.48;
+          const dL = Math.pow((u - 0.13) / 0.19, 2) + Math.pow((v - 0.62) / 0.22, 2);
+          const dR = Math.pow((u - 0.87) / 0.19, 2) + Math.pow((v - 0.62) / 0.22, 2);
           if (dL < 2.0) stallK[idx] += Math.exp(-dL * 1.9) * 0.54;
           if (dR < 2.0) stallK[idx] += Math.exp(-dR * 1.9) * 0.54;
           if (mat === 1) {
             const depth = (v - groundY) / (1 - groundY);
             cobbleReflK[idx] =
-              (Math.exp(-Math.pow((u - 0.50) / 0.16, 2)) * 0.7 +
-                Math.exp(-Math.pow((u - 0.14) / 0.12, 2)) * 0.85 +
-                Math.exp(-Math.pow((u - 0.86) / 0.12, 2)) * 0.85) *
+              (Math.exp(-Math.pow((u - treeCx) / 0.15, 2)) * 0.7 +
+                Math.exp(-Math.pow((u - husCx) / 0.10, 2)) * 0.65 +
+                Math.exp(-Math.pow((u - 0.13) / 0.11, 2)) * 0.85 +
+                Math.exp(-Math.pow((u - 0.87) / 0.11, 2)) * 0.85) *
               (1 - depth * 0.58);
           }
         }
@@ -1889,12 +1992,12 @@
 
       // 트리 64개 + 좌/우 마켓 처마 가랜드 24개 = 88개
       const bulbs = buildTreeBulbs(rand, NOTE_T, SCORE.silentStart, {
-        startIdx: 0, count: 64, cx: 0.50, yBottom: 0.71, yTop: 0.21, wTop: 0.014, wRange: 0.172, swirls: 6.4,
+        startIdx: 0, count: 64, cx: treeCx, yBottom: 0.71, yTop: 0.21, wTop: 0.013, wRange: 0.148, swirls: 6.4,
       });
       for (let j = 0; j < 24; j++) {
         const isLeft = j < 12;
         const k = isLeft ? j : j - 12;
-        const vx = isLeft ? 0.02 + k * 0.022 : 0.735 + k * 0.022;
+        const vx = isLeft ? 0.02 + k * 0.021 : 0.75 + k * 0.021;
         const sag = Math.sin((k / 11) * Math.PI) * 0.020;
         const vy = 0.562 + sag;
         bulbs.push({
@@ -1920,8 +2023,8 @@
 
       data = {
         albedoRGB, aoBuf, matBuf, edgeGlyph, bulbs,
-        starX: Math.round(W * 0.50), starY: Math.round(H * 0.165),
-        stallK, treeK, cobbleReflK, snow,
+        starX: Math.round(W * treeCx), starY: Math.round(H * 0.165),
+        stallK, treeK, husK, cobbleReflK, snow,
       };
     }
 
@@ -1949,6 +2052,8 @@
           if (sk > 0) { r += sk * 185; g += sk * 116; b += sk * 42; }
           const tk = d.treeK[i] * treeWarmth;
           if (tk > 0) { r += tk * 150; g += tk * 114; b += tk * 54; }
+          const hk = d.husK[i] * ramp;
+          if (hk > 0) { r += hk * 145; g += hk * 110; b += hk * 58; }
           if (mat === 1 && d.cobbleReflK[i] > 0) {
             const rf = d.cobbleReflK[i] * (0.45 * flicker + 0.55 * treeWarmth);
             r += rf * 118; g += rf * 80; b += rf * 34;
@@ -1956,8 +2061,9 @@
           frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
         }
 
-        // 천문시계탑 은은한 황금빛 글로우
+        // 천문시계탑 은은한 황금빛 글로우 + 얀 후스 동상 바닥 업라이트
         addGlow(frameRGB, Math.round(W * 0.302), Math.round(H * 0.42), 210 * flicker, 170 * flicker, 82 * flicker, 4, 0.8);
+        addGlow(frameRGB, Math.round(W * 0.355), Math.round(H * 0.785), 165 * ramp, 128 * ramp, 68 * ramp, 4, 0.55);
 
         for (let i = 0; i < d.snow.length; i++) {
           const s = d.snow[i];
