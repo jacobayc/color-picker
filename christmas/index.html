@@ -428,6 +428,22 @@
       font-size: 12px;
     }
 
+    #btnSettings {
+      width: 36px;
+      padding-left: 0;
+      padding-right: 0;
+      text-align: center;
+    }
+
+    #btnSettings::before,
+    #btnSettings::after,
+    #btnSettings:hover::before,
+    #btnSettings:hover::after {
+      content: none;
+      display: none;
+      width: 0;
+    }
+
     .label-short { display: none; }
 
     @media (max-width: 640px) {
