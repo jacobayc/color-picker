@@ -506,6 +506,40 @@
       font-family: var(--font-mono);
     }
 
+    .stat-mistake-btn {
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 2px 6px;
+      margin: -2px -4px;
+      border-radius: 2px;
+      color: inherit;
+      font-size: inherit;
+      transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .stat-mistake-btn:hover {
+      background: var(--surface-alt);
+      border-color: var(--border);
+    }
+
+    .stat-mistake-btn.has-history {
+      cursor: pointer;
+    }
+
+    .stat-mistake-btn.has-wrong {
+      color: var(--danger);
+      background: var(--danger-bg);
+      border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+    }
+
+    .stat-mistake-btn.has-wrong strong {
+      color: var(--danger);
+    }
+
+    .stat-mistake-btn.has-wrong:hover {
+      border-color: var(--danger);
+    }
+
     .pause-toggle {
       border: 1px solid var(--border);
       background: var(--surface);
@@ -620,6 +654,7 @@
     .cell.conflict {
       color: var(--danger) !important;
       background: var(--danger-bg) !important;
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--danger) 48%, transparent);
     }
 
     .cell.conflict.selected {
@@ -1451,7 +1486,7 @@
               <span class="pill ok" id="metaUnique" title="유일 해 검증 완료">유일해 ✓</span>
             </div>
             <div class="meta-right">
-              <span class="stat-inline">실수 <strong class="mono" id="metaMistakes">0</strong></span>
+              <button type="button" class="stat-inline stat-mistake-btn" id="mistakeLocateBtn" title="클릭해서 실수 위치 확인">실수 <strong class="mono" id="metaMistakes">0</strong></button>
               <span class="stat-inline">힌트 <strong class="mono" id="metaHints">0</strong></span>
               <span class="stat-inline mono"><strong id="metaTimer">00:00</strong></span>
               <button class="pause-toggle" id="pauseBtn">일시정지</button>
@@ -2528,11 +2563,71 @@
       if (pos !== -1) arr.splice(pos, 1);
     }
 
-    function pushUndoSnapshot() {
+    function getWrongIndices() {
+      if (!current) return [];
+      const wrong = [];
+      for (let i = 0; i < current.board.length; i++) {
+        if (current.initial[i] === 0 && current.board[i] !== 0 && current.board[i] !== current.solution[i]) {
+          wrong.push(i);
+        }
+      }
+      return wrong;
+    }
+
+    function getLastMistakeMove() {
+      if (!current || !current.moves.length) return null;
+      for (let i = current.moves.length - 1; i >= 0; i--) {
+        const m = current.moves[i];
+        if (m.type === 'set' && m.next !== 0 && m.next !== current.solution[m.idx]) {
+          return m;
+        }
+      }
+      return null;
+    }
+
+    function formatCellPos(idx) {
+      if (!current || idx < 0) return '';
+      const r = Math.floor(idx / current.size) + 1;
+      const c = (idx % current.size) + 1;
+      return `${r}행 ${c}열`;
+    }
+
+    function locateMistake() {
+      if (!current) return;
+      const wrong = getWrongIndices();
+      if (wrong.length > 0) {
+        const curPos = wrong.indexOf(selectedIdx);
+        const nextPos = curPos >= 0 ? (curPos + 1) % wrong.length : 0;
+        const target = wrong[nextPos];
+        selectedIdx = target;
+        renderBoard();
+        const label = wrong.length > 1 ? `현재 오답 ${nextPos + 1}/${wrong.length}` : '현재 오답';
+        showToast(`${label}: ${formatCellPos(target)} (${current.board[target]})`);
+        return;
+      }
+
+      const last = getLastMistakeMove();
+      if (last) {
+        selectedIdx = last.idx;
+        renderBoard();
+        showToast(`현재 보드에는 오답이 없어요 · 최근 실수: ${formatCellPos(last.idx)} (${last.next}) · 누적 ${current.mistakes}회`);
+        return;
+      }
+
+      if (current.mistakes > 0) {
+        showToast(`현재 보드에는 오답이 없어요 (누적 실수 기록 ${current.mistakes}회)`);
+      } else {
+        showToast('현재까지 실수가 없어요!');
+      }
+    }
+
+    function pushUndoSnapshot(changedIdx = selectedIdx) {
       undoStack.push({
         board: current.board.slice(),
         notes: current.notes.map(a => a.slice()),
-        hintedIndices: current.hintedIndices.slice()
+        hintedIndices: current.hintedIndices.slice(),
+        selectedIdx,
+        changedIdx
       });
       if (undoStack.length > 150) undoStack.shift();
       redoStack = [];
@@ -2544,7 +2639,7 @@
 
       if (noteMode) {
         if (current.board[selectedIdx] !== 0) return;
-        pushUndoSnapshot();
+        pushUndoSnapshot(selectedIdx);
         const arr = current.notes[selectedIdx];
         const pos = arr.indexOf(digit);
         if (pos === -1) { arr.push(digit); arr.sort((a, b) => a - b); }
@@ -2558,7 +2653,7 @@
 
       const prev = current.board[selectedIdx];
       const next = prev === digit ? 0 : digit;
-      pushUndoSnapshot();
+      pushUndoSnapshot(selectedIdx);
       current.board[selectedIdx] = next;
       current.notes[selectedIdx] = [];
 
@@ -2566,10 +2661,12 @@
       const hPos = current.hintedIndices.indexOf(selectedIdx);
       if (hPos !== -1) current.hintedIndices.splice(hPos, 1);
 
+      let madeMistake = false;
       if (next !== 0) {
         if (settings.autoNotes) clearNotesInPeers(selectedIdx, next);
         if (settings.checkMistakes && next !== current.solution[selectedIdx]) {
           current.mistakes++;
+          madeMistake = true;
         }
         recordMove(selectedIdx, prev, next, 'set');
       } else {
@@ -2581,6 +2678,9 @@
       renderNumpad();
       renderMeta();
       updateUndoRedoBtns();
+      if (madeMistake) {
+        showToast(`오답: ${formatCellPos(selectedIdx)} (${next}) · 누적 실수 ${current.mistakes}회`);
+      }
       checkComplete();
     }
 
@@ -2590,7 +2690,7 @@
       const hasNotes = current.notes[selectedIdx].length > 0;
       if (prev === 0 && !hasNotes) return;
 
-      pushUndoSnapshot();
+      pushUndoSnapshot(selectedIdx);
       current.board[selectedIdx] = 0;
       current.notes[selectedIdx] = [];
       const hPos = current.hintedIndices.indexOf(selectedIdx);
@@ -2599,6 +2699,7 @@
       saveRecords();
       renderBoard();
       renderNumpad();
+      renderMeta();
       updateUndoRedoBtns();
     }
 
@@ -2613,7 +2714,7 @@
         if (!candidates.length) return;
         target = candidates[Math.floor(Math.random() * candidates.length)];
       }
-      pushUndoSnapshot();
+      pushUndoSnapshot(target);
       const prev = current.board[target];
       const ans = current.solution[target];
       current.board[target] = ans;
@@ -2631,37 +2732,66 @@
 
     function undo() {
       if (!current || !undoStack.length || paused || current.status !== 'in_progress') return;
+      const snap = undoStack.pop();
+      const targetIdx = typeof snap.changedIdx === 'number' && snap.changedIdx >= 0 ? snap.changedIdx : snap.selectedIdx;
+      const undoneVal = targetIdx >= 0 ? current.board[targetIdx] : 0;
+      const restoredVal = targetIdx >= 0 ? snap.board[targetIdx] : 0;
+      const wasWrong = targetIdx >= 0
+        && current.initial[targetIdx] === 0
+        && undoneVal !== 0
+        && undoneVal !== restoredVal
+        && undoneVal !== current.solution[targetIdx];
+
       redoStack.push({
         board: current.board.slice(),
         notes: current.notes.map(a => a.slice()),
-        hintedIndices: current.hintedIndices.slice()
+        hintedIndices: current.hintedIndices.slice(),
+        selectedIdx,
+        changedIdx: targetIdx
       });
-      const snap = undoStack.pop();
+
       current.board = snap.board;
       current.notes = snap.notes;
       current.hintedIndices = snap.hintedIndices;
+      if (typeof targetIdx === 'number' && targetIdx >= 0) selectedIdx = targetIdx;
       current.updatedAt = Date.now();
       saveRecords();
       renderBoard();
       renderNumpad();
+      renderMeta();
       updateUndoRedoBtns();
+
+      if (wasWrong) {
+        const remain = getWrongIndices().length;
+        const tail = remain > 0
+          ? `남은 오답 ${remain}칸`
+          : '현재 보드에 오답 없음 (실수 기록은 누적 유지)';
+        showToast(`실수 칸 취소: ${formatCellPos(targetIdx)} (${undoneVal}) · ${tail}`);
+      }
     }
 
     function redo() {
       if (!current || !redoStack.length || paused || current.status !== 'in_progress') return;
+      const snap = redoStack.pop();
+      const targetIdx = typeof snap.changedIdx === 'number' && snap.changedIdx >= 0 ? snap.changedIdx : snap.selectedIdx;
+
       undoStack.push({
         board: current.board.slice(),
         notes: current.notes.map(a => a.slice()),
-        hintedIndices: current.hintedIndices.slice()
+        hintedIndices: current.hintedIndices.slice(),
+        selectedIdx,
+        changedIdx: targetIdx
       });
-      const snap = redoStack.pop();
+
       current.board = snap.board;
       current.notes = snap.notes;
       current.hintedIndices = snap.hintedIndices;
+      if (typeof targetIdx === 'number' && targetIdx >= 0) selectedIdx = targetIdx;
       current.updatedAt = Date.now();
       saveRecords();
       renderBoard();
       renderNumpad();
+      renderMeta();
       updateUndoRedoBtns();
     }
 
@@ -2839,6 +2969,17 @@
       $('metaDiff').textContent = `${cfg.label} · ${current.size}×${current.size}`;
       $('metaAttempt').textContent = `${current.attempt}회차`;
       $('metaMistakes').textContent = String(current.mistakes);
+      const wrongCount = getWrongIndices().length;
+      const mistakeBtn = $('mistakeLocateBtn');
+      mistakeBtn.classList.toggle('has-wrong', wrongCount > 0);
+      mistakeBtn.classList.toggle('has-history', wrongCount > 0 || current.mistakes > 0);
+      if (wrongCount > 0) {
+        mistakeBtn.title = `현재 오답 ${wrongCount}칸 (클릭해서 위치로 이동)`;
+      } else if (current.mistakes > 0) {
+        mistakeBtn.title = `현재 보드에는 오답이 없어요 · 누적 실수 ${current.mistakes}회 (클릭해서 이전 실수 위치 보기)`;
+      } else {
+        mistakeBtn.title = '현재까지 실수 없음';
+      }
       $('metaHints').textContent = String(current.hints);
       $('metaTimer').textContent = formatTime(current.elapsedSec);
       $('infoLogic').textContent = LOGIC_LABEL[current.logicLevel] || '검증 완료';
@@ -3134,6 +3275,7 @@
       $('newGameBtn').addEventListener('click', () => startNewGame(selectedDiff));
       $('pauseBtn').addEventListener('click', togglePause);
       $('resumeBtn').addEventListener('click', togglePause);
+      $('mistakeLocateBtn').addEventListener('click', locateMistake);
       $('undoBtn').addEventListener('click', undo);
       $('redoBtn').addEventListener('click', redo);
       $('eraseBtn').addEventListener('click', eraseCell);
