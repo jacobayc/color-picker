@@ -677,45 +677,46 @@
   }
 
   // =========================================================================
-  // SCENE 1: 눈 내리는 유럽 광장 (Snowy European Plaza)
-  //  - 좌우 목조/석조 상점 따뜻한 쇼윈도, 빈티지 가스 가로등, 코블스톤 반사
-  //  - 대형 트리 전구 70개 + 상점 처마 가랜드 18개 = 88개
+  // SCENE 1: 스트라스부르 성당 앞 (Cathédrale Notre-Dame de Strasbourg)
+  //  - 붉은 보주(Vosges) 사암 대성당: 좌측 142m 단일 첨탑 + 우측 평탄한 미완성 탑 + 장미창
+  //  - 좌/우 알자스 전통 목골조(Colombages) 주택 & 메종 카메르첼 풍 건물 + 광장 트리
+  //  - 대성당 앞 대형 트리 64개 + 목골조 처마/마켓 가랜드 24개 = 88개
   // =========================================================================
-  function createPlazaScene(SCORE, NOTE_T) {
+  function createStrasbourgScene(SCORE, NOTE_T) {
     let data = null;
 
     function buildAndBake() {
       const rand = makeRng(20261225);
       const albedoRGB = new Float32Array(N_PIX * 3);
-      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=cobble, 2=sky, 3=windowGlow, 4=tree, 5=ornament
+      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=cobble, 2=sky, 3=warmGlow, 4=tree, 5=ornament
       const aoBuf = new Float32Array(N_PIX);
       aoBuf.fill(1.0);
 
-      const groundY = 0.72;
+      const groundY = 0.725;
+      const treeCx = 0.645; // 성당 좌측 첨탑/장미창이 가려지지 않도록 우중앙 배치
       const tiers = [
-        [0.145, 0.255, 0.006, 0.056],
-        [0.215, 0.340, 0.022, 0.088],
-        [0.295, 0.435, 0.042, 0.122],
-        [0.380, 0.530, 0.062, 0.155],
-        [0.468, 0.625, 0.084, 0.184],
-        [0.558, 0.725, 0.106, 0.212],
+        [0.24, 0.34, 0.006, 0.044],
+        [0.31, 0.42, 0.018, 0.068],
+        [0.39, 0.50, 0.032, 0.094],
+        [0.47, 0.58, 0.048, 0.118],
+        [0.55, 0.66, 0.064, 0.140],
+        [0.62, 0.73, 0.080, 0.158],
       ];
 
-      // 좌/우 상점 스펙
-      const buildings = [
-        { x0: 0.00, x1: 0.135, roofY: 0.25, wallC: [88, 66, 58], trimC: [44, 28, 22], winY: [0.46, 0.66], winXs: [0.028, 0.095] },
-        { x0: 0.135, x1: 0.255, roofY: 0.33, wallC: [112, 86, 68], trimC: [52, 34, 24], winY: [0.49, 0.66], winXs: [0.165, 0.222] },
-        { x0: 0.745, x1: 0.865, roofY: 0.32, wallC: [98, 72, 62], trimC: [48, 30, 22], winY: [0.49, 0.66], winXs: [0.778, 0.835] },
-        { x0: 0.865, x1: 1.00, roofY: 0.24, wallC: [78, 62, 74], trimC: [42, 26, 24], winY: [0.45, 0.66], winXs: [0.905, 0.968] },
+      // 알자스 전통 하프팀버(목골조) 건물들
+      const houses = [
+        { x0: 0.00, x1: 0.125, roofY: 0.25, wallC: [164, 134, 108], trimC: [56, 34, 24], winYs: [0.40, 0.55] },
+        { x0: 0.125, x1: 0.235, roofY: 0.31, wallC: [142, 108, 92], trimC: [48, 28, 20], winYs: [0.44, 0.58] },
+        { x0: 0.775, x1: 0.885, roofY: 0.30, wallC: [154, 122, 102], trimC: [52, 32, 22], winYs: [0.43, 0.57] },
+        { x0: 0.885, x1: 1.00, roofY: 0.24, wallC: [132, 118, 114], trimC: [46, 30, 24], winYs: [0.40, 0.55] },
       ];
 
-      const plazaOrnaments = [
-        [0.482, 0.27, [235, 48, 52]], [0.518, 0.31, [246, 206, 86]],
-        [0.455, 0.38, [232, 240, 250]], [0.542, 0.40, [235, 48, 52]],
-        [0.495, 0.46, [246, 206, 86]], [0.428, 0.52, [235, 48, 52]],
-        [0.562, 0.53, [232, 240, 250]], [0.465, 0.60, [246, 206, 86]],
-        [0.535, 0.62, [235, 48, 52]], [0.415, 0.67, [246, 206, 86]],
-        [0.585, 0.66, [235, 48, 52]], [0.498, 0.56, [232, 240, 250]],
+      const ornaments = [
+        [treeCx - 0.014, 0.36, [238, 48, 52]], [treeCx + 0.016, 0.40, [248, 208, 86]],
+        [treeCx - 0.036, 0.47, [235, 242, 250]], [treeCx + 0.036, 0.49, [238, 48, 52]],
+        [treeCx - 0.008, 0.55, [248, 208, 86]], [treeCx - 0.056, 0.61, [238, 48, 52]],
+        [treeCx + 0.052, 0.62, [235, 242, 250]], [treeCx - 0.030, 0.68, [248, 208, 86]],
+        [treeCx + 0.034, 0.69, [238, 48, 52]],
       ];
 
       for (let y = 0; y < H; y++) {
@@ -723,89 +724,121 @@
         for (let x = 0; x < W; x++) {
           const u = x / (W - 1);
           const idx = y * W + x;
-          let mat = 2; // 기본 하늘
+          let mat = 2;
           let r = 0, g = 0, b = 0;
 
-          // 깊은 유럽 겨울 밤하늘 + 별
+          // 겨울 알자스 밤하늘 + 별 + 달
           const skyT = clamp01(v / groundY);
-          r = 10 + 22 * skyT;
-          g = 16 + 34 * skyT;
-          b = 42 + 64 * skyT;
-          if (v < 0.45 && hash2(Math.floor(u * 190), Math.floor(v * 95)) > 0.992) {
+          r = 10 + 22 * skyT; g = 14 + 28 * skyT; b = 40 + 62 * skyT;
+          if (v < 0.42 && hash2(Math.floor(u * 195), Math.floor(v * 92)) > 0.992) {
             r = 228; g = 238; b = 255;
           }
-          // 은은한 보름달 (좌상단)
-          const moonD = Math.hypot((u - 0.34) / 0.024, (v - 0.16) / 0.044);
-          if (moonD <= 1.0) { r = 246; g = 240; b = 205; }
+          const moonD = Math.hypot((u - 0.72) / 0.022, (v - 0.14) / 0.040);
+          if (moonD <= 1.0) { r = 248; g = 242; b = 208; }
           else if (moonD < 3.4) {
-            const mh = Math.exp(-moonD * 0.85) * 0.42;
+            const mh = Math.exp(-moonD * 0.85) * 0.38;
             r += mh * 85; g += mh * 100; b += mh * 145;
           }
 
-          // 원경 성당/시계탑 실루엣 (트리 뒤 양쪽)
-          if (v >= 0.24 && v < groundY) {
-            // 시계탑 (좌측 원경)
-            if (u >= 0.285 && u <= 0.345 && v >= 0.36) {
-              mat = 0; r = 24; g = 28; b = 46;
-              if (Math.hypot((u - 0.315) / 0.013, (v - 0.42) / 0.023) < 1.0) {
-                mat = 3; r = 245; g = 212; b = 132;
+          // -----------------------------------------------------------------
+          // 스트라스부르 대성당 (분홍빛 보주 사암 + 비대칭 단일 첨탑 + 장미창)
+          //  - 좌탑: u 0.255..0.345 + 142m 뾰족한 고딕 첨탑 (v 0.06..0.28)
+          //  - 중앙 본체: u 0.345..0.505 (웅장한 장미창 & 고딕 아치 정문)
+          //  - 우탑: u 0.505..0.595 (평탄한 미완성 테라스 탑)
+          // -----------------------------------------------------------------
+          const sandNoise = noise2(u * 110, v * 85);
+          const inCathedralBase = u >= 0.252 && u <= 0.598 && v >= 0.29 && v < groundY;
+          const inLeftSpire = v >= 0.055 && v < 0.29 && Math.abs(u - 0.300) <= ((v - 0.055) / 0.235) * 0.046;
+          const inRightFlatTower = u >= 0.505 && u <= 0.598 && v >= 0.26 && v < 0.29;
+          if (inCathedralBase || inLeftSpire || inRightFlatTower) {
+            mat = 0;
+            // 분홍빛 보주 사암(Pink Vosges Sandstone)
+            const rib = Math.abs(Math.sin((u - 0.252) * 185)) < 0.14;
+            const horiz = Math.abs(Math.sin(v * 95)) < 0.08;
+            const shade = rib ? 0.78 : horiz ? 0.84 : 1.0;
+            r = (146 + 24 * sandNoise) * shade;
+            g = (98 + 16 * sandNoise) * shade;
+            b = (86 + 14 * sandNoise) * shade;
+
+            // 좌측 첨탑 고딕 투각 디테일 & 눈
+            if (inLeftSpire) {
+              const spEdge = Math.abs(u - 0.300) > ((v - 0.055) / 0.235) * 0.036;
+              const filigree = ((Math.floor(u * 190) + Math.floor(v * 80)) % 3 === 0) && v > 0.11;
+              if (v < 0.095) { r = 236; g = 212; b = 148; } // 첨탑 십자가 끝
+              else if (spEdge) { r = 198; g = 210; b = 232; } // 첨탑 모서리 눈
+              else if (filigree) { r = 56; g = 40; b = 46; } // 고딕 레이스 창
+            }
+            // 우측 미완성 평탄 탑 테라스 눈
+            if (inRightFlatTower && v < 0.270) {
+              r = 214; g = 226; b = 244;
+            }
+            // 중앙 대성당 상징적인 스테인드글라스 장미창 (u = 0.425, v = 0.45)
+            const rdx = (u - 0.425) / 0.048;
+            const rdy = (v - 0.45) / 0.082;
+            const rd2 = rdx * rdx + rdy * rdy;
+            if (rd2 <= 1.0) {
+              const ang = Math.atan2(rdy, rdx);
+              const spoke = Math.abs(Math.sin(ang * 6.0)) < 0.16;
+              const ring = Math.abs(Math.sqrt(rd2) - 0.56) < 0.07 || rd2 > 0.86;
+              if (spoke || ring) { r = 68; g = 46; b = 44; }
+              else {
+                mat = 3;
+                const inner = rd2 < 0.26;
+                r = inner ? 255 : 238;
+                g = inner ? 214 : (Math.sin(ang * 6) > 0 ? 96 : 168);
+                b = inner ? 108 : 72;
               }
             }
-            if (u >= 0.280 && u <= 0.350 && v >= 0.24 && v < 0.36) {
-              const prog = (v - 0.24) / 0.12;
-              if (Math.abs(u - 0.315) <= prog * 0.034) {
-                mat = 0; r = prog < 0.3 ? 195 : 22; g = prog < 0.3 ? 210 : 28; b = prog < 0.3 ? 235 : 48;
-              }
-            }
-            // 원경 지붕라인
-            const skyLine = 0.54 + 0.025 * Math.sin(u * 38) + (Math.abs(u - 0.67) < 0.04 ? -0.10 : 0);
-            if (v >= skyLine && u > 0.24 && u < 0.76) {
-              mat = 0; r = 26; g = 30; b = 48;
-              if (Math.abs(v - skyLine) < 0.012) { r = 165; g = 182; b = 215; } // 눈 덮인 지붕
-              // 원경 작은 불 켜진 창
-              if (v > skyLine + 0.03 && ((Math.floor(u * 90) + Math.floor(v * 35)) % 7 === 0) &&
-                  (u * 90) % 1 > 0.3 && (u * 90) % 1 < 0.7 && (v * 35) % 1 > 0.25 && (v * 35) % 1 < 0.75) {
-                mat = 3; r = 232; g = 178; b = 96;
+            // 하단 3연 고딕 아치 정문 (포털)
+            for (const px of [0.345, 0.425, 0.505]) {
+              const pw = px === 0.425 ? 0.028 : 0.020;
+              const ph = px === 0.425 ? 0.125 : 0.095;
+              if (Math.abs(u - px) <= pw && v >= groundY - ph && v < groundY) {
+                const arch = (v - (groundY - ph)) / ph;
+                if (arch > 0.35 || Math.abs(u - px) <= pw * (0.35 + arch * 1.85)) {
+                  mat = 3; r = 216; g = 148; b = 68;
+                  if (Math.abs(u - px) < 0.004 || v > groundY - 0.018) { mat = 0; r = 64; g = 40; b = 34; }
+                }
               }
             }
           }
 
-          // 좌/우 유럽 목조 상점
-          for (const bd of buildings) {
-            if (u >= bd.x0 && u <= bd.x1 && v >= bd.roofY - 0.05 && v < groundY) {
-              const roofLine = bd.roofY + (bd.x0 < 0.5 ? (u - bd.x0) * 0.45 : (bd.x1 - u) * 0.45);
+          // 좌/우 알자스 전통 목골조(Colombages) 주택
+          for (const bd of houses) {
+            if (u >= bd.x0 && u <= bd.x1 && v >= bd.roofY - 0.04 && v < groundY) {
+              const roofLine = bd.roofY + (bd.x0 < 0.5 ? (u - bd.x0) * 0.42 : (bd.x1 - u) * 0.42);
               if (v < roofLine - 0.02) continue;
-              if (v >= roofLine - 0.02 && v <= roofLine + 0.02) {
+              if (v >= roofLine - 0.02 && v <= roofLine + 0.018) {
                 mat = 0;
-                const underLip = v > roofLine + 0.008;
-                r = underLip ? 148 : 218; g = underLip ? 170 : 230; b = underLip ? 204 : 248; // 지붕 위 두꺼운 눈 + 하단 음영
+                const underLip = v > roofLine + 0.006;
+                r = underLip ? 142 : 218; g = underLip ? 164 : 230; b = underLip ? 198 : 248;
               } else {
                 mat = 0;
-                const tex = noise2(u * 70, v * 50) * 14;
-                r = bd.wallC[0] + tex; g = bd.wallC[1] + tex * 0.8; b = bd.wallC[2] + tex * 0.6;
-                // 하프팀버 목조 기둥/가로보
-                const isBeam = Math.abs(Math.sin((u - bd.x0) * 85)) < 0.09 || Math.abs(v - 0.42) < 0.011 || Math.abs(v - 0.56) < 0.009;
-                if (isBeam) { r = bd.trimC[0]; g = bd.trimC[1]; b = bd.trimC[2]; }
+                const tex = noise2(u * 75, v * 55) * 10;
+                r = bd.wallC[0] * 0.72 + tex; g = bd.wallC[1] * 0.72 + tex * 0.8; b = bd.wallC[2] * 0.72 + tex * 0.6;
+                // 알자스 특징: X자/수직 목조 프레임
+                const localU = (u - bd.x0) / (bd.x1 - bd.x0);
+                const beam =
+                  Math.abs(Math.sin(localU * Math.PI * 4)) < 0.085 ||
+                  Math.abs(Math.sin(v * 34)) < 0.08 ||
+                  Math.abs((localU * 2 % 1) - (v * 8 % 1)) < 0.07;
+                if (beam) { r = bd.trimC[0]; g = bd.trimC[1]; b = bd.trimC[2]; }
 
-                // 따뜻한 쇼윈도
-                for (const wx of bd.winXs) {
-                  if (Math.abs(u - wx) < 0.022 && v >= bd.winY[0] && v <= bd.winY[1]) {
-                    const mullion = Math.abs(u - wx) < 0.003 || Math.abs(v - (bd.winY[0] + bd.winY[1]) * 0.5) < 0.008;
-                    if (mullion) { r = 42; g = 28; b = 20; }
-                    else {
-                      mat = 3;
-                      const glow = 1.0 - Math.abs(u - wx) * 12;
-                      r = 252 * (0.85 + 0.15 * glow); g = 192 * (0.82 + 0.18 * glow); b = 96;
+                // 따뜻한 창문
+                for (const wy of bd.winYs) {
+                  for (const wxFrac of [0.28, 0.72]) {
+                    const wx = bd.x0 + (bd.x1 - bd.x0) * wxFrac;
+                    if (Math.abs(u - wx) < 0.018 && v >= wy && v <= wy + 0.082) {
+                      const mull = Math.abs(u - wx) < 0.003 || Math.abs(v - (wy + 0.041)) < 0.007;
+                      if (mull) { r = 46; g = 30; b = 22; }
+                      else { mat = 3; r = 252; g = 196; b = 98; }
                     }
                   }
                 }
-                // 상단 작은 다락방 창
-                const midX = (bd.x0 + bd.x1) * 0.5;
-                if (Math.abs(u - midX) < 0.016 && v >= bd.roofY + 0.07 && v <= bd.roofY + 0.13) {
-                  mat = 3; r = 248; g = 198; b = 108;
+                // 1층 마켓 천막(붉은색)
+                if (v >= 0.64 && v <= 0.665) {
+                  r = 186; g = 42; b = 46;
                 }
-                // 처마 눈
-                if (Math.abs(v - 0.445) < 0.009) { r = 212; g = 224; b = 242; mat = 0; }
               }
             }
           }
@@ -819,62 +852,45 @@
             const col = Math.floor(pU * 6.5 + (row % 2) * 0.5);
             const seam = (Math.sqrt(depth) * 18) % 1 < 0.12 || ((pU * 6.5 + (row % 2) * 0.5 + 100) % 1) < 0.10;
             const snowPatch = noise2(pU * 3.8, depth * 7.5);
-            const base = 36 + ((row * 13 + col * 29) % 5) * 4;
+            const base = 38 + ((row * 13 + col * 29) % 5) * 4;
             const dShade = 0.65 + 0.35 * depth;
-            if (snowPatch > 0.66 && !seam) {
-              r = 165 * dShade; g = 182 * dShade; b = 214 * dShade;
+            if (snowPatch > 0.67 && !seam) {
+              r = 168 * dShade; g = 182 * dShade; b = 214 * dShade;
             } else {
               const s = seam ? 0.48 : 1.0;
               r = base * dShade * s; g = (base + 4) * dShade * s; b = (base + 14) * dShade * s;
             }
           }
 
-          // 빈티지 가스 가로등 2기 (좌 0.285, 우 0.715)
-          for (const lx of [0.285, 0.715]) {
-            if (Math.abs(u - lx) < 0.0045 && v >= 0.43 && v <= 0.76) {
-              mat = 0; r = 34; g = 38; b = 44;
-            }
-            if (Math.abs(u - lx) < 0.016 && v >= 0.745 && v <= 0.765) {
-              mat = 0; r = 38; g = 42; b = 48;
-            }
-            if (Math.abs(u - lx) < 0.012 && v >= 0.385 && v <= 0.432) {
-              mat = 3; r = 255; g = 218; b = 132;
-            }
-            if (Math.abs(u - lx) < 0.016 && v >= 0.372 && v < 0.385) {
-              mat = 0; r = 225; g = 235; b = 250; // 가로등 위 눈
-            }
-          }
-
-          // 광장 중앙 대형 크리스마스 트리
-          if (u >= 0.478 && u <= 0.522 && v >= 0.705 && v <= 0.775) {
+          // 대성당 앞 대형 크리스마스 트리 (Grand Sapin)
+          if (u >= treeCx - 0.016 && u <= treeCx + 0.016 && v >= 0.705 && v <= 0.775) {
             mat = 0; r = 56; g = 34; b = 18;
           }
           for (let t = 0; t < tiers.length; t++) {
             const [y0, y1, w0, w1] = tiers[t];
             if (v >= y0 && v <= y1) {
               const prog = (v - y0) / (y1 - y0);
-              const halfW = w0 + (w1 - w0) * prog;
-              const droop = 0.010 * Math.sin((u - 0.50) * 90 + t * 1.9) * prog;
-              const dxC = u - 0.50;
-              if (Math.abs(dxC) <= halfW + droop) {
+              const hw = w0 + (w1 - w0) * prog;
+              const droop = 0.009 * Math.sin((u - treeCx) * 95 + t * 1.9) * prog;
+              const dxC = u - treeCx;
+              if (Math.abs(dxC) <= hw + droop) {
                 mat = 4;
                 const n = noise2(u * 130, v * 110);
-                const snowTip = prog > 0.78 && Math.abs(dxC) > halfW * 0.42 && n > 0.50;
-                if (snowTip) {
-                  r = 192; g = 210; b = 236;
+                if (prog > 0.78 && Math.abs(dxC) > hw * 0.42 && n > 0.50) {
+                  r = 196; g = 214; b = 240;
                 } else {
-                  const sh = 0.58 + 0.42 * prog;
+                  const sh = 0.56 + 0.44 * prog;
                   r = (12 + 18 * n) * sh; g = (58 + 64 * n) * sh; b = (26 + 24 * n) * sh;
                 }
-                const gPhase = (v - 0.16) * 26.0 - dxC * 9.5;
-                if (Math.abs(Math.sin(gPhase)) < 0.055 && Math.abs(dxC) < halfW * 0.85) {
-                  r = 186; g = 148; b = 60;
+                const gPhase = (v - 0.25) * 27.0 - dxC * 10.0;
+                if (Math.abs(Math.sin(gPhase)) < 0.056 && Math.abs(dxC) < hw * 0.85) {
+                  r = 192; g = 152; b = 62;
                 }
               }
             }
           }
 
-          for (const [ox, oy, oc] of plazaOrnaments) {
+          for (const [ox, oy, oc] of ornaments) {
             const dx = (u - ox) / 0.0085;
             const dy = (v - oy) / 0.0155;
             const d2 = dx * dx + dy * dy;
@@ -894,10 +910,8 @@
         }
       }
 
-      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([2, 3, 5]), 155);
-
-      // 프리베이크 조명 계수
-      const lampK = new Float32Array(N_PIX);
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([2, 3, 5]), 152);
+      const roseK = new Float32Array(N_PIX);
       const treeK = new Float32Array(N_PIX);
       const cobbleReflK = new Float32Array(N_PIX);
       for (let y = 0; y < H; y++) {
@@ -907,150 +921,131 @@
           const idx = y * W + x;
           const mat = matBuf[idx];
           if (mat === 2) continue;
-          for (const lx of [0.285, 0.715]) {
-            const d = Math.pow((u - lx) / 0.16, 2) + Math.pow((v - 0.44) / 0.28, 2);
-            if (d < 2.2) lampK[idx] += Math.exp(-d * 1.9) * 0.52;
-          }
-          const dt = Math.pow((u - 0.50) / 0.26, 2) + Math.pow((v - 0.52) / 0.36, 2);
+          const dr = Math.pow((u - 0.425) / 0.22, 2) + Math.pow((v - 0.48) / 0.28, 2);
+          if (dr < 2.2) roseK[idx] = Math.exp(-dr * 1.9) * 0.48;
+          const dt = Math.pow((u - treeCx) / 0.22, 2) + Math.pow((v - 0.56) / 0.30, 2);
           if (dt < 2.0) treeK[idx] = Math.exp(-dt * 2.0) * 0.42;
           if (mat === 1) {
             const depth = (v - groundY) / (1 - groundY);
-            const rT = Math.exp(-Math.pow((u - 0.50) / 0.16, 2)) * (1 - depth * 0.55);
-            const rL = (Math.exp(-Math.pow((u - 0.285) / 0.08, 2)) + Math.exp(-Math.pow((u - 0.715) / 0.08, 2))) * (1 - depth * 0.65);
-            cobbleReflK[idx] = rT * 0.7 + rL * 0.9;
+            cobbleReflK[idx] =
+              (Math.exp(-Math.pow((u - treeCx) / 0.14, 2)) * 0.72 +
+                Math.exp(-Math.pow((u - 0.425) / 0.14, 2)) * 0.65) *
+              (1 - depth * 0.55);
           }
         }
       }
 
-      // 트리 70개 + 좌/우 상점 처마 가랜드 18개 = 88개
+      // 트리 64개 + 좌/우 목골조 주택 처마 가랜드 24개 = 88개
       const bulbs = buildTreeBulbs(rand, NOTE_T, SCORE.silentStart, {
-        startIdx: 0, count: 70, cx: 0.50, yBottom: 0.71, yTop: 0.175, wTop: 0.015, wRange: 0.185, swirls: 6.8,
+        startIdx: 0, count: 64, cx: treeCx, yBottom: 0.715, yTop: 0.265, wTop: 0.012, wRange: 0.142, swirls: 6.4,
       });
-      for (let j = 0; j < 18; j++) {
-        const isLeft = j < 9;
-        const k = isLeft ? j : j - 9;
-        const vx = isLeft ? 0.02 + k * 0.027 : 0.76 + k * 0.027;
-        const sag = Math.sin((k / 8) * Math.PI) * 0.024;
-        const vy = 0.448 + sag;
-        const idx = 70 + j;
+      for (let j = 0; j < 24; j++) {
+        const isLeft = j < 12;
+        const k = isLeft ? j : j - 12;
+        const vx = isLeft ? 0.015 + k * 0.019 : 0.78 + k * 0.019;
+        const vy = 0.635 + Math.sin((k / 11) * Math.PI) * 0.016;
         bulbs.push({
           x: Math.max(2, Math.min(W - 3, Math.round(vx * (W - 1)))),
           y: Math.max(2, Math.min(H - 3, Math.round(vy * (H - 1)))),
           u: vx, v: vy,
           col: WARM_PALETTE[j % WARM_PALETTE.length],
           phase: rand() * Math.PI * 2,
-          tOn: makeNoteTime(NOTE_T, SCORE.silentStart, idx),
+          tOn: makeNoteTime(NOTE_T, SCORE.silentStart, 64 + j),
         });
       }
 
-      // 화면 전체 2-레이어 함박눈
       const snow = [];
       for (let i = 0; i < 84; i++) {
-        const near = i < 42;
+        const near = i < 40;
         snow.push({
           u: rand(), v: rand(),
-          spd: near ? 0.085 + rand() * 0.055 : 0.036 + rand() * 0.032,
+          spd: near ? 0.078 + rand() * 0.048 : 0.032 + rand() * 0.028,
           phase: rand() * Math.PI * 2,
-          bright: near ? 1.0 : 0.62,
-          big: near && i % 4 === 0,
+          bright: near ? 1.0 : 0.6,
         });
       }
 
       data = {
         albedoRGB, aoBuf, matBuf, edgeGlyph, bulbs,
-        starX: Math.round(W * 0.50), starY: Math.round(H * 0.130),
-        lampK, treeK, cobbleReflK, snow,
+        starX: Math.round(W * treeCx), starY: Math.round(H * 0.222),
+        roseK, treeK, cobbleReflK, snow,
       };
     }
 
     return {
-      id: 'plaza',
-      icon: '🏛',
-      label: '유럽 광장',
+      id: 'strasbourg',
+      icon: '⛪',
+      label: '스트라스부르 성당',
       snowCount: 84,
       ensureReady() { if (!data) buildAndBake(); return data; },
       renderDynamic(frameRGB, st) {
         const d = data || buildAndBake() || data;
         const { tTotal, forceAllOn, treeWarmth } = st;
-        const lampRamp = forceAllOn ? 1.0 : Math.min(1.0, Math.max(0.28, tTotal / 2.2));
-        const flicker = lampRamp * (0.90 + 0.06 * Math.sin(tTotal * 5.8) + 0.04 * Math.sin(tTotal * 11.3));
-        const amb = 0.62 + 0.24 * lampRamp + 0.26 * treeWarmth;
+        const ramp = forceAllOn ? 1.0 : Math.min(1.0, Math.max(0.32, tTotal / 2.2));
+        const flicker = ramp * (0.91 + 0.05 * Math.sin(tTotal * 5.6) + 0.04 * Math.sin(tTotal * 11.4));
+        const amb = 0.62 + 0.22 * ramp + 0.22 * treeWarmth;
 
         for (let i = 0; i < N_PIX; i++) {
           const o = i * 3;
           const mat = d.matBuf[i];
           let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
-          if (mat === 2) {
-            frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
-            continue;
-          }
-          if (mat === 3) {
-            const w = 0.78 + 0.22 * flicker;
-            r *= w; g *= w; b *= w;
-          } else {
-            r *= amb; g *= amb; b *= amb;
-          }
-          const lk = d.lampK[i] * flicker;
-          if (lk > 0) { r += lk * 175; g += lk * 124; b += lk * 48; }
+          if (mat === 2) { frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b; continue; }
+          if (mat === 3) { const w = 0.8 + 0.2 * flicker; r *= w; g *= w; b *= w; }
+          else { r *= amb; g *= amb; b *= amb; }
+          const rk = d.roseK[i] * flicker;
+          if (rk > 0) { r += rk * 165; g += rk * 105; b += rk * 52; }
           const tk = d.treeK[i] * treeWarmth;
-          if (tk > 0) { r += tk * 145; g += tk * 112; b += tk * 58; }
+          if (tk > 0) { r += tk * 145; g += tk * 112; b += tk * 54; }
           if (mat === 1 && d.cobbleReflK[i] > 0) {
             const rf = d.cobbleReflK[i] * (0.45 * flicker + 0.55 * treeWarmth);
-            r += rf * 120; g += rf * 84; b += rf * 38;
+            r += rf * 124; g += rf * 84; b += rf * 38;
           }
           frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
         }
 
-        // 가스 가로등 할로
-        addGlow(frameRGB, Math.round(W * 0.285), Math.round(H * 0.408), 265 * flicker, 200 * flicker, 102 * flicker, 5, 1.0);
-        addGlow(frameRGB, Math.round(W * 0.715), Math.round(H * 0.408), 265 * flicker, 200 * flicker, 102 * flicker, 5, 1.0);
+        // 장미창 따뜻한 발광
+        addGlow(frameRGB, Math.round(W * 0.425), Math.round(H * 0.45), 220 * flicker, 148 * flicker, 78 * flicker, 4, 0.7);
 
-        // 화면 전체 2-레이어 함박눈
         for (let i = 0; i < d.snow.length; i++) {
           const s = d.snow[i];
           const cv = (s.v + s.spd * tTotal) % 1.0;
           const cu = (s.u + 0.012 * Math.sin(tTotal * 1.4 + s.phase) + 1.0) % 1.0;
-          const sx = Math.floor(cu * (W - 1));
-          const sy = Math.floor(cv * (H - 1));
+          const sx = Math.floor(cu * (W - 1)), sy = Math.floor(cv * (H - 1));
           const o = (sy * W + sx) * 3;
-          const add = 215 * s.bright;
+          const add = 214 * s.bright;
           frameRGB[o] = Math.max(frameRGB[o], add);
           frameRGB[o + 1] = Math.max(frameRGB[o + 1], add * 1.04);
           frameRGB[o + 2] = Math.max(frameRGB[o + 2], add * 1.12);
-          if (s.big && sx + 1 < W) {
-            frameRGB[o + 3] = Math.max(frameRGB[o + 3], add * 0.8);
-            frameRGB[o + 4] = Math.max(frameRGB[o + 4], add * 0.84);
-            frameRGB[o + 5] = Math.max(frameRGB[o + 5], add * 0.92);
-          }
         }
 
-        return `lamps ${Math.round(clamp01(flicker) * 100)}%`;
+        return `cathedral ${Math.round(clamp01(flicker) * 100)}%`;
       },
     };
   }
 
   // =========================================================================
-  // SCENE 2: 북극 오로라 설원 산장 (Arctic Aurora Cabin)
-  //  - 실시간 물결치는 에메랄드/바이올렛 오로라 + 얼어붙은 호수 반사 + 통나무 산장
-  //  - 야외 소나무 트리 64개 + 산장 처마/창틀 24개 = 88개
+  // SCENE 2: 아이슬란드 오로라 (Kirkjufell & Kirkjufellsfoss, Iceland)
+  //  - 키르큐펠(Kirkjufell) 특유의 화살촉/원뿔형 현무암 성층 화산봉
+  //  - 전경 키르큐펠스포스 쌍둥이 폭포(실시간 물줄기) + 오로라 커튼 & 수면 반영
+  //  - 좌측 작은 소나무 56개 + 우측 아이슬란드 코티지/데크 32개 = 88개
   // =========================================================================
-  function createAuroraScene(SCORE, NOTE_T) {
+  function createIcelandScene(SCORE, NOTE_T) {
     let data = null;
 
     function buildAndBake() {
       const rand = makeRng(20261226);
       const albedoRGB = new Float32Array(N_PIX * 3);
-      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=lake(반사), 2=sky(오로라), 3=cabinWin, 4=tree, 5=snowGround
+      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=water(반사), 2=sky(오로라), 3=warmWin, 4=tree, 5=fall(폭포)
       const aoBuf = new Float32Array(N_PIX);
       aoBuf.fill(1.0);
 
-      const lakeY = 0.725;
+      const poolY = 0.72;
+      const kirkCx = 0.36;
       const tiers = [
-        [0.26, 0.36, 0.005, 0.044],
-        [0.33, 0.44, 0.016, 0.070],
-        [0.41, 0.53, 0.032, 0.098],
-        [0.49, 0.62, 0.048, 0.125],
-        [0.57, 0.695, 0.066, 0.148],
+        [0.44, 0.52, 0.004, 0.026],
+        [0.50, 0.59, 0.010, 0.042],
+        [0.57, 0.66, 0.018, 0.058],
+        [0.63, 0.72, 0.026, 0.072],
       ];
 
       for (let y = 0; y < H; y++) {
@@ -1061,105 +1056,103 @@
           let mat = 2;
           let r = 0, g = 0, b = 0;
 
-          // 깊은 북극 밤하늘 + 별빛
-          const st = clamp01(v / lakeY);
-          r = 4 + 10 * st; g = 8 + 18 * st; b = 22 + 38 * st;
-          if (v < 0.50 && hash2(Math.floor(u * 210), Math.floor(v * 100)) > 0.989) {
-            r = 225; g = 238; b = 255;
+          // 깊은 아이슬란드 북극 밤하늘 + 별빛
+          const st = clamp01(v / poolY);
+          r = 4 + 8 * st; g = 8 + 18 * st; b = 22 + 40 * st;
+          if (v < 0.48 && hash2(Math.floor(u * 215), Math.floor(v * 98)) > 0.988) {
+            r = 228; g = 240; b = 255;
           }
 
-          // 원경 설산 능선 2겹
-          const ridgeFar = 0.50 + 0.055 * Math.sin(u * 8.5 + 0.6) + 0.025 * Math.cos(u * 21);
-          const ridgeNear = 0.57 + 0.032 * Math.sin(u * 13.0 + 2.1) + 0.015 * Math.cos(u * 29);
-          if (v >= ridgeFar && v < lakeY) {
+          // 원경 스나이펠스네스 해안 설산 능선
+          const farRidge = 0.56 + 0.038 * Math.sin(u * 7.5 + 1.2) + 0.018 * Math.cos(u * 19);
+          if (v >= farRidge && v < poolY) {
             mat = 0;
-            const sh = clamp01((v - ridgeFar) / 0.12);
-            r = 48 - 18 * sh; g = 68 - 22 * sh; b = 104 - 28 * sh;
-          }
-          if (v >= ridgeNear && v < lakeY) {
-            mat = 5;
-            const sh = clamp01((v - ridgeNear) / 0.15);
-            r = 128 - 44 * sh; g = 148 - 44 * sh; b = 186 - 42 * sh;
+            const sh = clamp01((v - farRidge) / 0.16);
+            r = 42 - 14 * sh; g = 60 - 18 * sh; b = 96 - 24 * sh;
           }
 
-          // 설원 기슭 (호수 위쪽)
-          const shoreY = lakeY - 0.045 + 0.022 * Math.sin(u * 9.0 + 0.4);
-          if (v >= shoreY && v < lakeY) {
-            mat = 5;
-            const sn = noise2(u * 35, v * 28);
-            r = 138 + 22 * sn; g = 158 + 22 * sn; b = 194 + 20 * sn;
-          }
-
-          // 원경 숲 실루엣
-          for (let i = 0; i < 11; i++) {
-            const px = 0.05 + i * 0.088;
-            if (px > 0.22 && px < 0.45) continue; // 메인 트리 자리
-            if (px > 0.56 && px < 0.88) continue; // 산장 자리
-            const ph = 0.075 + (i % 3) * 0.022;
-            const py = shoreY + 0.01;
-            if (v >= py - ph && v <= py && Math.abs(u - px) <= ((v - (py - ph)) / ph) * 0.020) {
-              mat = 0; r = 14; g = 34; b = 38;
-            }
-          }
-
-          // 우측 따뜻한 통나무 산장 (0.62 ~ 0.87)
-          const cabX0 = 0.625, cabX1 = 0.865;
-          const roofApexX = 0.745, roofApexY = 0.345, eaveY = 0.505;
-          // 굴뚝
-          if (u >= 0.805 && u <= 0.832 && v >= 0.355 && v <= 0.455) {
-            mat = 0; r = 68; g = 54; b = 48;
-          }
-          // 산장 통나무 벽
-          if (u >= cabX0 + 0.012 && u <= cabX1 - 0.012 && v >= eaveY && v <= 0.695) {
+          // 상징적인 키르큐펠(Kirkjufell) 화살촉 성층 봉우리 (u = 0.36, 정상 v = 0.24)
+          const kDist = Math.abs(u - kirkCx);
+          const kProg = clamp01((v - 0.235) / (0.64 - 0.235));
+          const kHalfW = 0.012 + Math.pow(kProg, 0.85) * 0.235 + 0.012 * Math.sin(v * 28);
+          if (v >= 0.235 && v <= 0.65 && kDist <= kHalfW) {
             mat = 0;
-            const logRow = (v * 44) % 1;
-            const logShade = logRow < 0.18 ? 0.55 : 0.85 + 0.15 * Math.sin(logRow * Math.PI);
-            r = 104 * logShade; g = 58 * logShade; b = 34 * logShade;
-            // 문 (중앙 우측)
-            if (u >= 0.768 && u <= 0.808 && v >= 0.590 && v <= 0.695) {
-              r = 68; g = 38; b = 22;
-              if (Math.hypot((u - 0.788) / 0.008, (v - 0.625) / 0.015) < 1.0) {
-                mat = 3; r = 250; g = 198; b = 108;
-              }
-            }
-            // 따뜻한 격자 창문 2개
-            for (const wx of [0.680, 0.735]) {
-              if (Math.abs(u - wx) < 0.020 && v >= 0.555 && v <= 0.635) {
-                const mull = Math.abs(u - wx) < 0.003 || Math.abs(v - 0.595) < 0.008;
-                if (mull) { r = 46; g = 28; b = 18; }
-                else { mat = 3; r = 255; g = 196; b = 96; }
-              }
+            // 수평 현무암 주상절리/성층 띠 + 쌓인 눈
+            const strata = Math.sin(v * 82 + noise2(u * 24, v * 12) * 2.2);
+            const lit = u > kirkCx; // 오른쪽 오로라/달빛을 살짝 받는 면
+            if (strata > 0.35 || v < 0.28) {
+              r = lit ? 158 : 88; g = lit ? 182 : 112; b = lit ? 212 : 154;
+            } else {
+              r = lit ? 44 : 24; g = lit ? 56 : 34; b = lit ? 78 : 56;
             }
           }
-          // 두꺼운 눈 덮인 박공 지붕
-          if (v >= roofApexY && v <= eaveY + 0.015) {
-            const prog = (v - roofApexY) / (eaveY - roofApexY);
-            const hw = 0.01 + prog * 0.132;
-            if (Math.abs(u - roofApexX) <= hw) {
+
+          // 기슭 설원 & 검은 현무암 바위 턱
+          const shoreY = 0.645 + 0.025 * Math.sin(u * 9.5 + 0.8);
+          if (v >= shoreY && v < poolY) {
+            mat = 0;
+            const n = noise2(u * 40, v * 28);
+            const snow = n > 0.38;
+            r = snow ? 148 + 20 * n : 36;
+            g = snow ? 168 + 20 * n : 40;
+            b = snow ? 202 + 18 * n : 52;
+          }
+
+          // 우측 원경 아이슬란드 전통 붉은 지붕 코티지 (u = 0.83)
+          if (u >= 0.775 && u <= 0.895 && v >= 0.54 && v <= 0.67) {
+            if (v < 0.595) {
+              const prog = (v - 0.54) / 0.055;
+              if (Math.abs(u - 0.835) <= 0.010 + prog * 0.056) {
+                mat = 0;
+                r = v < 0.558 ? 208 : 162; g = v < 0.558 ? 222 : 42; b = v < 0.558 ? 242 : 46;
+              }
+            } else if (u >= 0.790 && u <= 0.880) {
               mat = 0;
-              if (v > eaveY - 0.012) {
-                r = 128; g = 152; b = 192; // 처마 하단 눈 음영
-              } else if (Math.abs(u - roofApexX) > hw - 0.020 || v < roofApexY + 0.022) {
-                r = 216; g = 232; b = 250; // 지붕 눈 하이라이트
-              } else {
-                const sh = 0.78 + 0.22 * noise2(u * 40, v * 40);
-                r = 165 * sh; g = 188 * sh; b = 218 * sh;
+              r = 44; g = 46; b = 54; // 어두운 목조 코티지 외벽
+              for (const wx of [0.816, 0.854]) {
+                if (Math.abs(u - wx) < 0.010 && v >= 0.612 && v <= 0.646) {
+                  mat = 3; r = 255; g = 204; b = 104;
+                }
               }
             }
           }
 
-          // 좌/중앙 설원 위 야생 전나무 트리 (cx = 0.34)
-          if (u >= 0.324 && u <= 0.356 && v >= 0.68 && v <= 0.725) { mat = 0; r = 52; g = 30; b = 18; }
+          // 전경 호수/강 빙판
+          if (v >= poolY) {
+            mat = 1;
+            const depth = clamp01((v - poolY) / (1 - poolY));
+            r = (20 + 14 * (1 - depth));
+            g = (38 + 24 * (1 - depth));
+            b = (66 + 32 * (1 - depth));
+          }
+
+          // 키르큐펠스포스(Kirkjufellsfoss) 쌍둥이 폭포 현무암 절벽 + 물줄기 (u = 0.57..0.72)
+          if (v >= 0.65 && v <= 0.83 && u >= 0.52 && u <= 0.76) {
+            const cliffTop = 0.66 + 0.012 * Math.sin(u * 35);
+            if (v >= cliffTop && v <= 0.76) {
+              const isFall1 = u >= 0.575 && u <= 0.625;
+              const isFall2 = u >= 0.665 && u <= 0.715;
+              if (isFall1 || isFall2) {
+                mat = 5; r = 185; g = 218; b = 238;
+              } else {
+                mat = 0;
+                const rock = noise2(u * 90, v * 65) * 18;
+                r = 28 + rock; g = 34 + rock; b = 46 + rock;
+              }
+            }
+          }
+
+          // 좌측 해안 설원 소나무 (cx = 0.13)
+          if (u >= 0.122 && u <= 0.138 && v >= 0.70 && v <= 0.745) { mat = 0; r = 52; g = 30; b = 18; }
           for (let t = 0; t < tiers.length; t++) {
             const [y0, y1, w0, w1] = tiers[t];
             if (v >= y0 && v <= y1) {
               const prog = (v - y0) / (y1 - y0);
               const hw = w0 + (w1 - w0) * prog;
-              const dxC = u - 0.34;
-              if (Math.abs(dxC) <= hw + 0.008 * Math.sin(dxC * 95 + t) * prog) {
+              if (Math.abs(u - 0.13) <= hw + 0.006 * Math.sin(u * 110 + t)) {
                 mat = 4;
-                const n = noise2(u * 130, v * 110);
-                if (prog > 0.80 && n > 0.48) { r = 186; g = 210; b = 236; }
+                const n = noise2(u * 135, v * 115);
+                if (prog > 0.78 && n > 0.48) { r = 192; g = 214; b = 240; }
                 else {
                   const sh = 0.56 + 0.44 * prog;
                   r = (10 + 16 * n) * sh; g = (52 + 60 * n) * sh; b = (30 + 26 * n) * sh;
@@ -1168,167 +1161,149 @@
             }
           }
 
-          // 전경 얼어붙은 호수 빙판
-          if (v >= lakeY) {
-            mat = 1;
-            const depth = clamp01((v - lakeY) / (1 - lakeY));
-            const ice = noise2(u * 28, depth * 18);
-            const crack = Math.abs(Math.sin(u * 22 + depth * 16)) < 0.015;
-            r = (26 + 18 * ice + (crack ? 40 : 0)) * (0.72 + 0.28 * (1 - depth));
-            g = (44 + 28 * ice + (crack ? 48 : 0)) * (0.72 + 0.28 * (1 - depth));
-            b = (74 + 34 * ice + (crack ? 54 : 0)) * (0.72 + 0.28 * (1 - depth));
-          }
-
           const o = idx * 3;
           albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
           matBuf[idx] = mat;
         }
       }
 
-      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 150);
-
-      // 오로라 하늘 픽셀 & 호수 반사 픽셀 목록 프리베이크
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3, 5]), 150);
       const skyIdx = [], skyU = [], skyV = [];
-      const lakeIdx = [], lakeU = [], lakeV = [];
-      const cabinGlowK = new Float32Array(N_PIX);
+      const waterIdx = [], waterU = [], waterV = [];
+      const fallIdx = [], fallU = [], fallV = [];
+      const cottageK = new Float32Array(N_PIX);
       for (let y = 0; y < H; y++) {
         const v = y / (H - 1);
         for (let x = 0; x < W; x++) {
           const u = x / (W - 1);
           const idx = y * W + x;
           const mat = matBuf[idx];
-          if (mat === 2 && v < 0.52) { skyIdx.push(idx); skyU.push(u); skyV.push(v); }
-          if (mat === 1) { lakeIdx.push(idx); lakeU.push(u); lakeV.push(v); }
-          const dc = Math.pow((u - 0.72) / 0.24, 2) + Math.pow((v - 0.62) / 0.22, 2);
-          if (dc < 2.2 && mat !== 2 && mat !== 3) cabinGlowK[idx] = Math.exp(-dc * 1.9) * 0.48;
+          if (mat === 2 && v < 0.55) { skyIdx.push(idx); skyU.push(u); skyV.push(v); }
+          if (mat === 1) { waterIdx.push(idx); waterU.push(u); waterV.push(v); }
+          if (mat === 5) { fallIdx.push(idx); fallU.push(u); fallV.push(v); }
+          const dc = Math.pow((u - 0.835) / 0.16, 2) + Math.pow((v - 0.63) / 0.18, 2);
+          if (dc < 2.0 && mat !== 2 && mat !== 3) cottageK[idx] = Math.exp(-dc * 1.9) * 0.46;
         }
       }
 
-      // 설원 트리 64개 + 산장 처마/지붕 라인 24개 = 88개
+      // 좌측 소나무 56개 + 우측 아이슬란드 코티지 처마/해안 데크 32개 = 88개
       const bulbs = buildTreeBulbs(rand, NOTE_T, SCORE.silentStart, {
-        startIdx: 0, count: 64, cx: 0.34, yBottom: 0.685, yTop: 0.285, wTop: 0.012, wRange: 0.132, swirls: 6.2,
+        startIdx: 0, count: 56, cx: 0.13, yBottom: 0.705, yTop: 0.455, wTop: 0.008, wRange: 0.068, swirls: 5.6,
       });
-      for (let j = 0; j < 24; j++) {
+      for (let j = 0; j < 32; j++) {
         let vx, vy;
         if (j < 12) {
-          // 지붕 왼쪽 경사
           const t = j / 11;
-          vx = 0.62 + t * 0.125;
-          vy = 0.505 - t * 0.155;
-        } else {
-          // 지붕 오른쪽 경사
+          vx = 0.778 + t * 0.057;
+          vy = 0.595 - t * 0.050;
+        } else if (j < 24) {
           const t = (j - 12) / 11;
-          vx = 0.745 + t * 0.125;
-          vy = 0.35 + t * 0.155;
+          vx = 0.835 + t * 0.057;
+          vy = 0.545 + t * 0.050;
+        } else {
+          const t = (j - 24) / 7;
+          vx = 0.76 + t * 0.16;
+          vy = 0.678;
         }
-        const idx = 64 + j;
         bulbs.push({
           x: Math.max(2, Math.min(W - 3, Math.round(vx * (W - 1)))),
           y: Math.max(2, Math.min(H - 3, Math.round(vy * (H - 1)))),
           u: vx, v: vy,
           col: WARM_PALETTE[j % WARM_PALETTE.length],
           phase: rand() * Math.PI * 2,
-          tOn: makeNoteTime(NOTE_T, SCORE.silentStart, idx),
+          tOn: makeNoteTime(NOTE_T, SCORE.silentStart, 56 + j),
         });
       }
 
       const snow = [];
-      for (let i = 0; i < 72; i++) {
-        const near = i < 30;
+      for (let i = 0; i < 68; i++) {
+        const near = i < 28;
         snow.push({
           u: rand(), v: rand(),
-          spd: near ? 0.052 + rand() * 0.04 : 0.024 + rand() * 0.025,
+          spd: near ? 0.050 + rand() * 0.038 : 0.022 + rand() * 0.024,
           phase: rand() * Math.PI * 2,
-          bright: near ? 0.95 : 0.58,
+          bright: near ? 0.94 : 0.56,
         });
       }
 
       data = {
         albedoRGB, aoBuf, matBuf, edgeGlyph, bulbs,
-        starX: Math.round(W * 0.34), starY: Math.round(H * 0.242),
-        skyIdx, skyU, skyV, lakeIdx, lakeU, lakeV, cabinGlowK, snow,
+        starX: Math.round(W * 0.13), starY: Math.round(H * 0.415),
+        skyIdx, skyU, skyV, waterIdx, waterU, waterV, fallIdx, fallU, fallV, cottageK, snow,
       };
     }
 
     return {
-      id: 'aurora',
-      icon: '🌌',
-      label: '오로라 산장',
-      snowCount: 72,
+      id: 'iceland',
+      icon: '🌋',
+      label: '아이슬란드 오로라',
+      snowCount: 68,
       ensureReady() { if (!data) buildAndBake(); return data; },
       renderDynamic(frameRGB, st) {
         const d = data || buildAndBake() || data;
         const { tTotal, forceAllOn, treeWarmth } = st;
-        const aurStrength = 0.72 + 0.18 * Math.sin(tTotal * 0.85) + 0.10 * Math.sin(tTotal * 1.9);
+        const aurStrength = 0.78 + 0.16 * Math.sin(tTotal * 0.85) + 0.08 * Math.sin(tTotal * 1.9);
         const winFlick = forceAllOn ? 1.0 : Math.min(1.0, Math.max(0.35, tTotal / 2.2));
-        const snowAmb = 0.72 + 0.20 * aurStrength + 0.18 * treeWarmth;
+        const amb = 0.68 + 0.22 * aurStrength + 0.12 * treeWarmth;
 
-        // 정적 배경 복사 + 산장 온기
         for (let i = 0; i < N_PIX; i++) {
           const o = i * 3;
           const mat = d.matBuf[i];
           let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
-          if (mat === 3) {
-            r *= winFlick; g *= winFlick; b *= winFlick;
-          } else if (mat !== 2) {
-            r *= snowAmb; g *= snowAmb; b *= snowAmb;
-          }
-          const cg = d.cabinGlowK[i] * winFlick;
-          if (cg > 0) { r += cg * 185; g += cg * 105; b += cg * 32; }
+          if (mat === 3) { r *= winFlick; g *= winFlick; b *= winFlick; }
+          else if (mat !== 2) { r *= amb; g *= amb; b *= amb; }
+          const ck = d.cottageK[i] * winFlick;
+          if (ck > 0) { r += ck * 185; g += ck * 105; b += ck * 34; }
           frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
         }
 
-        // 실시간 물결치는 다층 오로라 커튼 (에메랄드 -> 시안 -> 바이올렛)
+        // 키르큐펠 상공 다층 오로라 커튼 (에메랄드 -> 시안 -> 바이올렛)
         for (let k = 0; k < d.skyIdx.length; k++) {
           const idx = d.skyIdx[k], u = d.skyU[k], v = d.skyV[k], o = idx * 3;
-          const wave1 = 0.24 + 0.08 * Math.sin(u * 5.2 + tTotal * 0.55) + 0.04 * Math.sin(u * 12.0 - tTotal * 0.35);
-          const wave2 = 0.18 + 0.06 * Math.cos(u * 6.8 - tTotal * 0.42);
+          const wave1 = 0.22 + 0.09 * Math.sin(u * 5.0 + tTotal * 0.55) + 0.04 * Math.sin(u * 11.5 - tTotal * 0.35);
+          const wave2 = 0.15 + 0.07 * Math.cos(u * 6.5 - tTotal * 0.42);
           const d1 = v - wave1;
           const d2 = v - wave2;
-          const ray = 0.65 + 0.35 * Math.sin(u * 48 + tTotal * 1.1);
-          const c1 = d1 > -0.14 && d1 < 0.06 ? Math.exp(-Math.pow((d1 + 0.03) / 0.065, 2)) * ray : 0;
-          const c2 = d2 > -0.12 && d2 < 0.06 ? Math.exp(-Math.pow((d2 + 0.02) / 0.055, 2)) * (0.7 + 0.3 * Math.cos(u * 38 - tTotal * 0.9)) : 0;
+          const ray = 0.62 + 0.38 * Math.sin(u * 50 + tTotal * 1.15);
+          const c1 = d1 > -0.15 && d1 < 0.07 ? Math.exp(-Math.pow((d1 + 0.03) / 0.068, 2)) * ray : 0;
+          const c2 = d2 > -0.12 && d2 < 0.06 ? Math.exp(-Math.pow((d2 + 0.02) / 0.056, 2)) * (0.7 + 0.3 * Math.cos(u * 40 - tTotal * 0.9)) : 0;
           const a1 = c1 * aurStrength;
-          const a2 = c2 * aurStrength * 0.72;
-          frameRGB[o] += a1 * 28 + a2 * 118;
-          frameRGB[o + 1] += a1 * 215 + a2 * 96;
-          frameRGB[o + 2] += a1 * 138 + a2 * 228;
+          const a2 = c2 * aurStrength * 0.78;
+          frameRGB[o] += a1 * 24 + a2 * 124;
+          frameRGB[o + 1] += a1 * 226 + a2 * 94;
+          frameRGB[o + 2] += a1 * 144 + a2 * 232;
         }
 
-        // 전경 얼어붙은 호수 반사 (오로라 + 산장 창빛 + 트리 온기)
-        for (let k = 0; k < d.lakeIdx.length; k++) {
-          const idx = d.lakeIdx[k], u = d.lakeU[k], v = d.lakeV[k], o = idx * 3;
-          const depth = (v - 0.725) / 0.275;
-          const rip = 0.82 + 0.18 * Math.sin(v * 95 + tTotal * 3.0);
-          const aw = Math.exp(-Math.pow((u - 0.45 + 0.12 * Math.sin(tTotal * 0.5)) / 0.38, 2)) * aurStrength * (1 - depth * 0.45);
-          const cr = Math.exp(-Math.pow((u - 0.72) / 0.11, 2)) * (1 - depth * 0.5) * winFlick;
-          const tr = Math.exp(-Math.pow((u - 0.34) / 0.11, 2)) * (1 - depth * 0.5) * treeWarmth;
-          frameRGB[o] += (aw * 30 + cr * 165 + tr * 92) * rip;
-          frameRGB[o + 1] += (aw * 118 + cr * 94 + tr * 72) * rip;
-          frameRGB[o + 2] += (aw * 95 + cr * 28 + tr * 34) * rip;
+        // 키르큐펠스포스 쌍둥이 폭포 실시간 물줄기 애니메이션
+        for (let k = 0; k < d.fallIdx.length; k++) {
+          const idx = d.fallIdx[k], u = d.fallU[k], v = d.fallV[k], o = idx * 3;
+          const streak = 0.72 + 0.28 * Math.sin(v * 95 - tTotal * 12.0 + Math.sin(u * 180));
+          const foam = v > 0.735 ? 1.25 : 1.0;
+          frameRGB[o] = 158 * streak * foam;
+          frameRGB[o + 1] = 198 * streak * foam;
+          frameRGB[o + 2] = 228 * streak * foam;
         }
 
-        // 통나무 산장 굴뚝 연기
-        for (let k = 0; k < 7; k++) {
-          const prog = (tTotal * 0.26 + k / 7) % 1.0;
-          const su = 0.818 + prog * 0.06 + 0.008 * Math.sin(tTotal * 2 + k);
-          const sv = 0.352 - prog * 0.18;
-          const sx = Math.round(su * (W - 1)), sy = Math.round(sv * (H - 1));
-          if (sx >= 0 && sx < W && sy >= 0 && sy < H) {
-            const fade = Math.sin(prog * Math.PI) * 52;
-            const o = (sy * W + sx) * 3;
-            frameRGB[o] += fade; frameRGB[o + 1] += fade; frameRGB[o + 2] += fade * 1.1;
-          }
+        // 전경 물웅덩이 오로라 & 코티지 반사
+        for (let k = 0; k < d.waterIdx.length; k++) {
+          const idx = d.waterIdx[k], u = d.waterU[k], v = d.waterV[k], o = idx * 3;
+          const depth = (v - 0.72) / 0.28;
+          const rip = 0.80 + 0.20 * Math.sin(v * 98 + tTotal * 3.2);
+          const aw = Math.exp(-Math.pow((u - 0.38 + 0.12 * Math.sin(tTotal * 0.5)) / 0.36, 2)) * aurStrength * (1 - depth * 0.42);
+          const cr = Math.exp(-Math.pow((u - 0.835) / 0.10, 2)) * (1 - depth * 0.5) * winFlick;
+          const fr = Math.exp(-Math.pow((u - 0.645) / 0.11, 2)) * (1 - depth * 0.6) * 0.7;
+          frameRGB[o] += (aw * 26 + cr * 165 + fr * 95) * rip;
+          frameRGB[o + 1] += (aw * 126 + cr * 94 + fr * 118) * rip;
+          frameRGB[o + 2] += (aw * 102 + cr * 28 + fr * 145) * rip;
         }
 
-        // 잔잔한 설원 눈발
         for (let i = 0; i < d.snow.length; i++) {
           const s = d.snow[i];
           const cv = (s.v + s.spd * tTotal) % 1.0;
           const cu = (s.u + 0.015 * Math.sin(tTotal * 1.2 + s.phase) + 1.0) % 1.0;
           const sx = Math.floor(cu * (W - 1)), sy = Math.floor(cv * (H - 1));
           const o = (sy * W + sx) * 3;
-          const add = 205 * s.bright;
+          const add = 200 * s.bright;
           frameRGB[o] = Math.max(frameRGB[o], add);
           frameRGB[o + 1] = Math.max(frameRGB[o + 1], add * 1.05);
           frameRGB[o + 2] = Math.max(frameRGB[o + 2], add * 1.15);
@@ -1340,11 +1315,11 @@
   }
 
   // =========================================================================
-  // SCENE 3: 심야 특급열차 창가 (Midnight Express Train)
-  //  - 3D 원근 객실 + 넓은 파노라마 차창 밖 패럴랙스 설원 숲 + 미세 흔들림
+  // SCENE 3: 부다페스트행 야간열차 (Budapest Night Express — Danube & Parliament)
+  //  - 3D 원근 객실 + 파노라마 차창 밖 다뉴브강/국회의사당/세체니 다리 야경
   //  - 창틀/천장 가랜드 56개 + 테이블 미니트리 32개 = 88개
   // =========================================================================
-  function createTrainScene(SCORE, NOTE_T) {
+  function createBudapestTrainScene(SCORE, NOTE_T) {
     let data = null;
 
     function buildAndBake() {
@@ -1526,9 +1501,9 @@
     }
 
     return {
-      id: 'train',
-      icon: '🚂',
-      label: '심야 특급열차',
+      id: 'budapest',
+      icon: '🌉',
+      label: '부다페스트 야간열차',
       snowCount: 96,
       ensureReady() { if (!data) buildAndBake(); return data; },
       renderDynamic(frameRGB, st) {
@@ -1536,10 +1511,9 @@
         const { tTotal, forceAllOn, treeWarmth } = st;
         const lampRamp = forceAllOn ? 1.0 : Math.min(1.0, Math.max(0.32, tTotal / 2.0));
         const cabinAmb = 0.52 + 0.26 * lampRamp + 0.28 * treeWarmth;
-        const scrollFar = tTotal * 0.045;
-        const scrollMid = tTotal * 0.26;
-        const scrollNear = tTotal * 0.72;
-        const bob = Math.sin(tTotal * 9.5) * 0.003;
+        const drift = (tTotal * 0.022) % 1.0; // 천천히 스쳐가는 부다페스트 다뉴브 야경
+        const scrollNear = tTotal * 0.55;
+        const bob = Math.sin(tTotal * 9.5) * 0.0025;
 
         for (let i = 0; i < N_PIX; i++) {
           const o = i * 3;
@@ -1555,47 +1529,93 @@
           frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
         }
 
-        // 차창 밖 패럴랙스 설원 숲 & 달 & 전신주
+        const danubeY = 0.455;
+        // 차창 밖 부다페스트 다뉴브강 + 국회의사당(Országház) + 세체니 다리(Chain Bridge)
         for (let k = 0; k < d.winIdx.length; k++) {
           const idx = d.winIdx[k], u = d.winU[k], v = d.winV[k] + bob, o = idx * 3;
-          const skyT = clamp01((v - 0.17) / 0.42);
-          let r = 8 + 14 * skyT, g = 14 + 26 * skyT, b = 38 + 56 * skyT;
+          const skyT = clamp01((v - 0.17) / (danubeY - 0.17));
+          let r = 8 + 16 * skyT, g = 14 + 22 * skyT, b = 36 + 48 * skyT;
 
-          // 달 (아주 느리게)
-          const moonD = Math.hypot((u - 0.31) / 0.022, (v - 0.24) / 0.042);
-          if (moonD <= 1.0) { r = 250; g = 244; b = 202; }
+          // 별 & 달
+          if (v < 0.34 && hash2(Math.floor(u * 210), Math.floor(v * 95)) > 0.992) {
+            r = 228; g = 236; b = 255;
+          }
+          const moonD = Math.hypot((u - 0.24) / 0.020, (v - 0.23) / 0.038);
+          if (moonD <= 1.0) { r = 250; g = 242; b = 204; }
           else if (moonD < 2.8) {
-            const mh = Math.exp(-moonD * 0.9) * 0.35;
-            r += mh * 85; g += mh * 100; b += mh * 135;
+            const mh = Math.exp(-moonD * 0.9) * 0.34;
+            r += mh * 85; g += mh * 96; b += mh * 135;
           }
 
-          // 원경 설산 (느린 패럴랙스)
-          const mf = u + scrollFar;
-          const hill = 0.42 + 0.032 * Math.sin(mf * 12) + 0.015 * Math.cos(mf * 27);
-          if (v >= hill) { r = 112; g = 134; b = 172; }
+          // 느리게 흐르는 부다페스트 스카이라인 좌표 (uWrap 0..1)
+          const uw = (u + drift) % 1.0;
 
-          // 중경 눈 덮인 소나무 숲 (중간 속도)
-          const mm = u + scrollMid;
-          const slotM = (mm * 14) % 1;
-          const treeHM = 0.13 + ((Math.floor(mm * 14) * 17) % 5) * 0.018;
-          if (v >= 0.56 - treeHM && v <= 0.56) {
-            const prog = (v - (0.56 - treeHM)) / treeHM;
-            if (Math.abs(slotM - 0.5) < prog * 0.38) { r = 22; g = 44; b = 52; }
+          // 원경 겔레르트 언덕(Gellért Hill) 실루엣
+          const hill = 0.39 + 0.035 * Math.sin(uw * Math.PI * 2 + 0.9);
+          if (v >= hill && v < danubeY) {
+            r = 22; g = 26; b = 46;
           }
 
-          // 근경 설원 지면 & 빠르게 스치는 전나무
-          if (v >= 0.525) { r = 172; g = 190; b = 222; }
-          const mn = u + scrollNear;
-          const slotN = (mn * 5.5) % 1;
-          const poleSlot = (mn * 1.4) % 1;
-          if (poleSlot < 0.018 && v >= 0.22 && v <= 0.59) { r = 32; g = 34; b = 46; }
-          if (slotN > 0.36 && slotN < 0.64 && v >= 0.35 && v <= 0.59) {
-            const prog = (v - 0.35) / 0.24;
-            if (Math.abs(slotN - 0.5) < prog * 0.16) {
-              const snowEdge = Math.abs(slotN - 0.5) > prog * 0.11;
-              r = snowEdge ? 195 : 14; g = snowEdge ? 210 : 30; b = snowEdge ? 236 : 38;
+          // 헝가리 국회의사당 (Országház) — 황금 조명 네오고딕 대칭 건축 (uw = 0.42..0.82)
+          const pCenter = 0.62;
+          const pdu = Math.abs(uw - pCenter);
+          if (pdu <= 0.19 && v >= 0.265 && v < danubeY) {
+            // 본관 날개
+            const inWing = v >= 0.365 && pdu <= 0.185;
+            // 중앙 돔 (붉은빛 상단 + 황금빛 네오고딕 둥근 지붕)
+            const inDome = v >= 0.275 && v < 0.37 && Math.abs(pdu) <= 0.036 * Math.sqrt(Math.max(0, 1 - Math.pow((0.37 - v) / 0.105, 2)));
+            const inSpire = v >= 0.252 && v < 0.285 && pdu <= 0.005;
+            // 양쪽 소형 첨탑들
+            const inTurret =
+              (Math.abs(pdu - 0.068) < 0.007 || Math.abs(pdu - 0.132) < 0.007 || Math.abs(pdu - 0.175) < 0.006) &&
+              v >= 0.315 && v < 0.37;
+            if (inWing || inDome || inSpire || inTurret) {
+              const winGrid = inWing && v > 0.382 && v < 0.440 && Math.sin(uw * 260) > 0.35 && Math.sin(v * 180) > 0.15;
+              if (inSpire) { r = 252; g = 210; b = 112; }
+              else if (inDome) { r = v < 0.305 ? 196 : 238; g = v < 0.305 ? 72 : 186; b = v < 0.305 ? 64 : 92; }
+              else if (winGrid) { r = 255; g = 224; b = 128; }
+              else { r = 208; g = 158; b = 78; }
             }
           }
+
+          // 세체니 다리 (Széchenyi Lánchíd) — 쌍둥이 석조 교각 & 현수교 케이블 (uw = 0.06..0.40)
+          const b0 = 0.06, b1 = 0.40;
+          if (uw >= b0 && uw <= b1 && v >= 0.335 && v < danubeY + 0.01) {
+            const tower1 = Math.abs(uw - 0.155) < 0.012 && v >= 0.338;
+            const tower2 = Math.abs(uw - 0.305) < 0.012 && v >= 0.338;
+            const deck = Math.abs(v - 0.422) < 0.008;
+            // 현수교 케이블 (포물선)
+            const tMid = (uw - 0.230) / 0.075;
+            const cableMid = 0.350 + 0.062 * (1 - tMid * tMid);
+            const cableSide = uw < 0.155 ? 0.350 + ((0.155 - uw) / 0.095) * 0.072 : uw > 0.305 ? 0.350 + ((uw - 0.305) / 0.095) * 0.072 : 1.0;
+            const onCable = (Math.abs(uw - 0.230) <= 0.075 && Math.abs(v - cableMid) < 0.006) || Math.abs(v - cableSide) < 0.006;
+            if (tower1 || tower2) {
+              const arch = (v > 0.372 && v < 0.415) && (Math.abs(uw - 0.155) < 0.005 || Math.abs(uw - 0.305) < 0.005);
+              if (arch) { r = 24; g = 30; b = 50; }
+              else { r = 216; g = 182; b = 112; }
+            } else if (deck) {
+              r = 250; g = 210; b = 114;
+            } else if (onCable) {
+              const lampDot = Math.sin(uw * 280) > 0.45;
+              r = lampDot ? 255 : 196; g = lampDot ? 232 : 158; b = lampDot ? 148 : 88;
+            }
+          }
+
+          // 다뉴브강 (Danube River) — 국회의사당 & 세체니 다리 황금빛 물결 반사
+          if (v >= danubeY) {
+            const depth = clamp01((v - danubeY) / (0.59 - danubeY));
+            const rip = 0.72 + 0.28 * Math.sin(v * 145 + tTotal * 3.8 + Math.sin(u * 40));
+            const parlRefl = Math.exp(-Math.pow((uw - pCenter) / 0.16, 2)) * (1 - depth * 0.55);
+            const bridgeRefl = Math.exp(-Math.pow((uw - 0.230) / 0.14, 2)) * (1 - depth * 0.62);
+            const gold = (parlRefl * 1.15 + bridgeRefl * 0.85) * rip;
+            r = 14 + gold * 195;
+            g = 22 + gold * 140;
+            b = 48 + gold * 56;
+          }
+
+          // 근경 철교/전신주 빠르게 스침
+          const poleSlot = ((u + scrollNear * 0.35) % 1 + 1) % 1;
+          if (poleSlot < 0.012 && v >= 0.17 && v <= 0.59) { r = 24; g = 24; b = 34; }
 
           // 차창 테두리 미세 성에(서리) 반사
           const winEdgeD = Math.min(u - 0.14, 0.86 - u, d.winV[k] - 0.17, 0.59 - d.winV[k]);
@@ -1609,7 +1629,7 @@
           frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
         }
 
-        // 창밖 비스듬히 스쳐가는 눈보라
+        // 창밖 비스듬히 스쳐가는 눈발
         for (let i = 0; i < d.snow.length; i++) {
           const s = d.snow[i];
           const su = 0.14 + ((s.u - s.spdX * tTotal) % 0.72 + 0.72) % 0.72;
@@ -1617,7 +1637,7 @@
           const sx = Math.floor(su * (W - 1)), sy = Math.floor(sv * (H - 1));
           if (sx >= 0 && sx < W && sy >= 0 && sy < H && d.matBuf[sy * W + sx] === 2) {
             const o = (sy * W + sx) * 3;
-            const add = 220 * s.bright;
+            const add = 216 * s.bright;
             frameRGB[o] = Math.max(frameRGB[o], add);
             frameRGB[o + 1] = Math.max(frameRGB[o + 1], add * 1.05);
             frameRGB[o + 2] = Math.max(frameRGB[o + 2], add * 1.12);
@@ -1640,9 +1660,8 @@
           }
         }
 
-        // 미니트리 반사 (테이블 위)
-        const kmh = Math.round(64 + 6 * Math.sin(tTotal * 0.5));
-        return `train ${kmh}km/h`;
+        const kmh = Math.round(58 + 5 * Math.sin(tTotal * 0.5));
+        return `budapest ${kmh}km/h`;
       },
     };
   }
@@ -2594,11 +2613,12 @@
   }
 
   // =========================================================================
-  // SCENE 7: 눈 내리는 산타 마을 (Lapland Santa Village & Sleigh)
-  //  - 붉은 통나무 산타 공방/우체국 + 밤하늘을 가르는 산타 썰매 실루엣
-  //  - 중앙 대형 트리 64개 + 좌/우 공방 지붕 라인 24개 = 88개
+  // SCENE 7: 핀란드 로바니에미 산타마을 (Rovaniemi — Arctic Circle 66°32'35"N)
+  //  - 북극권(Napapiiri) 빛나는 라인 & 기둥 + 산타 본청 급경사 뾰족 목조 타워
+  //  - 눈을 잔뜩 뒤집어쓴 핀란드 전나무(tykky) + 밤하늘의 오로라/루돌프 썰매
+  //  - 광장 대형 트리 60개 + 북극권 아치/산타 본청 지붕 28개 = 88개
   // =========================================================================
-  function createLaplandScene(SCORE, NOTE_T) {
+  function createRovaniemiScene(SCORE, NOTE_T) {
     let data = null;
 
     function buildAndBake() {
@@ -2608,19 +2628,15 @@
       const aoBuf = new Float32Array(N_PIX);
       aoBuf.fill(1.0);
 
-      const groundY = 0.72;
+      const groundY = 0.725;
+      const treeCx = 0.65;
       const tiers = [
-        [0.21, 0.31, 0.006, 0.048],
-        [0.28, 0.40, 0.018, 0.076],
-        [0.36, 0.49, 0.034, 0.106],
-        [0.44, 0.58, 0.052, 0.134],
-        [0.53, 0.67, 0.070, 0.160],
-        [0.61, 0.73, 0.088, 0.184],
-      ];
-
-      const cabins = [
-        { x0: 0.03, x1: 0.25, apexX: 0.14, apexY: 0.40, eaveY: 0.54, doorX: 0.14 },
-        { x0: 0.75, x1: 0.97, apexX: 0.86, apexY: 0.39, eaveY: 0.53, doorX: 0.86 },
+        [0.24, 0.34, 0.006, 0.044],
+        [0.31, 0.42, 0.018, 0.068],
+        [0.39, 0.50, 0.032, 0.092],
+        [0.47, 0.58, 0.048, 0.116],
+        [0.55, 0.66, 0.064, 0.138],
+        [0.62, 0.73, 0.080, 0.156],
       ];
 
       for (let y = 0; y < H; y++) {
@@ -2631,82 +2647,124 @@
           let mat = 2;
           let r = 0, g = 0, b = 0;
 
-          // 깊은 북극 밤하늘 + 별 + 큰 보름달
+          // 깊은 핀란드 라플란드 밤하늘 + 별 + 큰 보름달
           const st = clamp01(v / groundY);
-          r = 6 + 14 * st; g = 12 + 26 * st; b = 34 + 56 * st;
+          r = 5 + 14 * st; g = 12 + 26 * st; b = 32 + 58 * st;
           if (v < 0.48 && hash2(Math.floor(u * 210), Math.floor(v * 95)) > 0.988) {
             r = 230; g = 240; b = 255;
           }
-          const mD = Math.hypot((u - 0.68) / 0.044, (v - 0.20) / 0.078);
-          if (mD <= 1.0) { r = 252; g = 246; b = 212; }
+          const mD = Math.hypot((u - 0.78) / 0.042, (v - 0.18) / 0.075);
+          if (mD <= 1.0) { r = 252; g = 246; b = 214; }
           else if (mD < 3.0) {
-            const mh = Math.exp(-mD * 0.88) * 0.42;
+            const mh = Math.exp(-mD * 0.88) * 0.40;
             r += mh * 90; g += mh * 108; b += mh * 150;
           }
 
-          // 완만한 설원 언덕
-          const hillY = 0.62 + 0.032 * Math.sin(u * 6.5 + 0.5);
+          // 완만한 라플란드 툰투리(fell) 설원 구릉
+          const hillY = 0.58 + 0.035 * Math.sin(u * 5.8 + 0.4) + 0.014 * Math.cos(u * 14);
           if (v >= hillY && v < groundY) {
             mat = 1;
             const sn = noise2(u * 32, v * 24);
-            r = 148 + 20 * sn; g = 166 + 20 * sn; b = 204 + 18 * sn;
+            r = 136 + 20 * sn; g = 156 + 20 * sn; b = 196 + 18 * sn;
           }
 
-          // 전경 마을 설원
+          // 눈을 무겁게 뒤집어쓴 핀란드 전나무(tykky) 배경 실루엣
+          for (let i = 0; i < 16; i++) {
+            const px = 0.04 + i * 0.062;
+            if (px > 0.13 && px < 0.46) continue;
+            if (px > 0.54 && px < 0.77) continue;
+            const py = 0.69 + 0.02 * Math.sin(i * 1.7);
+            const ph = 0.12 + (i % 3) * 0.03;
+            if (v >= py - ph && v <= py) {
+              const p = (v - (py - ph)) / ph;
+              const hw = 0.004 + p * 0.018;
+              if (Math.abs(u - px) <= hw) {
+                mat = 0;
+                const snowHeavy = Math.abs(u - px) > hw * 0.35 || p < 0.25;
+                r = snowHeavy ? 182 : 20;
+                g = snowHeavy ? 202 : 48;
+                b = snowHeavy ? 230 : 52;
+              }
+            }
+          }
+
+          // 전경 설원 광장 + 상징적인 북극권(Arctic Circle 66°32'35"N) 빛나는 선
           if (v >= groundY) {
             mat = 1;
             const sn = noise2(u * 36, v * 26);
             const depth = clamp01((v - groundY) / (1 - groundY));
-            r = (162 + 20 * sn) * (0.94 - 0.12 * depth);
-            g = (178 + 20 * sn) * (0.94 - 0.12 * depth);
-            b = (214 + 18 * sn) * (0.94 - 0.12 * depth);
-          }
-
-          // 좌/우 붉은 통나무 산타 공방 & 우체국
-          for (const cb of cabins) {
-            // 굴뚝
-            if (Math.abs(u - (cb.apexX + 0.065)) < 0.013 && v >= cb.apexY + 0.01 && v <= cb.eaveY - 0.02) {
-              mat = 0; r = 74; g = 54; b = 48;
-            }
-            // 지붕
-            if (v >= cb.apexY && v <= cb.eaveY + 0.015) {
-              const prog = (v - cb.apexY) / (cb.eaveY - cb.apexY);
-              if (Math.abs(u - cb.apexX) <= 0.012 + prog * 0.112) {
-                mat = 0;
-                r = v > cb.eaveY - 0.008 ? 132 : 218;
-                g = v > cb.eaveY - 0.008 ? 156 : 232;
-                b = v > cb.eaveY - 0.008 ? 196 : 250;
-              }
-            }
-            // 붉은 목조 벽
-            if (u >= cb.x0 + 0.014 && u <= cb.x1 - 0.014 && v >= cb.eaveY && v <= 0.72) {
-              mat = 0;
-              const logRow = (v * 40) % 1;
-              const sh = logRow < 0.16 ? 0.62 : 0.96;
-              r = 148 * sh; g = 42 * sh; b = 44 * sh;
-              // 문
-              if (Math.abs(u - cb.doorX) < 0.020 && v >= 0.61 && v <= 0.72) {
-                r = 78; g = 46; b = 26;
-              }
-              // 양옆 따뜻한 창문
-              for (const wx of [cb.doorX - 0.056, cb.doorX + 0.056]) {
-                if (Math.abs(u - wx) < 0.020 && v >= 0.585 && v <= 0.662) {
-                  const mull = Math.abs(u - wx) < 0.003 || Math.abs(v - 0.624) < 0.008;
-                  if (mull) { r = 232; g = 224; b = 210; }
-                  else { mat = 3; r = 255; g = 204; b = 104; }
-                }
-              }
+            r = (160 + 20 * sn) * (0.94 - 0.12 * depth);
+            g = (176 + 20 * sn) * (0.94 - 0.12 * depth);
+            b = (212 + 18 * sn) * (0.94 - 0.12 * depth);
+            // 북극권(Napapiiri) 광장 바닥 표시 라인
+            if (Math.abs(v - 0.79) < 0.009) {
+              mat = 3; r = 248; g = 212; b = 122;
             }
           }
 
-          // 중앙 마을 크리스마스 트리
-          if (u >= 0.482 && u <= 0.518 && v >= 0.70 && v <= 0.76) { mat = 0; r = 56; g = 34; b = 18; }
+          // 좌측: 로바니에미 산타 클로스 본청(Main Office) — 급경사 뾰족 목조 타워 & 날개
+          const offCx = 0.30;
+          // 본청 좌/우 붉은 통나무 날개
+          if (u >= 0.14 && u <= 0.46 && v >= 0.56 && v <= groundY) {
+            mat = 0;
+            const logRow = (v * 42) % 1;
+            const sh = logRow < 0.16 ? 0.62 : 0.96;
+            r = 128 * sh; g = 46 * sh; b = 42 * sh;
+            for (const wx of [0.19, 0.24, 0.36, 0.41]) {
+              if (Math.abs(u - wx) < 0.015 && v >= 0.595 && v <= 0.665) {
+                const mull = Math.abs(u - wx) < 0.003 || Math.abs(v - 0.630) < 0.007;
+                if (mull) { r = 228; g = 218; b = 204; }
+                else { mat = 3; r = 255; g = 204; b = 104; }
+              }
+            }
+          }
+          // 날개 지붕 눈
+          if (u >= 0.125 && u <= 0.475 && v >= 0.51 && v <= 0.565) {
+            mat = 0;
+            r = v > 0.552 ? 128 : 216;
+            g = v > 0.552 ? 152 : 230;
+            b = v > 0.552 ? 192 : 248;
+          }
+          // 산타 본청 상징적인 중앙 급경사 뾰족 타워 (u = 0.30, 정상 v = 0.24)
+          if (u >= 0.245 && u <= 0.355 && v >= 0.42 && v <= groundY) {
+            mat = 0;
+            const logRow = (v * 44) % 1;
+            const sh = logRow < 0.16 ? 0.62 : 0.96;
+            r = 112 * sh; g = 52 * sh; b = 38 * sh;
+            // 본청 아치형 출입문 & 상단 둥근 창
+            if (Math.abs(u - offCx) < 0.022 && v >= 0.625 && v <= groundY) {
+              mat = 3; r = 252; g = 198; b = 98;
+            }
+            if (Math.hypot((u - offCx) / 0.018, (v - 0.49) / 0.032) < 1.0) {
+              mat = 3; r = 255; g = 214; b = 122;
+            }
+          }
+          if (v >= 0.235 && v <= 0.43 && Math.abs(u - offCx) <= 0.008 + ((v - 0.235) / 0.195) * 0.068) {
+            mat = 0;
+            const edge = Math.abs(u - offCx) > ((v - 0.235) / 0.195) * 0.050;
+            r = edge ? 216 : 64; g = edge ? 232 : 46; b = edge ? 250 : 42;
+          }
+
+          // 북극권(66°32'35"N) 좌/우 빛나는 목조 마커 기둥
+          for (const px of [0.10, 0.90]) {
+            if (Math.abs(u - px) < 0.011 && v >= 0.50 && v <= 0.79) {
+              mat = 0; r = 82; g = 54; b = 34;
+            }
+            if (Math.abs(u - px) < 0.016 && v >= 0.47 && v < 0.505) {
+              mat = 3; r = 255; g = 224; b = 132;
+            }
+          }
+
+          // 광장 대형 크리스마스 트리 (cx = 0.65)
+          if (u >= treeCx - 0.016 && u <= treeCx + 0.016 && v >= 0.705 && v <= 0.765) {
+            mat = 0; r = 56; g = 34; b = 18;
+          }
           for (let t = 0; t < tiers.length; t++) {
             const [y0, y1, w0, w1] = tiers[t];
             if (v >= y0 && v <= y1) {
               const prog = (v - y0) / (y1 - y0);
               const hw = w0 + (w1 - w0) * prog;
-              if (Math.abs(u - 0.50) <= hw + 0.008 * Math.sin(u * 100 + t) * prog) {
+              if (Math.abs(u - treeCx) <= hw + 0.008 * Math.sin(u * 100 + t) * prog) {
                 mat = 4;
                 const n = noise2(u * 135, v * 115);
                 if (prog > 0.80 && n > 0.50) { r = 198; g = 216; b = 242; }
@@ -2725,35 +2783,36 @@
       }
 
       const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([2, 3]), 150);
-      const cabinK = new Float32Array(N_PIX);
+      const officeK = new Float32Array(N_PIX);
+      const skyIdx = [], skyU = [], skyV = [];
       for (let y = 0; y < H; y++) {
         const v = y / (H - 1);
         for (let x = 0; x < W; x++) {
           const u = x / (W - 1);
           const idx = y * W + x;
-          if (matBuf[idx] === 2 || matBuf[idx] === 3) continue;
-          const dL = Math.pow((u - 0.14) / 0.22, 2) + Math.pow((v - 0.65) / 0.22, 2);
-          const dR = Math.pow((u - 0.86) / 0.22, 2) + Math.pow((v - 0.65) / 0.22, 2);
-          if (dL < 2.0) cabinK[idx] += Math.exp(-dL * 1.9) * 0.46;
-          if (dR < 2.0) cabinK[idx] += Math.exp(-dR * 1.9) * 0.46;
+          const mat = matBuf[idx];
+          if (mat === 2 && v < 0.45) { skyIdx.push(idx); skyU.push(u); skyV.push(v); }
+          if (mat === 2 || mat === 3) continue;
+          const dc = Math.pow((u - 0.30) / 0.24, 2) + Math.pow((v - 0.64) / 0.22, 2);
+          if (dc < 2.0) officeK[idx] = Math.exp(-dc * 1.9) * 0.48;
         }
       }
 
+      // 광장 트리 60개 + 북극권(66°32'35"N) 전구 아치/라인 28개 = 88개
       const bulbs = buildTreeBulbs(rand, NOTE_T, SCORE.silentStart, {
-        startIdx: 0, count: 64, cx: 0.50, yBottom: 0.715, yTop: 0.235, wTop: 0.014, wRange: 0.162, swirls: 6.4,
+        startIdx: 0, count: 60, cx: treeCx, yBottom: 0.715, yTop: 0.265, wTop: 0.012, wRange: 0.142, swirls: 6.2,
       });
-      for (let j = 0; j < 24; j++) {
-        const isLeft = j < 12;
-        const k = isLeft ? j : j - 12;
-        const vx = isLeft ? 0.035 + k * 0.019 : 0.755 + k * 0.019;
-        const vy = (isLeft ? 0.542 : 0.532) + Math.sin((k / 11) * Math.PI) * 0.012;
+      for (let j = 0; j < 28; j++) {
+        const t = j / 27;
+        const vx = 0.10 + t * 0.80;
+        const vy = 0.495 + Math.sin(t * Math.PI) * 0.055; // 광장을 가로지르는 북극권 전구 아치
         bulbs.push({
           x: Math.max(2, Math.min(W - 3, Math.round(vx * (W - 1)))),
           y: Math.max(2, Math.min(H - 3, Math.round(vy * (H - 1)))),
           u: vx, v: vy,
           col: WARM_PALETTE[j % WARM_PALETTE.length],
           phase: rand() * Math.PI * 2,
-          tOn: makeNoteTime(NOTE_T, SCORE.silentStart, 64 + j),
+          tOn: makeNoteTime(NOTE_T, SCORE.silentStart, 60 + j),
         });
       }
 
@@ -2770,15 +2829,15 @@
 
       data = {
         albedoRGB, aoBuf, matBuf, edgeGlyph, bulbs,
-        starX: Math.round(W * 0.50), starY: Math.round(H * 0.185),
-        cabinK, snow,
+        starX: Math.round(W * treeCx), starY: Math.round(H * 0.222),
+        officeK, skyIdx, skyU, skyV, snow,
       };
     }
 
     return {
-      id: 'lapland',
+      id: 'rovaniemi',
       icon: '🎅',
-      label: '산타 마을',
+      label: '핀란드 로바니에미',
       snowCount: 88,
       ensureReady() { if (!data) buildAndBake(); return data; },
       renderDynamic(frameRGB, st) {
@@ -2794,15 +2853,27 @@
           if (mat === 2) { frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b; continue; }
           if (mat === 3) { r *= winFlick; g *= winFlick; b *= winFlick; }
           else { r *= amb; g *= amb; b *= amb; }
-          const ck = d.cabinK[i] * winFlick;
-          if (ck > 0) { r += ck * 185; g += ck * 112; b += ck * 38; }
+          const ok = d.officeK[i] * winFlick;
+          if (ok > 0) { r += ok * 185; g += ok * 112; b += ok * 42; }
           frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
+        }
+
+        // 북극 하늘 은은한 에메랄드 오로라 띠
+        const aurStr = 0.42 + 0.14 * Math.sin(tTotal * 0.7);
+        for (let k = 0; k < d.skyIdx.length; k++) {
+          const idx = d.skyIdx[k], u = d.skyU[k], v = d.skyV[k], o = idx * 3;
+          const wave = 0.16 + 0.05 * Math.sin(u * 5.2 + tTotal * 0.45);
+          const dd = v - wave;
+          if (dd > -0.10 && dd < 0.05) {
+            const a = Math.exp(-Math.pow((dd + 0.02) / 0.048, 2)) * aurStr;
+            frameRGB[o] += a * 26; frameRGB[o + 1] += a * 185; frameRGB[o + 2] += a * 124;
+          }
         }
 
         // 밤하늘을 가로지르는 산타 썰매 & 루돌프 실루엣 + 별가루 꼬리
         const sProg = (tTotal * 0.055) % 1.0;
         const su = 1.06 - sProg * 1.18;
-        const sv = 0.20 + Math.sin(sProg * Math.PI * 2) * 0.025;
+        const sv = 0.19 + Math.sin(sProg * Math.PI * 2) * 0.024;
         const sx0 = Math.round(su * (W - 1)), sy0 = Math.round(sv * (H - 1));
         for (let t = 0; t < 12; t++) {
           const tx = sx0 + 6 + t * 2;
@@ -2813,10 +2884,9 @@
             frameRGB[o] += fade; frameRGB[o + 1] += fade * 0.9; frameRGB[o + 2] += fade * 0.5;
           }
         }
-        // 루돌프 & 썰매 픽셀
         const sleighPts = [
-          [-6, 0], [-5, 0], [-5, -1], [-3, 0], [-2, 0], // 순록 2마리
-          [0, 0], [1, 0], [2, 0], [3, 0], [2, -1], [3, -1], [1, 1], [2, 1], [3, 1], // 썰매
+          [-6, 0], [-5, 0], [-5, -1], [-3, 0], [-2, 0],
+          [0, 0], [1, 0], [2, 0], [3, 0], [2, -1], [3, -1], [1, 1], [2, 1], [3, 1],
         ];
         for (const [dx, dy] of sleighPts) {
           const px = sx0 + dx, py = sy0 + dy;
@@ -2825,25 +2895,14 @@
             frameRGB[o] = 28; frameRGB[o + 1] = 22; frameRGB[o + 2] = 36;
           }
         }
-        // 루돌프 빨간 코
         if (sx0 - 7 >= 0 && sx0 - 7 < W && sy0 >= 0 && sy0 < H) {
           const o = (sy0 * W + (sx0 - 7)) * 3;
           frameRGB[o] = 255; frameRGB[o + 1] = 54; frameRGB[o + 2] = 54;
         }
 
-        // 좌/우 공방 굴뚝 연기
-        for (const cx of [0.205, 0.925]) {
-          for (let k = 0; k < 5; k++) {
-            const prog = (tTotal * 0.25 + k * 0.2) % 1.0;
-            const rx = Math.round((cx + prog * 0.04 + 0.006 * Math.sin(tTotal * 2 + k)) * (W - 1));
-            const ry = Math.round((0.40 - prog * 0.14) * (H - 1));
-            if (rx >= 0 && rx < W && ry >= 0 && ry < H) {
-              const fade = Math.sin(prog * Math.PI) * 52;
-              const o = (ry * W + rx) * 3;
-              frameRGB[o] += fade; frameRGB[o + 1] += fade; frameRGB[o + 2] += fade * 1.1;
-            }
-          }
-        }
+        // 북극권 마커 기둥 램프 글로우
+        addGlow(frameRGB, Math.round(W * 0.10), Math.round(H * 0.488), 220 * winFlick, 185 * winFlick, 96 * winFlick, 3, 0.7);
+        addGlow(frameRGB, Math.round(W * 0.90), Math.round(H * 0.488), 220 * winFlick, 185 * winFlick, 96 * winFlick, 3, 0.7);
 
         for (let i = 0; i < d.snow.length; i++) {
           const s = d.snow[i];
@@ -2857,7 +2916,7 @@
           frameRGB[o + 2] = Math.max(frameRGB[o + 2], add * 1.12);
         }
 
-        return `santa ${Math.round(winFlick * 100)}%`;
+        return `66°32'N`;
       },
     };
   }
@@ -2865,13 +2924,13 @@
   function createScenes(SCORE, NOTE_T) {
     return [
       createLivingRoomScene(SCORE, NOTE_T),
-      createPlazaScene(SCORE, NOTE_T),
-      createAuroraScene(SCORE, NOTE_T),
-      createTrainScene(SCORE, NOTE_T),
+      createStrasbourgScene(SCORE, NOTE_T),
+      createIcelandScene(SCORE, NOTE_T),
+      createBudapestTrainScene(SCORE, NOTE_T),
       createPragueScene(SCORE, NOTE_T),
       createAlpsScene(SCORE, NOTE_T),
       createHallstattScene(SCORE, NOTE_T),
-      createLaplandScene(SCORE, NOTE_T),
+      createRovaniemiScene(SCORE, NOTE_T),
     ];
   }
 
