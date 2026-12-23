@@ -759,7 +759,7 @@
       <div class="controls" id="controlsBar">
         <div class="settings-popover" id="settingsPopover" role="menu" aria-label="제어 설정">
           <button id="btnNextScene" class="ctrl">🖼 다음 장면</button>
-          <button id="btnAutoScene" class="ctrl active">🔀 자동 전환 ON</button>
+          <button id="btnAutoScene" class="ctrl">📌 장면 고정</button>
           <button id="btnRestart" class="ctrl">↺ 점등 처음부터</button>
           <button id="btnMode" class="ctrl">✦ 픽셀+아스키</button>
           <button id="btnAllOn" class="ctrl">★ 전구 88개 켜기</button>
@@ -1782,6 +1782,7 @@
         c.width = GLYPHS.length * CELL_W;
         c.height = CELL_H;
         const gctx = c.getContext('2d');
+        gctx.imageSmoothingEnabled = false;
         gctx.fillStyle = '#000';
         gctx.fillRect(0, 0, c.width, c.height);
         gctx.fillStyle = '#fff';
@@ -1797,7 +1798,10 @@
           for (let py = 0; py < CELL_H; py++) {
             for (let px = 0; px < CELL_W; px++) {
               const idx = (py * c.width + g * CELL_W + px) * 4;
-              atlas[base + py * CELL_W + px] = img[idx]; // 0..255 alpha
+              const raw = img[idx];
+              // 안티앨리어싱 번짐을 줄여 칼선명 비트맵 글리프로 변환
+              atlas[base + py * CELL_W + px] =
+                raw < 68 ? 0 : raw < 120 ? 140 : raw < 175 ? 215 : 255;
             }
           }
         }
@@ -1813,6 +1817,84 @@
       const BAR_TIMES = CHORD_EV.map((e) => e.t);
       const frameRGB = new Float32Array(N_PIX * 3);
       const prevFrameRGB = new Float32Array(N_PIX * 3);
+      const bloomA = new Float32Array(N_PIX * 3);
+      const bloomB = new Float32Array(N_PIX * 3);
+
+      // 4x4 Bayer ordered dithering matrix (-0.5 ~ +0.4375)
+      const BAYER4 = new Float32Array([
+        0 / 16 - 0.5,  8 / 16 - 0.5,  2 / 16 - 0.5, 10 / 16 - 0.5,
+        12 / 16 - 0.5, 4 / 16 - 0.5, 14 / 16 - 0.5,  6 / 16 - 0.5,
+        3 / 16 - 0.5, 11 / 16 - 0.5,  1 / 16 - 0.5,  9 / 16 - 0.5,
+        15 / 16 - 0.5, 7 / 16 - 0.5, 13 / 16 - 0.5,  5 / 16 - 0.5,
+      ]);
+
+      // 사전 계산 CRT 비네트 테이블 (중심 1.0 -> 코너 0.78)
+      const vignetteLUT = new Float32Array(N_PIX);
+      for (let y = 0; y < H; y++) {
+        const ny = (y / (H - 1)) * 2 - 1;
+        for (let x = 0; x < W; x++) {
+          const nx = (x / (W - 1)) * 2 - 1;
+          const d2 = nx * nx * 0.55 + ny * ny * 0.65;
+          vignetteLUT[y * W + x] = Math.max(0.76, 1.0 - d2 * 0.22);
+        }
+      }
+
+      // 200x86 저해상도 분리형 박스 블러 소프트 블룸 (~1ms 미만) + 비네트
+      function applySoftBloomAndVignette(buf) {
+        const thresh = 165;
+        for (let i = 0; i < N_PIX; i++) {
+          const o = i * 3;
+          const r = buf[o], g = buf[o + 1], b = buf[o + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (lum > thresh) {
+            const k = Math.min(1.0, (lum - thresh) / 140) * 0.85;
+            bloomA[o] = r * k;
+            bloomA[o + 1] = g * k;
+            bloomA[o + 2] = b * k;
+          } else {
+            bloomA[o] = 0;
+            bloomA[o + 1] = 0;
+            bloomA[o + 2] = 0;
+          }
+        }
+        // 가로 패스 (반경 2, 5탭)
+        for (let y = 0; y < H; y++) {
+          const row = y * W;
+          for (let x = 0; x < W; x++) {
+            let sr = 0, sg = 0, sb = 0, cnt = 0;
+            const x0 = x > 1 ? x - 2 : 0;
+            const x1 = x + 2 < W ? x + 2 : W - 1;
+            for (let xx = x0; xx <= x1; xx++) {
+              const o = (row + xx) * 3;
+              sr += bloomA[o]; sg += bloomA[o + 1]; sb += bloomA[o + 2];
+              cnt++;
+            }
+            const o = (row + x) * 3;
+            const inv = 1 / cnt;
+            bloomB[o] = sr * inv; bloomB[o + 1] = sg * inv; bloomB[o + 2] = sb * inv;
+          }
+        }
+        // 세로 패스 + 합성 + 비네트
+        for (let y = 0; y < H; y++) {
+          const y0 = y > 1 ? y - 2 : 0;
+          const y1 = y + 2 < H ? y + 2 : H - 1;
+          const inv = 0.28 / (y1 - y0 + 1);
+          const row = y * W;
+          for (let x = 0; x < W; x++) {
+            let sr = 0, sg = 0, sb = 0;
+            for (let yy = y0; yy <= y1; yy++) {
+              const o = (yy * W + x) * 3;
+              sr += bloomB[o]; sg += bloomB[o + 1]; sb += bloomB[o + 2];
+            }
+            const idx = row + x;
+            const o = idx * 3;
+            const vig = vignetteLUT[idx];
+            buf[o] = (buf[o] + sr * inv) * vig;
+            buf[o + 1] = (buf[o + 1] + sg * inv) * vig;
+            buf[o + 2] = (buf[o + 2] + sb * inv) * vig;
+          }
+        }
+      }
 
       function aces(v) {
         const x = v / 255.0;
@@ -1887,7 +1969,7 @@
       let activeIdx = 0;
       let sceneBag = [];
       let nextSceneIdx = -1;
-      let autoSwitch = true;
+      let autoSwitch = false;
       let transActive = false;
       let transElapsed = 0;
       const TRANS_DUR = 1.8;
@@ -2096,7 +2178,9 @@
         else if (tMusic >= SCORE.vanoceStart) curIdx = 1;
         const nextIdx = (curIdx + delta + TRACK_STARTS.length) % TRACK_STARTS.length;
         clockT = TRACK_STARTS[nextIdx];
-        if (autoSwitch) triggerNextScene();
+        const nextPartNames = ['silent', 'vanoce', 'jingle', 'deck', 'wish'];
+        lastPart = nextPartNames[nextIdx];
+        lastBarKey = Math.floor(clockT / DURATION) * 1000 + findBarIdx(clockT % DURATION);
         audio.start(clockT, scenes[activeIdx].id);
         setAudioLabel(true);
         wakeControls();
@@ -2173,13 +2257,12 @@
                     ? 'deck'
                     : 'wish';
 
-        // 악장 경계 또는 24~32초 후 다음 마디 첫 박에서 자동 랜덤 전환
+        // 24~32초 후 다음 마디 첫 박에서 자동 랜덤 전환 (자동 전환 ON일 때만, 음악 변경과는 독립)
         const barIdx = findBarIdx(tMusic);
         const barKey = Math.floor(tTotal / DURATION) * 1000 + barIdx;
         if (!overlayUp && autoSwitch && !transActive) {
-          const isPartChange = curPart !== lastPart && curPart !== 'intro' && curPart !== 'silent' && sceneElapsed > 10;
           const isBarTrigger = barKey !== lastBarKey && sceneElapsed >= targetHoldSec;
-          if (isPartChange || isBarTrigger) {
+          if (isBarTrigger) {
             triggerNextScene();
           }
         }
@@ -2236,18 +2319,29 @@
           if (transElapsed >= TRANS_DUR) transActive = false;
         }
 
-        // 5) 단일 ImageData 초고속 비트맵 아스키+픽셀 합성
+        // 4.5) 200x86 경량 소프트 블룸 + CRT 비네트
+        applySoftBloomAndVignette(frameRGB);
+
+        // 5) 단일 ImageData 초고속 비트맵 아스키+픽셀 합성 (4x4 Bayer 디더링 포함)
         const bgMul = asciiMode ? 0.72 : 1.0;
+        const ditherSpread = asciiMode ? 5.0 : 8.5;
+        const qStep = asciiMode ? 4 : 6;
+        const qInv = 1 / qStep;
         const edgeGlyph = scData.edgeGlyph;
 
         for (let y = 0; y < H; y++) {
           const outYBase = y * CELL_H;
+          const bayerRow = (y & 3) << 2;
           for (let x = 0; x < W; x++) {
             const idx = y * W + x;
             const o = idx * 3;
-            const r = aces(frameRGB[o]);
-            const g = aces(frameRGB[o + 1]);
-            const b = aces(frameRGB[o + 2]);
+            const dVal = BAYER4[bayerRow | (x & 3)] * ditherSpread;
+            let r = aces(frameRGB[o]) + dVal;
+            let g = aces(frameRGB[o + 1]) + dVal;
+            let b = aces(frameRGB[o + 2]) + dVal;
+            r = Math.max(0, Math.min(255, ((r * qInv + 0.5) | 0) * qStep));
+            g = Math.max(0, Math.min(255, ((g * qInv + 0.5) | 0) * qStep));
+            b = Math.max(0, Math.min(255, ((b * qInv + 0.5) | 0) * qStep));
 
             const bgR = (r * bgMul) | 0;
             const bgG = (g * bgMul) | 0;
@@ -2263,16 +2357,16 @@
                 const gIdx = eg > 0 ? eg : Math.min(N_RAMP - 1, (lum * (N_RAMP - 1)) | 0);
                 if (gIdx > 0) {
                   gBase = gIdx * CELL_W * CELL_H;
-                  fgR = Math.min(255, (r * 1.30 + 16) | 0);
-                  fgG = Math.min(255, (g * 1.30 + 14) | 0);
-                  fgB = Math.min(255, (b * 1.30 + 12) | 0);
+                  fgR = Math.min(255, (r * 1.32 + 16) | 0);
+                  fgG = Math.min(255, (g * 1.32 + 14) | 0);
+                  fgB = Math.min(255, (b * 1.32 + 12) | 0);
                 }
               }
             }
 
             const outXBase = x * CELL_W;
             const bgPacked = (255 << 24) | (bgB << 16) | (bgG << 8) | bgR;
-            const bgScanPacked = (255 << 24) | (((bgB * 88) >> 7) << 16) | (((bgG * 88) >> 7) << 8) | ((bgR * 88) >> 7);
+            const bgScanPacked = (255 << 24) | (((bgB * 115) >> 7) << 16) | (((bgG * 115) >> 7) << 8) | ((bgR * 115) >> 7);
 
             if (gBase < 0) {
               for (let py = 0; py < CELL_H; py++) {
@@ -2289,7 +2383,7 @@
               for (let py = 0; py < CELL_H; py++) {
                 const rowOff = (outYBase + py) * OUT_W + outXBase;
                 const gRow = gBase + py * CELL_W;
-                const scanMul = py === CELL_H - 1 ? 0.88 : 1.0;
+                const scanMul = py === CELL_H - 1 ? 0.90 : 1.0;
                 for (let px = 0; px < CELL_W; px++) {
                   const a = GLYPH_ATLAS[gRow + px];
                   if (a === 0) {

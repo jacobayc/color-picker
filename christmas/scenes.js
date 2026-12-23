@@ -429,14 +429,15 @@
                 nx = Math.max(-0.92, Math.min(0.92, dxC / Math.max(halfW, 0.015)));
                 ny = -0.25 + (needle - 0.5) * 0.3;
                 nz = Math.sqrt(Math.max(0.1, 1 - nx * nx - ny * ny * 0.3));
-                const bShade = 0.56 + 0.44 * prog;
+                const bShade = 0.54 + 0.46 * prog;
                 ao = 0.72 + 0.28 * prog;
-                r = (10 + 18 * needle) * bShade;
-                g = (52 + 60 * needle) * bShade;
-                b = (20 + 22 * needle) * bShade;
+                const tipRim = prog > 0.76 && Math.abs(dxC) > halfW * 0.52 ? 1.18 : 1.0;
+                r = (10 + 18 * needle) * bShade * tipRim;
+                g = (52 + 64 * needle) * bShade * tipRim;
+                b = (20 + 24 * needle) * bShade * tipRim;
                 const gPhase = (v - 0.15) * 27.0 - dxC * 10.0;
                 if (Math.abs(Math.sin(gPhase)) < 0.062 && Math.abs(dxC) < halfW * 0.88) {
-                  r = 178; g = 142; b = 56;
+                  r = 186; g = 148; b = 60;
                 }
               }
             }
@@ -448,7 +449,12 @@
             const d2 = dx * dx + dy * dy;
             if (d2 <= 1.0) {
               mat = 7; nx = dx; ny = dy; nz = Math.sqrt(Math.max(0.05, 1 - d2));
-              r = oc[0]; g = oc[1]; b = oc[2]; ao = 1.0;
+              const spec = dx < -0.1 && dy < -0.1 && d2 < 0.42 ? 85 : 0;
+              const rim = d2 > 0.72 ? 0.78 : 1.0;
+              r = Math.min(255, oc[0] * rim + spec);
+              g = Math.min(255, oc[1] * rim + spec);
+              b = Math.min(255, oc[2] * rim + spec);
+              ao = 1.0;
             }
           }
 
@@ -770,7 +776,9 @@
               const roofLine = bd.roofY + (bd.x0 < 0.5 ? (u - bd.x0) * 0.45 : (bd.x1 - u) * 0.45);
               if (v < roofLine - 0.02) continue;
               if (v >= roofLine - 0.02 && v <= roofLine + 0.02) {
-                mat = 0; r = 205; g = 220; b = 242; // 지붕 위 두꺼운 눈
+                mat = 0;
+                const underLip = v > roofLine + 0.008;
+                r = underLip ? 148 : 218; g = underLip ? 170 : 230; b = underLip ? 204 : 248; // 지붕 위 두꺼운 눈 + 하단 음영
               } else {
                 mat = 0;
                 const tex = noise2(u * 70, v * 50) * 14;
@@ -867,8 +875,16 @@
           }
 
           for (const [ox, oy, oc] of plazaOrnaments) {
-            if (Math.pow((u - ox) / 0.0085, 2) + Math.pow((v - oy) / 0.0155, 2) <= 1.0) {
-              mat = 5; r = oc[0]; g = oc[1]; b = oc[2];
+            const dx = (u - ox) / 0.0085;
+            const dy = (v - oy) / 0.0155;
+            const d2 = dx * dx + dy * dy;
+            if (d2 <= 1.0) {
+              mat = 5;
+              const spec = dx < -0.1 && dy < -0.1 && d2 < 0.42 ? 85 : 0;
+              const rim = d2 > 0.72 ? 0.78 : 1.0;
+              r = Math.min(255, oc[0] * rim + spec);
+              g = Math.min(255, oc[1] * rim + spec);
+              b = Math.min(255, oc[2] * rim + spec);
             }
           }
 
@@ -1121,8 +1137,10 @@
             const hw = 0.01 + prog * 0.132;
             if (Math.abs(u - roofApexX) <= hw) {
               mat = 0;
-              if (Math.abs(u - roofApexX) > hw - 0.020 || v < roofApexY + 0.022) {
-                r = 205; g = 224; b = 246; // 지붕 눈
+              if (v > eaveY - 0.012) {
+                r = 128; g = 152; b = 192; // 처마 하단 눈 음영
+              } else if (Math.abs(u - roofApexX) > hw - 0.020 || v < roofApexY + 0.022) {
+                r = 216; g = 232; b = 250; // 지붕 눈 하이라이트
               } else {
                 const sh = 0.78 + 0.22 * noise2(u * 40, v * 40);
                 r = 165 * sh; g = 188 * sh; b = 218 * sh;
@@ -1577,6 +1595,15 @@
               const snowEdge = Math.abs(slotN - 0.5) > prog * 0.11;
               r = snowEdge ? 195 : 14; g = snowEdge ? 210 : 30; b = snowEdge ? 236 : 38;
             }
+          }
+
+          // 차창 테두리 미세 성에(서리) 반사
+          const winEdgeD = Math.min(u - 0.14, 0.86 - u, d.winV[k] - 0.17, 0.59 - d.winV[k]);
+          if (winEdgeD < 0.014) {
+            const frost = (1 - winEdgeD / 0.014) * 0.28;
+            r = r * (1 - frost) + 188 * frost;
+            g = g * (1 - frost) + 214 * frost;
+            b = b * (1 - frost) + 244 * frost;
           }
 
           frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
