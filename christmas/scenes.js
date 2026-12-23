@@ -1647,12 +1647,1125 @@
     };
   }
 
+  // =========================================================================
+  // SCENE 4: 프라하 크리스마스 마켓 (Prague Old Town Square Market)
+  //  - 틴 성당 쌍둥이 고딕 첨탑 + 구시청사 천문시계탑 + 붉은 지붕 목조 마켓 가판대
+  //  - 중앙 대형 트리 전구 64개 + 마켓 가판대 처마 가랜드 24개 = 88개
+  // =========================================================================
+  function createPragueScene(SCORE, NOTE_T) {
+    let data = null;
+
+    function buildAndBake() {
+      const rand = makeRng(20261228);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=cobble, 2=sky, 3=warmGlow, 4=tree, 5=ornament
+      const aoBuf = new Float32Array(N_PIX);
+      aoBuf.fill(1.0);
+
+      const groundY = 0.725;
+      const tiers = [
+        [0.18, 0.28, 0.006, 0.052],
+        [0.25, 0.37, 0.020, 0.082],
+        [0.33, 0.46, 0.038, 0.114],
+        [0.41, 0.55, 0.056, 0.144],
+        [0.50, 0.64, 0.076, 0.172],
+        [0.58, 0.73, 0.098, 0.198],
+      ];
+
+      const ornaments = [
+        [0.485, 0.30, [238, 48, 52]], [0.516, 0.34, [248, 208, 86]],
+        [0.460, 0.41, [235, 242, 250]], [0.540, 0.43, [238, 48, 52]],
+        [0.494, 0.49, [248, 208, 86]], [0.434, 0.55, [238, 48, 52]],
+        [0.558, 0.56, [235, 242, 250]], [0.468, 0.63, [248, 208, 86]],
+        [0.532, 0.65, [238, 48, 52]], [0.418, 0.69, [248, 208, 86]],
+        [0.580, 0.68, [238, 48, 52]],
+      ];
+
+      const stalls = [
+        { x0: 0.01, x1: 0.145, roofY: 0.51, bodyY: 0.565, stripe: true },
+        { x0: 0.155, x1: 0.275, roofY: 0.53, bodyY: 0.58, stripe: false },
+        { x0: 0.725, x1: 0.845, roofY: 0.53, bodyY: 0.58, stripe: false },
+        { x0: 0.855, x1: 0.99, roofY: 0.51, bodyY: 0.565, stripe: true },
+      ];
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          // 프라하 겨울 황혼~밤하늘 (보랏빛 남색 그라데이션)
+          const st = clamp01(v / groundY);
+          r = 12 + 28 * st; g = 14 + 26 * st; b = 42 + 60 * st;
+          if (v < 0.44 && hash2(Math.floor(u * 195), Math.floor(v * 92)) > 0.991) {
+            r = 232; g = 238; b = 255;
+          }
+          const mD = Math.hypot((u - 0.18) / 0.022, (v - 0.16) / 0.042);
+          if (mD <= 1.0) { r = 250; g = 242; b = 202; }
+          else if (mD < 3.2) {
+            const mh = Math.exp(-mD * 0.9) * 0.36;
+            r += mh * 90; g += mh * 95; b += mh * 140;
+          }
+
+          // 좌측: 구시청사 천문시계탑
+          if (v >= 0.16 && v < groundY) {
+            if (u >= 0.270 && u <= 0.335 && v >= 0.30) {
+              mat = 0; r = 36; g = 34; b = 48;
+              if (Math.abs(u - 0.302) < 0.026 && v >= 0.32 && v <= 0.36) { r = 52; g = 46; b = 62; }
+              // 천문시계 다이얼 (상/하 황금빛 원반)
+              if (Math.hypot((u - 0.302) / 0.015, (v - 0.42) / 0.026) < 1.0) {
+                mat = 3; r = 250; g = 208; b = 112;
+                if (Math.hypot((u - 0.302) / 0.008, (v - 0.42) / 0.014) < 1.0) {
+                  r = 68; g = 104; b = 178; // 천문시계 블루 코어
+                }
+              }
+              if (Math.hypot((u - 0.302) / 0.012, (v - 0.475) / 0.020) < 1.0) {
+                mat = 3; r = 236; g = 188; b = 96;
+              }
+            }
+            // 시계탑 뾰족한 고딕 지붕
+            if (v >= 0.16 && v < 0.30 && Math.abs(u - 0.302) <= ((v - 0.16) / 0.14) * 0.036) {
+              mat = 0; r = v < 0.20 ? 198 : 26; g = v < 0.20 ? 210 : 30; b = v < 0.20 ? 236 : 48;
+            }
+          }
+
+          // 우측 중앙: 틴 성당(Týn Church) 쌍둥이 고딕 첨탑
+          if (v >= 0.10 && v < groundY) {
+            // 성당 본체
+            if (u >= 0.615 && u <= 0.770 && v >= 0.38) {
+              mat = 0; r = 42; g = 38; b = 52;
+              if (v >= 0.46 && v <= 0.56 && (Math.abs(u - 0.692) < 0.010)) {
+                mat = 3; r = 246; g = 200; b = 108; // 스테인드글라스 창
+              }
+            }
+            // 쌍둥이 첨탑 2기
+            for (const tx of [0.648, 0.736]) {
+              if (u >= tx - 0.024 && u <= tx + 0.024 && v >= 0.28 && v < 0.39) {
+                mat = 0; r = 38; g = 36; b = 50;
+              }
+              if (v >= 0.11 && v < 0.28 && Math.abs(u - tx) <= ((v - 0.11) / 0.17) * 0.028) {
+                mat = 0;
+                const isTip = v < 0.15;
+                r = isTip ? 235 : 24; g = isTip ? 198 : 26; b = isTip ? 92 : 44;
+              }
+              // 작은 주변 포탑들
+              for (const ox of [-0.022, 0.022]) {
+                if (v >= 0.19 && v < 0.29 && Math.abs(u - (tx + ox)) <= ((v - 0.19) / 0.10) * 0.008) {
+                  mat = 0; r = v < 0.21 ? 232 : 28; g = v < 0.21 ? 192 : 30; b = v < 0.21 ? 88 : 48;
+                }
+              }
+            }
+          }
+
+          // 원경 프라하 구시가지 지붕라인
+          const skyLine = 0.50 + 0.03 * Math.sin(u * 42 + 1.0);
+          if (v >= skyLine && v < groundY && u > 0.22 && u < 0.78) {
+            if (mat === 2) {
+              mat = 0; r = 34; g = 32; b = 46;
+              if (v - skyLine < 0.015) { r = 178; g = 194; b = 224; }
+              if (v > skyLine + 0.03 && ((Math.floor(u * 85) + Math.floor(v * 38)) % 6 === 0) &&
+                  (u * 85) % 1 > 0.28 && (u * 85) % 1 < 0.72 && (v * 38) % 1 > 0.25 && (v * 38) % 1 < 0.75) {
+                mat = 3; r = 242; g = 186; b = 98;
+              }
+            }
+          }
+
+          // 좌/우 크리스마스 마켓 목조 가판대
+          for (const st2 of stalls) {
+            if (u >= st2.x0 && u <= st2.x1 && v >= st2.roofY && v < groundY) {
+              if (v < st2.bodyY) {
+                mat = 0;
+                const underLip = v > st2.bodyY - 0.012;
+                const stripeR = st2.stripe && ((Math.floor((u - st2.x0) * 90) & 1) === 0);
+                if (v < st2.roofY + 0.014) { r = 220; g = 232; b = 248; } // 지붕 눈
+                else if (underLip) { r = 98; g = 30; b = 32; }
+                else if (stripeR) { r = 196; g = 42; b = 46; }
+                else { r = 222; g = 206; b = 188; }
+              } else if (v < 0.655 && u > st2.x0 + 0.012 && u < st2.x1 - 0.012) {
+                // 따뜻한 가판대 내부 조명
+                mat = 3;
+                const gFade = 1.0 - Math.abs(v - 0.61) * 6;
+                r = 252 * (0.85 + 0.15 * gFade); g = 188 * (0.82 + 0.18 * gFade); b = 86;
+              } else {
+                mat = 0;
+                const plank = Math.sin(v * 160) * 10;
+                r = 88 + plank; g = 52 + plank * 0.6; b = 32 + plank * 0.4;
+              }
+            }
+          }
+
+          // 광장 젖은 코블스톤 바닥 + 적설
+          if (v >= groundY) {
+            mat = 1;
+            const depth = Math.max(0.01, clamp01((v - groundY) / (1 - groundY)));
+            const pU = (u - 0.5) / (depth + 0.18);
+            const row = Math.floor(Math.sqrt(depth) * 19);
+            const col = Math.floor(pU * 6.8 + (row % 2) * 0.5);
+            const seam = (Math.sqrt(depth) * 19) % 1 < 0.12 || ((pU * 6.8 + (row % 2) * 0.5 + 100) % 1) < 0.10;
+            const snowPatch = noise2(pU * 4.2, depth * 7.8);
+            const base = 34 + ((row * 17 + col * 31) % 5) * 4;
+            const dShade = 0.66 + 0.34 * depth;
+            if (snowPatch > 0.69 && !seam) {
+              r = 166 * dShade; g = 182 * dShade; b = 216 * dShade;
+            } else {
+              const s = seam ? 0.48 : 1.0;
+              r = base * dShade * s; g = (base + 2) * dShade * s; b = (base + 12) * dShade * s;
+            }
+          }
+
+          // 중앙 대형 크리스마스 트리
+          if (u >= 0.480 && u <= 0.520 && v >= 0.70 && v <= 0.765) {
+            mat = 0; r = 56; g = 34; b = 18;
+          }
+          for (let t = 0; t < tiers.length; t++) {
+            const [y0, y1, w0, w1] = tiers[t];
+            if (v >= y0 && v <= y1) {
+              const prog = (v - y0) / (y1 - y0);
+              const hw = w0 + (w1 - w0) * prog;
+              const droop = 0.009 * Math.sin((u - 0.50) * 95 + t * 2.0) * prog;
+              const dxC = u - 0.50;
+              if (Math.abs(dxC) <= hw + droop) {
+                mat = 4;
+                const n = noise2(u * 135, v * 115);
+                const sh = 0.56 + 0.44 * prog;
+                r = (10 + 18 * n) * sh; g = (56 + 64 * n) * sh; b = (24 + 22 * n) * sh;
+                const gPhase = (v - 0.19) * 27.0 - dxC * 10.0;
+                if (Math.abs(Math.sin(gPhase)) < 0.056 && Math.abs(dxC) < hw * 0.86) {
+                  r = 192; g = 152; b = 62;
+                }
+              }
+            }
+          }
+
+          for (const [ox, oy, oc] of ornaments) {
+            const dx = (u - ox) / 0.0085;
+            const dy = (v - oy) / 0.0155;
+            const d2 = dx * dx + dy * dy;
+            if (d2 <= 1.0) {
+              mat = 5;
+              const spec = dx < -0.1 && dy < -0.1 && d2 < 0.42 ? 85 : 0;
+              const rim = d2 > 0.72 ? 0.78 : 1.0;
+              r = Math.min(255, oc[0] * rim + spec);
+              g = Math.min(255, oc[1] * rim + spec);
+              b = Math.min(255, oc[2] * rim + spec);
+            }
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([2, 3, 5]), 152);
+      const stallK = new Float32Array(N_PIX);
+      const treeK = new Float32Array(N_PIX);
+      const cobbleReflK = new Float32Array(N_PIX);
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          const mat = matBuf[idx];
+          if (mat === 2) continue;
+          const dt = Math.pow((u - 0.50) / 0.25, 2) + Math.pow((v - 0.52) / 0.34, 2);
+          if (dt < 2.0) treeK[idx] = Math.exp(-dt * 2.0) * 0.42;
+          const dL = Math.pow((u - 0.14) / 0.20, 2) + Math.pow((v - 0.62) / 0.22, 2);
+          const dR = Math.pow((u - 0.86) / 0.20, 2) + Math.pow((v - 0.62) / 0.22, 2);
+          if (dL < 2.0) stallK[idx] += Math.exp(-dL * 1.9) * 0.54;
+          if (dR < 2.0) stallK[idx] += Math.exp(-dR * 1.9) * 0.54;
+          if (mat === 1) {
+            const depth = (v - groundY) / (1 - groundY);
+            cobbleReflK[idx] =
+              (Math.exp(-Math.pow((u - 0.50) / 0.16, 2)) * 0.7 +
+                Math.exp(-Math.pow((u - 0.14) / 0.12, 2)) * 0.85 +
+                Math.exp(-Math.pow((u - 0.86) / 0.12, 2)) * 0.85) *
+              (1 - depth * 0.58);
+          }
+        }
+      }
+
+      // 트리 64개 + 좌/우 마켓 처마 가랜드 24개 = 88개
+      const bulbs = buildTreeBulbs(rand, NOTE_T, SCORE.silentStart, {
+        startIdx: 0, count: 64, cx: 0.50, yBottom: 0.71, yTop: 0.21, wTop: 0.014, wRange: 0.172, swirls: 6.4,
+      });
+      for (let j = 0; j < 24; j++) {
+        const isLeft = j < 12;
+        const k = isLeft ? j : j - 12;
+        const vx = isLeft ? 0.02 + k * 0.022 : 0.735 + k * 0.022;
+        const sag = Math.sin((k / 11) * Math.PI) * 0.020;
+        const vy = 0.562 + sag;
+        bulbs.push({
+          x: Math.max(2, Math.min(W - 3, Math.round(vx * (W - 1)))),
+          y: Math.max(2, Math.min(H - 3, Math.round(vy * (H - 1)))),
+          u: vx, v: vy,
+          col: WARM_PALETTE[j % WARM_PALETTE.length],
+          phase: rand() * Math.PI * 2,
+          tOn: makeNoteTime(NOTE_T, SCORE.silentStart, 64 + j),
+        });
+      }
+
+      const snow = [];
+      for (let i = 0; i < 84; i++) {
+        const near = i < 38;
+        snow.push({
+          u: rand(), v: rand(),
+          spd: near ? 0.072 + rand() * 0.048 : 0.032 + rand() * 0.028,
+          phase: rand() * Math.PI * 2,
+          bright: near ? 0.98 : 0.6,
+        });
+      }
+
+      data = {
+        albedoRGB, aoBuf, matBuf, edgeGlyph, bulbs,
+        starX: Math.round(W * 0.50), starY: Math.round(H * 0.165),
+        stallK, treeK, cobbleReflK, snow,
+      };
+    }
+
+    return {
+      id: 'prague',
+      icon: '🏰',
+      label: '프라하 마켓',
+      snowCount: 84,
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal, forceAllOn, treeWarmth } = st;
+        const ramp = forceAllOn ? 1.0 : Math.min(1.0, Math.max(0.32, tTotal / 2.2));
+        const flicker = ramp * (0.91 + 0.05 * Math.sin(tTotal * 6.0) + 0.04 * Math.sin(tTotal * 12.1));
+        const amb = 0.60 + 0.22 * ramp + 0.26 * treeWarmth;
+
+        for (let i = 0; i < N_PIX; i++) {
+          const o = i * 3;
+          const mat = d.matBuf[i];
+          let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
+          if (mat === 2) { frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b; continue; }
+          if (mat === 3) { const w = 0.8 + 0.2 * flicker; r *= w; g *= w; b *= w; }
+          else { r *= amb; g *= amb; b *= amb; }
+          const sk = d.stallK[i] * flicker;
+          if (sk > 0) { r += sk * 185; g += sk * 116; b += sk * 42; }
+          const tk = d.treeK[i] * treeWarmth;
+          if (tk > 0) { r += tk * 150; g += tk * 114; b += tk * 54; }
+          if (mat === 1 && d.cobbleReflK[i] > 0) {
+            const rf = d.cobbleReflK[i] * (0.45 * flicker + 0.55 * treeWarmth);
+            r += rf * 118; g += rf * 80; b += rf * 34;
+          }
+          frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
+        }
+
+        // 천문시계탑 은은한 황금빛 글로우
+        addGlow(frameRGB, Math.round(W * 0.302), Math.round(H * 0.42), 210 * flicker, 170 * flicker, 82 * flicker, 4, 0.8);
+
+        for (let i = 0; i < d.snow.length; i++) {
+          const s = d.snow[i];
+          const cv = (s.v + s.spd * tTotal) % 1.0;
+          const cu = (s.u + 0.011 * Math.sin(tTotal * 1.5 + s.phase) + 1.0) % 1.0;
+          const sx = Math.floor(cu * (W - 1)), sy = Math.floor(cv * (H - 1));
+          const o = (sy * W + sx) * 3;
+          const add = 212 * s.bright;
+          frameRGB[o] = Math.max(frameRGB[o], add);
+          frameRGB[o + 1] = Math.max(frameRGB[o + 1], add * 1.04);
+          frameRGB[o + 2] = Math.max(frameRGB[o + 2], add * 1.12);
+        }
+
+        return `market ${Math.round(clamp01(flicker) * 100)}%`;
+      },
+    };
+  }
+
+  // =========================================================================
+  // SCENE 5: 알프스 설산 풍경 (Alpine Winter Peaks & Gondola)
+  //  - 달빛 받는 웅장한 알프스 만년설 봉우리 + 협곡을 가로지르는 케이블카
+  //  - 전경 전나무 트리 64개 + 알프스 샬레 처마 24개 = 88개
+  // =========================================================================
+  function createAlpsScene(SCORE, NOTE_T) {
+    let data = null;
+
+    function buildAndBake() {
+      const rand = makeRng(20261229);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=snowSlope, 2=sky, 3=warmWin, 4=tree
+      const aoBuf = new Float32Array(N_PIX);
+      aoBuf.fill(1.0);
+
+      const tiers = [
+        [0.34, 0.44, 0.005, 0.040],
+        [0.41, 0.52, 0.015, 0.064],
+        [0.49, 0.61, 0.028, 0.088],
+        [0.57, 0.70, 0.044, 0.114],
+        [0.65, 0.79, 0.060, 0.136],
+      ];
+
+      function peakHeight(u, peaks) {
+        let minY = 0.78;
+        for (const [px, py, slope] of peaks) {
+          const y = py + Math.abs(u - px) * slope;
+          if (y < minY) minY = y;
+        }
+        return minY;
+      }
+
+      const farPeaks = [
+        [0.18, 0.24, 0.92],
+        [0.46, 0.17, 1.02],
+        [0.72, 0.21, 0.95],
+        [0.92, 0.28, 0.85],
+      ];
+      const midPeaks = [
+        [0.10, 0.36, 0.82],
+        [0.34, 0.33, 0.90],
+        [0.60, 0.37, 0.88],
+        [0.86, 0.34, 0.82],
+      ];
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          // 맑은 고산 겨울 밤하늘 + 별 + 보름달
+          const st = clamp01(v / 0.72);
+          r = 6 + 16 * st; g = 12 + 30 * st; b = 32 + 58 * st;
+          if (v < 0.45 && hash2(Math.floor(u * 215), Math.floor(v * 98)) > 0.988) {
+            r = 228; g = 240; b = 255;
+          }
+          const mD = Math.hypot((u - 0.80) / 0.026, (v - 0.14) / 0.048);
+          if (mD <= 1.0) { r = 250; g = 246; b = 220; }
+          else if (mD < 3.6) {
+            const mh = Math.exp(-mD * 0.82) * 0.40;
+            r += mh * 95; g += mh * 112; b += mh * 155;
+          }
+
+          // 원경 알프스 만년설 봉우리 (우측 달빛 면 밝게, 좌측 그늘 푸르게)
+          const farY = peakHeight(u, farPeaks) + 0.014 * Math.sin(u * 55);
+          if (v >= farY) {
+            mat = 0;
+            const slope = peakHeight(u + 0.008, farPeaks) - farY;
+            const lit = slope < 0; // 우측 달빛을 받는 사면
+            const snowLine = v < farY + 0.12 + 0.03 * noise2(u * 24, v * 20);
+            if (snowLine) {
+              r = lit ? 210 : 96; g = lit ? 226 : 122; b = lit ? 248 : 168;
+            } else {
+              r = lit ? 82 : 34; g = lit ? 102 : 48; b = lit ? 138 : 82;
+            }
+          }
+
+          // 중경 능선
+          const midY = peakHeight(u, midPeaks) + 0.012 * Math.cos(u * 48);
+          if (v >= midY) {
+            mat = 1;
+            const slope = peakHeight(u + 0.008, midPeaks) - midY;
+            const lit = slope < 0;
+            const depth = clamp01((v - midY) / 0.25);
+            if (depth < 0.36) {
+              r = lit ? 190 : 80; g = lit ? 208 : 104; b = lit ? 236 : 148;
+            } else {
+              r = (lit ? 110 : 52) * (0.95 - depth * 0.25);
+              g = (lit ? 132 : 70) * (0.95 - depth * 0.25);
+              b = (lit ? 172 : 108) * (0.95 - depth * 0.25);
+            }
+          }
+
+          // 전경 설원 슬로프
+          const slopeY = 0.66 + 0.055 * Math.sin(u * 4.5 + 0.8) + 0.018 * Math.cos(u * 11);
+          if (v >= slopeY) {
+            mat = 1;
+            const sn = noise2(u * 30, v * 22);
+            const depth = clamp01((v - slopeY) / 0.34);
+            r = (146 + 22 * sn) * (0.85 + 0.15 * (1 - depth));
+            g = (166 + 22 * sn) * (0.85 + 0.15 * (1 - depth));
+            b = (204 + 20 * sn) * (0.85 + 0.15 * (1 - depth));
+          }
+
+          // 중경 우측 알프스 샬레(산장)
+          if (u >= 0.64 && u <= 0.82 && v >= 0.56 && v <= 0.74) {
+            if (v < 0.635) {
+              const prog = (v - 0.56) / 0.075;
+              if (Math.abs(u - 0.73) <= 0.015 + prog * 0.088) {
+                mat = 0;
+                const under = v > 0.625;
+                r = under ? 128 : 216; g = under ? 150 : 230; b = under ? 190 : 248;
+              }
+            } else if (u >= 0.66 && u <= 0.80) {
+              mat = 0;
+              const logRow = (v * 42) % 1;
+              const sh = logRow < 0.18 ? 0.6 : 0.92;
+              r = 104 * sh; g = 60 * sh; b = 36 * sh;
+              for (const wx of [0.692, 0.730, 0.768]) {
+                if (Math.abs(u - wx) < 0.012 && v >= 0.66 && v <= 0.708) {
+                  mat = 3; r = 255; g = 204; b = 106;
+                }
+              }
+            }
+          }
+
+          // 원경 설원 침엽수 실루엣
+          for (let i = 0; i < 14; i++) {
+            const px = 0.04 + i * 0.072;
+            if (px > 0.14 && px < 0.36) continue;
+            if (px > 0.62 && px < 0.84) continue;
+            const py = 0.68 + 0.03 * Math.sin(px * 9);
+            const ph = 0.08 + (i % 3) * 0.025;
+            if (v >= py - ph && v <= py && Math.abs(u - px) <= ((v - (py - ph)) / ph) * 0.022) {
+              mat = 0; r = 16; g = 40; b = 48;
+            }
+          }
+
+          // 좌측 전경 장식 전나무 트리 (cx = 0.25)
+          if (u >= 0.236 && u <= 0.264 && v >= 0.76 && v <= 0.82) { mat = 0; r = 52; g = 30; b = 18; }
+          for (let t = 0; t < tiers.length; t++) {
+            const [y0, y1, w0, w1] = tiers[t];
+            if (v >= y0 && v <= y1) {
+              const prog = (v - y0) / (y1 - y0);
+              const hw = w0 + (w1 - w0) * prog;
+              const dxC = u - 0.25;
+              if (Math.abs(dxC) <= hw + 0.008 * Math.sin(dxC * 95 + t) * prog) {
+                mat = 4;
+                const n = noise2(u * 135, v * 115);
+                if (prog > 0.78 && n > 0.46) { r = 198; g = 218; b = 242; }
+                else {
+                  const sh = 0.56 + 0.44 * prog;
+                  r = (10 + 16 * n) * sh; g = (52 + 60 * n) * sh; b = (32 + 28 * n) * sh;
+                }
+              }
+            }
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([2, 3]), 148);
+      const chaletK = new Float32Array(N_PIX);
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          if (matBuf[idx] === 2 || matBuf[idx] === 3) continue;
+          const dc = Math.pow((u - 0.73) / 0.18, 2) + Math.pow((v - 0.69) / 0.18, 2);
+          if (dc < 2.0) chaletK[idx] = Math.exp(-dc * 1.9) * 0.46;
+        }
+      }
+
+      // 전나무 트리 64개 + 알프스 샬레 지붕 처마 24개 = 88개
+      const bulbs = buildTreeBulbs(rand, NOTE_T, SCORE.silentStart, {
+        startIdx: 0, count: 64, cx: 0.25, yBottom: 0.77, yTop: 0.365, wTop: 0.011, wRange: 0.124, swirls: 6.2,
+      });
+      for (let j = 0; j < 24; j++) {
+        const left = j < 12;
+        const t = left ? j / 11 : (j - 12) / 11;
+        const vx = left ? 0.642 + t * 0.088 : 0.730 + t * 0.088;
+        const vy = left ? 0.635 - t * 0.070 : 0.565 + t * 0.070;
+        bulbs.push({
+          x: Math.max(2, Math.min(W - 3, Math.round(vx * (W - 1)))),
+          y: Math.max(2, Math.min(H - 3, Math.round(vy * (H - 1)))),
+          u: vx, v: vy,
+          col: WARM_PALETTE[j % WARM_PALETTE.length],
+          phase: rand() * Math.PI * 2,
+          tOn: makeNoteTime(NOTE_T, SCORE.silentStart, 64 + j),
+        });
+      }
+
+      const snow = [];
+      for (let i = 0; i < 90; i++) {
+        const near = i < 40;
+        snow.push({
+          u: rand(), v: rand(),
+          spd: near ? 0.068 + rand() * 0.044 : 0.028 + rand() * 0.028,
+          phase: rand() * Math.PI * 2,
+          bright: near ? 1.0 : 0.6,
+        });
+      }
+
+      data = {
+        albedoRGB, aoBuf, matBuf, edgeGlyph, bulbs,
+        starX: Math.round(W * 0.25), starY: Math.round(H * 0.315),
+        chaletK, snow,
+      };
+    }
+
+    return {
+      id: 'alps',
+      icon: '🏔',
+      label: '알프스 설산',
+      snowCount: 90,
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal, forceAllOn, treeWarmth } = st;
+        const winFlick = forceAllOn ? 1.0 : Math.min(1.0, Math.max(0.36, tTotal / 2.0));
+        const amb = 0.72 + 0.14 * winFlick + 0.14 * treeWarmth;
+
+        for (let i = 0; i < N_PIX; i++) {
+          const o = i * 3;
+          const mat = d.matBuf[i];
+          let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
+          if (mat === 2) { frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b; continue; }
+          if (mat === 3) { r *= winFlick; g *= winFlick; b *= winFlick; }
+          else { r *= amb; g *= amb; b *= amb; }
+          const ck = d.chaletK[i] * winFlick;
+          if (ck > 0) { r += ck * 185; g += ck * 112; b += ck * 38; }
+          frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
+        }
+
+        // 협곡 대각선 케이블카 와이어 & 천천히 이동하는 빨간 곤돌라
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const wy = Math.round((0.40 - u * 0.16) * (H - 1));
+          if (wy >= 0 && wy < H) {
+            const o = (wy * W + x) * 3;
+            frameRGB[o] *= 0.65; frameRGB[o + 1] *= 0.68; frameRGB[o + 2] *= 0.75;
+          }
+        }
+        const gProg = (tTotal * 0.045) % 1.0;
+        const gu = 0.08 + gProg * 0.84;
+        const gv = 0.40 - gu * 0.16 + 0.022;
+        const gx = Math.round(gu * (W - 1)), gy = Math.round(gv * (H - 1));
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const px = gx + dx, py = gy + dy;
+            if (px >= 0 && px < W && py >= 0 && py < H) {
+              const o = (py * W + px) * 3;
+              if (dy === 0 && Math.abs(dx) <= 1) { frameRGB[o] = 255; frameRGB[o + 1] = 212; frameRGB[o + 2] = 112; }
+              else { frameRGB[o] = 198; frameRGB[o + 1] = 44; frameRGB[o + 2] = 46; }
+            }
+          }
+        }
+
+        for (let i = 0; i < d.snow.length; i++) {
+          const s = d.snow[i];
+          const cv = (s.v + s.spd * tTotal) % 1.0;
+          const cu = (s.u + 0.016 * Math.sin(tTotal * 1.3 + s.phase) + 1.0) % 1.0;
+          const sx = Math.floor(cu * (W - 1)), sy = Math.floor(cv * (H - 1));
+          const o = (sy * W + sx) * 3;
+          const add = 218 * s.bright;
+          frameRGB[o] = Math.max(frameRGB[o], add);
+          frameRGB[o + 1] = Math.max(frameRGB[o + 1], add * 1.04);
+          frameRGB[o + 2] = Math.max(frameRGB[o + 2], add * 1.12);
+        }
+
+        return `alps -12°C`;
+      },
+    };
+  }
+
+  // =========================================================================
+  // SCENE 6: 겨울 할슈타트 (Winter Hallstatt Lakeside Village)
+  //  - 설산 비탈에 겹겹이 쌓인 목조 주택 + 루터교회 첨탑 + 잔잔한 호수 반영
+  //  - 호숫가 트리 60개 + 수변 가로등/가랜드 28개 = 88개
+  // =========================================================================
+  function createHallstattScene(SCORE, NOTE_T) {
+    let data = null;
+
+    function buildAndBake() {
+      const rand = makeRng(20261230);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=lake, 2=sky, 3=warmWin, 4=tree
+      const aoBuf = new Float32Array(N_PIX);
+      aoBuf.fill(1.0);
+
+      const lakeY = 0.695;
+      const houses = [
+        { x0: 0.06, x1: 0.16, y0: 0.48, y1: lakeY, wall: [148, 128, 114] },
+        { x0: 0.15, x1: 0.27, y0: 0.44, y1: lakeY, wall: [172, 134, 112] },
+        { x0: 0.26, x1: 0.36, y0: 0.49, y1: lakeY, wall: [132, 126, 138] },
+        { x0: 0.36, x1: 0.48, y0: 0.42, y1: lakeY, wall: [162, 120, 108] },
+        { x0: 0.56, x1: 0.67, y0: 0.47, y1: lakeY, wall: [152, 132, 122] },
+        { x0: 0.66, x1: 0.77, y0: 0.52, y1: lakeY, wall: [122, 116, 128] },
+        { x0: 0.19, x1: 0.30, y0: 0.34, y1: 0.45, wall: [142, 116, 102] }, // 2층 단차 집
+        { x0: 0.32, x1: 0.43, y0: 0.33, y1: 0.44, wall: [162, 136, 120] },
+      ];
+      const tiers = [
+        [0.42, 0.50, 0.004, 0.028],
+        [0.48, 0.57, 0.011, 0.044],
+        [0.55, 0.64, 0.020, 0.062],
+        [0.61, 0.70, 0.030, 0.078],
+      ];
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          // 차분한 블루바이올렛 알프스 황혼 하늘
+          const st = clamp01(v / lakeY);
+          r = 10 + 28 * st; g = 18 + 38 * st; b = 46 + 68 * st;
+          if (v < 0.42 && hash2(Math.floor(u * 200), Math.floor(v * 92)) > 0.991) {
+            r = 228; g = 238; b = 255;
+          }
+
+          // 다흐슈타인 설산 급사면 (좌측 높고 우측 완만)
+          const mtnY = 0.20 + u * 0.22 + 0.04 * Math.sin(u * 9.5 + 0.4) + 0.018 * Math.cos(u * 23);
+          if (v >= mtnY && v < lakeY) {
+            mat = 0;
+            const sh = clamp01((v - mtnY) / 0.26);
+            const snowN = noise2(u * 26, v * 22);
+            if (snowN > 0.42 || sh < 0.35) {
+              r = 128 - 44 * sh; g = 148 - 42 * sh; b = 186 - 38 * sh;
+            } else {
+              r = 46; g = 58; b = 88;
+            }
+          }
+
+          // 할슈타트 겹겹이 쌓인 호숫가 마을 집들
+          for (const h of houses) {
+            if (u >= h.x0 && u <= h.x1 && v >= h.y0 && v < h.y1) {
+              mat = 0;
+              const roofH = 0.036;
+              if (v < h.y0 + roofH) {
+                const under = v > h.y0 + roofH - 0.010;
+                r = under ? 132 : 216; g = under ? 154 : 230; b = under ? 194 : 248;
+              } else {
+                const tex = noise2(u * 75, v * 55) * 10;
+                r = h.wall[0] * 0.72 + tex; g = h.wall[1] * 0.72 + tex * 0.8; b = h.wall[2] * 0.72 + tex * 0.7;
+                // 따뜻한 창문 격자
+                const cu = ((u - h.x0) * 34) % 1;
+                const cv = ((v - h.y0 - roofH) * 20) % 1;
+                if (cu > 0.28 && cu < 0.72 && cv > 0.26 && cv < 0.74) {
+                  mat = 3; r = 255; g = 198; b = 98;
+                }
+              }
+            }
+          }
+
+          // 상징적인 루터교회(Lutheran Church) 뾰족한 첨탑 (u = 0.515)
+          if (u >= 0.486 && u <= 0.544 && v >= 0.42 && v < lakeY) {
+            mat = 0; r = 136; g = 126; b = 122;
+            if (Math.abs(u - 0.515) < 0.009 && v >= 0.49 && v <= 0.56) {
+              mat = 3; r = 252; g = 204; b = 108;
+            }
+          }
+          if (v >= 0.175 && v < 0.42 && Math.abs(u - 0.515) <= ((v - 0.175) / 0.245) * 0.032) {
+            mat = 0;
+            const edge = Math.abs(u - 0.515) > ((v - 0.175) / 0.245) * 0.022;
+            r = edge ? 196 : 36; g = edge ? 210 : 40; b = edge ? 236 : 56;
+          }
+
+          // 우측 호숫가 작은 크리스마스 트리 (cx = 0.84)
+          if (u >= 0.832 && u <= 0.848 && v >= 0.67 && v <= lakeY) { mat = 0; r = 52; g = 30; b = 18; }
+          for (let t = 0; t < tiers.length; t++) {
+            const [y0, y1, w0, w1] = tiers[t];
+            if (v >= y0 && v <= y1) {
+              const prog = (v - y0) / (y1 - y0);
+              const hw = w0 + (w1 - w0) * prog;
+              if (Math.abs(u - 0.84) <= hw + 0.006 * Math.sin(u * 120 + t)) {
+                mat = 4;
+                const n = noise2(u * 140, v * 120);
+                if (prog > 0.78 && n > 0.48) { r = 198; g = 216; b = 240; }
+                else {
+                  const sh = 0.58 + 0.42 * prog;
+                  r = (10 + 16 * n) * sh; g = (52 + 60 * n) * sh; b = (28 + 24 * n) * sh;
+                }
+              }
+            }
+          }
+
+          // 고요한 할슈타트 호수
+          if (v >= lakeY) {
+            mat = 1;
+            const depth = clamp01((v - lakeY) / (1 - lakeY));
+            r = 16 + 10 * (1 - depth);
+            g = 28 + 18 * (1 - depth);
+            b = 56 + 26 * (1 - depth);
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 150);
+      const lakeIdx = [], lakeU = [], lakeV = [];
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const idx = y * W + x;
+          if (matBuf[idx] === 1) { lakeIdx.push(idx); lakeU.push(x / (W - 1)); lakeV.push(v); }
+        }
+      }
+
+      // 호숫가 트리 60개 + 수변 가랜드 28개 = 88개
+      const bulbs = buildTreeBulbs(rand, NOTE_T, SCORE.silentStart, {
+        startIdx: 0, count: 60, cx: 0.84, yBottom: 0.685, yTop: 0.435, wTop: 0.008, wRange: 0.072, swirls: 5.8,
+      });
+      for (let j = 0; j < 28; j++) {
+        const vx = 0.05 + (j / 27) * 0.72;
+        const vy = lakeY - 0.012 + Math.sin(j * 0.8) * 0.008;
+        bulbs.push({
+          x: Math.max(2, Math.min(W - 3, Math.round(vx * (W - 1)))),
+          y: Math.max(2, Math.min(H - 3, Math.round(vy * (H - 1)))),
+          u: vx, v: vy,
+          col: WARM_PALETTE[j % WARM_PALETTE.length],
+          phase: rand() * Math.PI * 2,
+          tOn: makeNoteTime(NOTE_T, SCORE.silentStart, 60 + j),
+        });
+      }
+
+      const snow = [];
+      for (let i = 0; i < 76; i++) {
+        const near = i < 34;
+        snow.push({
+          u: rand(), v: rand(),
+          spd: near ? 0.058 + rand() * 0.042 : 0.024 + rand() * 0.026,
+          phase: rand() * Math.PI * 2,
+          bright: near ? 0.96 : 0.58,
+        });
+      }
+
+      data = {
+        albedoRGB, aoBuf, matBuf, edgeGlyph, bulbs,
+        starX: Math.round(W * 0.84), starY: Math.round(H * 0.39),
+        lakeIdx, lakeU, lakeV, snow,
+      };
+    }
+
+    return {
+      id: 'hallstatt',
+      icon: '⛪',
+      label: '겨울 할슈타트',
+      snowCount: 76,
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal, forceAllOn, treeWarmth } = st;
+        const winFlick = forceAllOn ? 1.0 : Math.min(1.0, Math.max(0.35, tTotal / 2.2));
+        const amb = 0.68 + 0.16 * winFlick + 0.16 * treeWarmth;
+
+        for (let i = 0; i < N_PIX; i++) {
+          const o = i * 3;
+          const mat = d.matBuf[i];
+          let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
+          if (mat === 2) { frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b; continue; }
+          if (mat === 3) { r *= winFlick; g *= winFlick; b *= winFlick; }
+          else { r *= amb; g *= amb; b *= amb; }
+          frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
+        }
+
+        // 호수 위 수직 반사 (실제 상단 픽셀 미러링 + 미세 물결)
+        for (let k = 0; k < d.lakeIdx.length; k++) {
+          const idx = d.lakeIdx[k], u = d.lakeU[k], v = d.lakeV[k], o = idx * 3;
+          const dy = v - 0.695;
+          const wave = 0.004 * Math.sin(v * 110 + tTotal * 2.6);
+          const srcU = Math.max(0, Math.min(1, u + wave));
+          const srcV = Math.max(0, Math.min(0.694, 0.695 - dy * 1.15));
+          const sx = Math.floor(srcU * (W - 1));
+          const sy = Math.floor(srcV * (H - 1));
+          const so = (sy * W + sx) * 3;
+          const fade = Math.max(0.2, 0.72 - dy * 1.5);
+          frameRGB[o] = frameRGB[o] * 0.48 + frameRGB[so] * fade * 0.72;
+          frameRGB[o + 1] = frameRGB[o + 1] * 0.48 + frameRGB[so + 1] * fade * 0.72;
+          frameRGB[o + 2] = frameRGB[o + 2] * 0.48 + frameRGB[so + 2] * fade * 0.78;
+        }
+
+        for (let i = 0; i < d.snow.length; i++) {
+          const s = d.snow[i];
+          const cv = (s.v + s.spd * tTotal) % 1.0;
+          const cu = (s.u + 0.012 * Math.sin(tTotal * 1.3 + s.phase) + 1.0) % 1.0;
+          const sx = Math.floor(cu * (W - 1)), sy = Math.floor(cv * (H - 1));
+          const o = (sy * W + sx) * 3;
+          const add = 208 * s.bright;
+          frameRGB[o] = Math.max(frameRGB[o], add);
+          frameRGB[o + 1] = Math.max(frameRGB[o + 1], add * 1.04);
+          frameRGB[o + 2] = Math.max(frameRGB[o + 2], add * 1.12);
+        }
+
+        return `lake ${Math.round(winFlick * 100)}%`;
+      },
+    };
+  }
+
+  // =========================================================================
+  // SCENE 7: 눈 내리는 산타 마을 (Lapland Santa Village & Sleigh)
+  //  - 붉은 통나무 산타 공방/우체국 + 밤하늘을 가르는 산타 썰매 실루엣
+  //  - 중앙 대형 트리 64개 + 좌/우 공방 지붕 라인 24개 = 88개
+  // =========================================================================
+  function createLaplandScene(SCORE, NOTE_T) {
+    let data = null;
+
+    function buildAndBake() {
+      const rand = makeRng(20261231);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=snowGround, 2=sky, 3=warmWin, 4=tree
+      const aoBuf = new Float32Array(N_PIX);
+      aoBuf.fill(1.0);
+
+      const groundY = 0.72;
+      const tiers = [
+        [0.21, 0.31, 0.006, 0.048],
+        [0.28, 0.40, 0.018, 0.076],
+        [0.36, 0.49, 0.034, 0.106],
+        [0.44, 0.58, 0.052, 0.134],
+        [0.53, 0.67, 0.070, 0.160],
+        [0.61, 0.73, 0.088, 0.184],
+      ];
+
+      const cabins = [
+        { x0: 0.03, x1: 0.25, apexX: 0.14, apexY: 0.40, eaveY: 0.54, doorX: 0.14 },
+        { x0: 0.75, x1: 0.97, apexX: 0.86, apexY: 0.39, eaveY: 0.53, doorX: 0.86 },
+      ];
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          // 깊은 북극 밤하늘 + 별 + 큰 보름달
+          const st = clamp01(v / groundY);
+          r = 6 + 14 * st; g = 12 + 26 * st; b = 34 + 56 * st;
+          if (v < 0.48 && hash2(Math.floor(u * 210), Math.floor(v * 95)) > 0.988) {
+            r = 230; g = 240; b = 255;
+          }
+          const mD = Math.hypot((u - 0.68) / 0.044, (v - 0.20) / 0.078);
+          if (mD <= 1.0) { r = 252; g = 246; b = 212; }
+          else if (mD < 3.0) {
+            const mh = Math.exp(-mD * 0.88) * 0.42;
+            r += mh * 90; g += mh * 108; b += mh * 150;
+          }
+
+          // 완만한 설원 언덕
+          const hillY = 0.62 + 0.032 * Math.sin(u * 6.5 + 0.5);
+          if (v >= hillY && v < groundY) {
+            mat = 1;
+            const sn = noise2(u * 32, v * 24);
+            r = 148 + 20 * sn; g = 166 + 20 * sn; b = 204 + 18 * sn;
+          }
+
+          // 전경 마을 설원
+          if (v >= groundY) {
+            mat = 1;
+            const sn = noise2(u * 36, v * 26);
+            const depth = clamp01((v - groundY) / (1 - groundY));
+            r = (162 + 20 * sn) * (0.94 - 0.12 * depth);
+            g = (178 + 20 * sn) * (0.94 - 0.12 * depth);
+            b = (214 + 18 * sn) * (0.94 - 0.12 * depth);
+          }
+
+          // 좌/우 붉은 통나무 산타 공방 & 우체국
+          for (const cb of cabins) {
+            // 굴뚝
+            if (Math.abs(u - (cb.apexX + 0.065)) < 0.013 && v >= cb.apexY + 0.01 && v <= cb.eaveY - 0.02) {
+              mat = 0; r = 74; g = 54; b = 48;
+            }
+            // 지붕
+            if (v >= cb.apexY && v <= cb.eaveY + 0.015) {
+              const prog = (v - cb.apexY) / (cb.eaveY - cb.apexY);
+              if (Math.abs(u - cb.apexX) <= 0.012 + prog * 0.112) {
+                mat = 0;
+                r = v > cb.eaveY - 0.008 ? 132 : 218;
+                g = v > cb.eaveY - 0.008 ? 156 : 232;
+                b = v > cb.eaveY - 0.008 ? 196 : 250;
+              }
+            }
+            // 붉은 목조 벽
+            if (u >= cb.x0 + 0.014 && u <= cb.x1 - 0.014 && v >= cb.eaveY && v <= 0.72) {
+              mat = 0;
+              const logRow = (v * 40) % 1;
+              const sh = logRow < 0.16 ? 0.62 : 0.96;
+              r = 148 * sh; g = 42 * sh; b = 44 * sh;
+              // 문
+              if (Math.abs(u - cb.doorX) < 0.020 && v >= 0.61 && v <= 0.72) {
+                r = 78; g = 46; b = 26;
+              }
+              // 양옆 따뜻한 창문
+              for (const wx of [cb.doorX - 0.056, cb.doorX + 0.056]) {
+                if (Math.abs(u - wx) < 0.020 && v >= 0.585 && v <= 0.662) {
+                  const mull = Math.abs(u - wx) < 0.003 || Math.abs(v - 0.624) < 0.008;
+                  if (mull) { r = 232; g = 224; b = 210; }
+                  else { mat = 3; r = 255; g = 204; b = 104; }
+                }
+              }
+            }
+          }
+
+          // 중앙 마을 크리스마스 트리
+          if (u >= 0.482 && u <= 0.518 && v >= 0.70 && v <= 0.76) { mat = 0; r = 56; g = 34; b = 18; }
+          for (let t = 0; t < tiers.length; t++) {
+            const [y0, y1, w0, w1] = tiers[t];
+            if (v >= y0 && v <= y1) {
+              const prog = (v - y0) / (y1 - y0);
+              const hw = w0 + (w1 - w0) * prog;
+              if (Math.abs(u - 0.50) <= hw + 0.008 * Math.sin(u * 100 + t) * prog) {
+                mat = 4;
+                const n = noise2(u * 135, v * 115);
+                if (prog > 0.80 && n > 0.50) { r = 198; g = 216; b = 242; }
+                else {
+                  const sh = 0.56 + 0.44 * prog;
+                  r = (10 + 16 * n) * sh; g = (54 + 62 * n) * sh; b = (26 + 24 * n) * sh;
+                }
+              }
+            }
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([2, 3]), 150);
+      const cabinK = new Float32Array(N_PIX);
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          if (matBuf[idx] === 2 || matBuf[idx] === 3) continue;
+          const dL = Math.pow((u - 0.14) / 0.22, 2) + Math.pow((v - 0.65) / 0.22, 2);
+          const dR = Math.pow((u - 0.86) / 0.22, 2) + Math.pow((v - 0.65) / 0.22, 2);
+          if (dL < 2.0) cabinK[idx] += Math.exp(-dL * 1.9) * 0.46;
+          if (dR < 2.0) cabinK[idx] += Math.exp(-dR * 1.9) * 0.46;
+        }
+      }
+
+      const bulbs = buildTreeBulbs(rand, NOTE_T, SCORE.silentStart, {
+        startIdx: 0, count: 64, cx: 0.50, yBottom: 0.715, yTop: 0.235, wTop: 0.014, wRange: 0.162, swirls: 6.4,
+      });
+      for (let j = 0; j < 24; j++) {
+        const isLeft = j < 12;
+        const k = isLeft ? j : j - 12;
+        const vx = isLeft ? 0.035 + k * 0.019 : 0.755 + k * 0.019;
+        const vy = (isLeft ? 0.542 : 0.532) + Math.sin((k / 11) * Math.PI) * 0.012;
+        bulbs.push({
+          x: Math.max(2, Math.min(W - 3, Math.round(vx * (W - 1)))),
+          y: Math.max(2, Math.min(H - 3, Math.round(vy * (H - 1)))),
+          u: vx, v: vy,
+          col: WARM_PALETTE[j % WARM_PALETTE.length],
+          phase: rand() * Math.PI * 2,
+          tOn: makeNoteTime(NOTE_T, SCORE.silentStart, 64 + j),
+        });
+      }
+
+      const snow = [];
+      for (let i = 0; i < 88; i++) {
+        const near = i < 40;
+        snow.push({
+          u: rand(), v: rand(),
+          spd: near ? 0.068 + rand() * 0.044 : 0.028 + rand() * 0.026,
+          phase: rand() * Math.PI * 2,
+          bright: near ? 0.98 : 0.6,
+        });
+      }
+
+      data = {
+        albedoRGB, aoBuf, matBuf, edgeGlyph, bulbs,
+        starX: Math.round(W * 0.50), starY: Math.round(H * 0.185),
+        cabinK, snow,
+      };
+    }
+
+    return {
+      id: 'lapland',
+      icon: '🎅',
+      label: '산타 마을',
+      snowCount: 88,
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal, forceAllOn, treeWarmth } = st;
+        const winFlick = forceAllOn ? 1.0 : Math.min(1.0, Math.max(0.35, tTotal / 2.2));
+        const amb = 0.68 + 0.16 * winFlick + 0.16 * treeWarmth;
+
+        for (let i = 0; i < N_PIX; i++) {
+          const o = i * 3;
+          const mat = d.matBuf[i];
+          let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
+          if (mat === 2) { frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b; continue; }
+          if (mat === 3) { r *= winFlick; g *= winFlick; b *= winFlick; }
+          else { r *= amb; g *= amb; b *= amb; }
+          const ck = d.cabinK[i] * winFlick;
+          if (ck > 0) { r += ck * 185; g += ck * 112; b += ck * 38; }
+          frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
+        }
+
+        // 밤하늘을 가로지르는 산타 썰매 & 루돌프 실루엣 + 별가루 꼬리
+        const sProg = (tTotal * 0.055) % 1.0;
+        const su = 1.06 - sProg * 1.18;
+        const sv = 0.20 + Math.sin(sProg * Math.PI * 2) * 0.025;
+        const sx0 = Math.round(su * (W - 1)), sy0 = Math.round(sv * (H - 1));
+        for (let t = 0; t < 12; t++) {
+          const tx = sx0 + 6 + t * 2;
+          const ty = sy0 + Math.round(Math.sin(tTotal * 6 + t) * 1.0);
+          if (tx >= 0 && tx < W && ty >= 0 && ty < H && d.matBuf[ty * W + tx] === 2) {
+            const fade = (1 - t / 12) * 170;
+            const o = (ty * W + tx) * 3;
+            frameRGB[o] += fade; frameRGB[o + 1] += fade * 0.9; frameRGB[o + 2] += fade * 0.5;
+          }
+        }
+        // 루돌프 & 썰매 픽셀
+        const sleighPts = [
+          [-6, 0], [-5, 0], [-5, -1], [-3, 0], [-2, 0], // 순록 2마리
+          [0, 0], [1, 0], [2, 0], [3, 0], [2, -1], [3, -1], [1, 1], [2, 1], [3, 1], // 썰매
+        ];
+        for (const [dx, dy] of sleighPts) {
+          const px = sx0 + dx, py = sy0 + dy;
+          if (px >= 0 && px < W && py >= 0 && py < H) {
+            const o = (py * W + px) * 3;
+            frameRGB[o] = 28; frameRGB[o + 1] = 22; frameRGB[o + 2] = 36;
+          }
+        }
+        // 루돌프 빨간 코
+        if (sx0 - 7 >= 0 && sx0 - 7 < W && sy0 >= 0 && sy0 < H) {
+          const o = (sy0 * W + (sx0 - 7)) * 3;
+          frameRGB[o] = 255; frameRGB[o + 1] = 54; frameRGB[o + 2] = 54;
+        }
+
+        // 좌/우 공방 굴뚝 연기
+        for (const cx of [0.205, 0.925]) {
+          for (let k = 0; k < 5; k++) {
+            const prog = (tTotal * 0.25 + k * 0.2) % 1.0;
+            const rx = Math.round((cx + prog * 0.04 + 0.006 * Math.sin(tTotal * 2 + k)) * (W - 1));
+            const ry = Math.round((0.40 - prog * 0.14) * (H - 1));
+            if (rx >= 0 && rx < W && ry >= 0 && ry < H) {
+              const fade = Math.sin(prog * Math.PI) * 52;
+              const o = (ry * W + rx) * 3;
+              frameRGB[o] += fade; frameRGB[o + 1] += fade; frameRGB[o + 2] += fade * 1.1;
+            }
+          }
+        }
+
+        for (let i = 0; i < d.snow.length; i++) {
+          const s = d.snow[i];
+          const cv = (s.v + s.spd * tTotal) % 1.0;
+          const cu = (s.u + 0.013 * Math.sin(tTotal * 1.4 + s.phase) + 1.0) % 1.0;
+          const sx = Math.floor(cu * (W - 1)), sy = Math.floor(cv * (H - 1));
+          const o = (sy * W + sx) * 3;
+          const add = 212 * s.bright;
+          frameRGB[o] = Math.max(frameRGB[o], add);
+          frameRGB[o + 1] = Math.max(frameRGB[o + 1], add * 1.04);
+          frameRGB[o + 2] = Math.max(frameRGB[o + 2], add * 1.12);
+        }
+
+        return `santa ${Math.round(winFlick * 100)}%`;
+      },
+    };
+  }
+
   function createScenes(SCORE, NOTE_T) {
     return [
       createLivingRoomScene(SCORE, NOTE_T),
       createPlazaScene(SCORE, NOTE_T),
       createAuroraScene(SCORE, NOTE_T),
       createTrainScene(SCORE, NOTE_T),
+      createPragueScene(SCORE, NOTE_T),
+      createAlpsScene(SCORE, NOTE_T),
+      createHallstattScene(SCORE, NOTE_T),
+      createLaplandScene(SCORE, NOTE_T),
     ];
   }
 

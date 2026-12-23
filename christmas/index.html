@@ -811,14 +811,15 @@
     </header>
 
     <main class="stage" id="stage">
-      <canvas id="screen" aria-label="Christmas Eve 4-Scene Medley Visualizer"></canvas>
+      <canvas id="screen" aria-label="Christmas Eve 8-Scene Medley Visualizer"></canvas>
       <div class="scene-toast" id="sceneToast" aria-live="polite"></div>
       <div class="overlay-start" id="overlayStart">
         <div class="overlay-card">
-          <div class="overlay-title">✦ CHRISTMAS EVE · 4 SCENES ✦</div>
+          <div class="overlay-title">✦ CHRISTMAS EVE · 8 SCENES ✦</div>
           <button class="overlay-btn" id="btnOverlayPlay">▶ 캐롤 메들리와 함께 불 켜기</button>
           <div class="overlay-sub">
             벽난로 거실 · 유럽 광장 · 오로라 산장 · 심야 특급열차<br />
+            프라하 마켓 · 알프스 설산 · 겨울 할슈타트 · 산타 마을<br />
             <strong>고요한 밤</strong> · <strong>Vánoce</strong> · <strong>징글벨</strong> · <strong>Deck the Halls</strong> · <strong>We Wish You a Merry Christmas</strong>
           </div>
         </div>
@@ -1477,6 +1478,10 @@
           if (sceneId === 'plaza') return { fire: 0.0, wind: 0.14, train: 0.0 };
           if (sceneId === 'aurora') return { fire: 0.06, wind: 0.17, train: 0.0 };
           if (sceneId === 'train') return { fire: 0.0, wind: 0.05, train: 0.22 };
+          if (sceneId === 'prague') return { fire: 0.04, wind: 0.12, train: 0.0 };
+          if (sceneId === 'alps') return { fire: 0.0, wind: 0.20, train: 0.0 };
+          if (sceneId === 'hallstatt') return { fire: 0.02, wind: 0.13, train: 0.0 };
+          if (sceneId === 'lapland') return { fire: 0.07, wind: 0.15, train: 0.0 };
           return { fire: 0.15, wind: 0.0, train: 0.0 };
         }
 
