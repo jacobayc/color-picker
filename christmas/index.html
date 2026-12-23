@@ -265,6 +265,57 @@
       object-fit: contain;
     }
 
+    /* 전체화면 버튼(:fullscreen) 또는 F11(display-mode: fullscreen) 시 화면 꽉 채우기 */
+    :fullscreen .shell,
+    :-webkit-full-screen .shell {
+      max-width: none;
+      width: 100vw;
+      height: 100vh;
+      padding: 0;
+      gap: 0;
+    }
+    :fullscreen .hud,
+    :-webkit-full-screen .hud {
+      display: none;
+    }
+    :fullscreen .stage,
+    :-webkit-full-screen .stage {
+      border: 0;
+      box-shadow: none;
+      width: 100vw;
+      height: 100vh;
+    }
+    :fullscreen canvas,
+    :-webkit-full-screen canvas {
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+    }
+
+    @media (display-mode: fullscreen) {
+      .shell {
+        max-width: none;
+        width: 100vw;
+        height: 100vh;
+        padding: 0;
+        gap: 0;
+      }
+      .hud {
+        display: none;
+      }
+      .stage {
+        border: 0;
+        box-shadow: none;
+        width: 100vw;
+        height: 100vh;
+      }
+      canvas {
+        width: 100vw;
+        height: 100vh;
+        object-fit: cover;
+      }
+    }
+
     /* 시작 오버레이 (레트로 카세트 팝업 카드) */
     .overlay-start {
       position: absolute;
@@ -2221,6 +2272,10 @@
         } else {
           document.exitFullscreen?.().catch(() => {});
         }
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        btnFull.textContent = document.fullscreenElement ? '✕ 전체화면 해제' : '⛶ 전체화면';
       });
 
       let pageHidden = document.hidden;
