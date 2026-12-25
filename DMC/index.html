@@ -3,14 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>상암 DMC 3D 시티 익스플로러 | 디지털미디어시티 PBR 맵</title>
-  <meta name="description" content="상암 DMC 1,447동 실제 지형·주요 랜드마크·도로망·트래픽을 도보·자전거·드론으로 탐험하는 독립형 Three.js PBR 3D 도시 맵" />
+  <title>상암 DMC 실사 3D 지도 | VWorld WebGL 3.0</title>
+  <meta name="description" content="국토교통부 브이월드 WebGL 3D API 3.0 기반 상암 디지털미디어시티(DMC) 실사 3D 건물·항공영상·랜드마크 탐험 지도" />
 
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Crect x='12' y='24' width='12' height='28' rx='2' fill='%2338bdf8'/%3E%3Crect x='27' y='12' width='14' height='40' rx='2' fill='%2360a5fa'/%3E%3Crect x='44' y='20' width='10' height='32' rx='2' fill='%2393c5fd'/%3E%3C/svg%3E" />
-
-  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
-  <link rel="preload" as="image" href="./assets/satellite.jpg" fetchpriority="high" />
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" />
 
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" media="print" onload="this.media='all'" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,123 +15,144 @@
 
   <link rel="stylesheet" href="./styles.css" />
 
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
+  <!-- Synchronous VWorld WebGL 3D API 3.0 loader via Netlify Function (reads VWORLD_API_KEY env var) -->
+  <script src="/api/dmc-vworld-init.js"></script>
+  <!-- Local static-server fallback when Netlify Functions are not running -->
+  <script>
+    if (typeof window.__DMC_VWORLD_SOURCE__ === 'undefined') {
+      (function () {
+        var key = '';
+        var domain = '';
+        try {
+          key = (localStorage.getItem('dmc_vworld_key') || '').trim();
+          domain = (localStorage.getItem('dmc_vworld_domain') || '').trim();
+        } catch (e) {}
+        window.__DMC_VWORLD_SOURCE__ = key ? 'local' : 'none';
+        window.__DMC_VWORLD_HAS_ENV__ = false;
+        if (!key) {
+          window.__DMC_VWORLD_NO_KEY__ = true;
+          return;
+        }
+        var src = 'https://map.vworld.kr/js/webglMapInit.js.do?version=3.0&apiKey=' + encodeURIComponent(key);
+        if (domain) {
+          if (location.protocol === 'https:' && domain.indexOf('http://') !== 0 && domain.indexOf('https://') !== 0) {
+            domain = 'https://' + domain;
+          }
+          src += '&domain=' + encodeURIComponent(domain);
+        }
+        document.write('<script type="text/javascript" src="' + src + '"><\/script>');
+      })();
     }
   </script>
 </head>
 <body>
-  <main id="viewport" aria-label="상암 DMC 3D 도시 뷰포트">
-    <canvas id="glCanvas"></canvas>
+  <!-- VWorld WebGL 3.0 Fullscreen Map Container -->
+  <main id="viewport" aria-label="상암 DMC 실사 3D 지도 뷰포트">
+    <div id="vmap"></div>
   </main>
-
-  <!-- 3D Projected Landmark Labels -->
-  <div id="labelsLayer" class="labels-layer" aria-hidden="true"></div>
-
-  <!-- Bike Handlebar HUD Overlay -->
-  <div id="bikeOverlay" class="bike-overlay hidden" aria-hidden="true">
-    <svg id="bikeSvg" class="bike-svg" viewBox="0 0 540 155" fill="none">
-      <path d="M88 152 C118 95, 182 84, 270 84 C358 84, 422 95, 452 152" stroke="#0b1324" stroke-width="20" stroke-linecap="round" />
-      <path d="M88 152 C118 95, 182 84, 270 84 C358 84, 422 95, 452 152" stroke="#475569" stroke-width="6" stroke-linecap="round" />
-      <rect x="64" y="126" width="44" height="18" rx="8" transform="rotate(-54 64 126)" fill="#020617" stroke="#64748b" stroke-width="2" />
-      <rect x="444" y="92" width="44" height="18" rx="8" transform="rotate(54 444 92)" fill="#020617" stroke="#64748b" stroke-width="2" />
-      <rect x="244" y="66" width="52" height="52" rx="11" fill="#020617" stroke="#38bdf8" stroke-width="1.8" />
-      <text id="bikeSpdSvg" x="270" y="93" text-anchor="middle" fill="#38bdf8" font-size="15" font-family="JetBrains Mono, monospace" font-weight="700">0</text>
-      <text x="270" y="109" text-anchor="middle" fill="#94a3b8" font-size="8" font-family="Pretendard, sans-serif">KM/H</text>
-      <rect x="263" y="118" width="14" height="40" fill="#334155" />
-    </svg>
-  </div>
 
   <!-- Loading Overlay -->
   <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite">
     <div class="loading-spinner" aria-hidden="true"></div>
-    <div class="loading-title">상암 DMC 3D PBR 시티 생성 중...</div>
-    <div id="loadingSub" class="loading-sub">실제 DEM 지형 · 1,447개 건물 · 8대 랜드마크 · 도로망 초기화 중</div>
+    <div class="loading-title">상암 DMC 실사 3D 지도 불러오는 중...</div>
+    <div id="loadingSub" class="loading-sub">국토교통부 브이월드 WebGL 3.0 실사 건물·항공영상 연결 중</div>
   </div>
 
-  <!-- WebGL Fallback -->
-  <div id="webglFallback" class="webgl-fallback hidden" role="alert">
-    <div class="fallback-card glass">
-      <h2>3D WebGL 그래픽을 표시할 수 없습니다</h2>
-      <p>브라우저의 하드웨어 가속 및 WebGL 지원 상태를 확인한 뒤 다시 접속해 주세요.</p>
-    </div>
-  </div>
-
-  <!-- Top Controls & Telemetry -->
+  <!-- Top HUD -->
   <header class="hud-top">
     <section class="glass hud-card hud-left">
       <div class="hud-title-row">
         <span class="status-dot" aria-hidden="true"></span>
-        <h1>상암 DMC 3D 시티</h1>
-        <span class="badge-mono">PBR · 1,447 Buildings · 2.1×1.7km</span>
+        <h1>상암 DMC 실사 3D</h1>
+        <span class="badge-mono">VWorld 3.0 · 실사 3D 건물</span>
+        <button type="button" id="openKeyModalBtn" class="icon-btn" title="브이월드 API 키 / 도메인 설정">⚙️</button>
       </div>
+
       <div class="hud-controls-row">
-        <div class="btn-group" role="group" aria-label="이동 모드">
-          <button type="button" data-mode="walk" class="mode-btn btn-pill">🚶 도보</button>
-          <button type="button" data-mode="bike" class="mode-btn btn-pill active">🚲 자전거</button>
-          <button type="button" data-mode="drone" class="mode-btn btn-pill">🚁 드론</button>
+        <div class="btn-group" role="group" aria-label="시점 모드">
+          <button type="button" data-view="drone" class="view-btn btn-pill active">🚁 드론</button>
+          <button type="button" data-view="street" class="view-btn btn-pill">🚶 거리뷰</button>
+          <button type="button" data-view="top" class="view-btn btn-pill">🛰️ 위성</button>
         </div>
         <span class="divider" aria-hidden="true"></span>
-        <div class="btn-group" role="group" aria-label="시간대">
-          <button type="button" data-time="day" class="time-btn btn-pill active">☀️ 낮</button>
-          <button type="button" data-time="sunset" class="time-btn btn-pill">🌇 노을</button>
-          <button type="button" data-time="night" class="time-btn btn-pill">🌙 밤</button>
+        <div class="btn-group" role="group" aria-label="레이어 및 투어">
+          <button type="button" id="toggleBuildings" class="btn-pill active">🏢 3D건물</button>
+          <button type="button" id="togglePins" class="btn-pill active">🏷️ 지명</button>
+          <button type="button" id="toggleOrbit" class="btn-pill">🎬 360°</button>
         </div>
-        <span class="divider" aria-hidden="true"></span>
-        <button type="button" id="toggleLabels" class="btn-pill active">🏷️ 지명</button>
+      </div>
+
+      <!-- Sangam Place Search -->
+      <div class="search-wrap">
+        <form id="searchForm" class="search-form" autocomplete="off">
+          <input
+            id="searchInput"
+            type="search"
+            placeholder="상암동 건물·역·맛집 검색 (예: MBC, 누리꿈, 하늘공원)"
+            aria-label="장소 검색"
+          />
+          <button type="submit" class="search-btn">검색</button>
+        </form>
+        <div id="searchResults" class="search-results hidden" role="listbox"></div>
       </div>
     </section>
 
-    <aside class="glass hud-card hud-minimap-card">
-      <div class="minimap-wrap">
-        <canvas id="minimap" width="352" height="284" title="클릭하면 해당 위치로 순간이동합니다"></canvas>
-        <div class="minimap-tag">N ↑ 클릭이동</div>
+    <!-- Top-Right Telemetry & Compass & Solar Time -->
+    <aside class="glass hud-card hud-right">
+      <div class="compass-row">
+        <button type="button" id="compassBtn" class="compass-btn" title="클릭하면 정북(N)으로 정렬합니다">
+          <span id="compassNeedle" class="compass-needle">N</span>
+        </button>
+        <div class="tele-stack">
+          <div class="tele-main">
+            <span id="altReadout" class="tele-alt">고도 340m</span>
+            <span id="pitchReadout" class="tele-pitch">-30°</span>
+          </div>
+          <div id="gpsReadout" class="tele-gps">37.5758, 126.8895</div>
+          <div id="nearReadout" class="tele-near">상암 DMC 스카이라인</div>
+        </div>
       </div>
-      <div class="telemetry-row">
-        <span id="speedReadout" class="tele-speed">0.0 km/h</span>
-        <span id="elevReadout" class="tele-elev">해발 18m</span>
-      </div>
-      <div class="telemetry-sub">
-        <span id="gpsReadout" class="tele-gps">37.5811, 126.8881</span>
-        <span id="nearLabel" class="tele-near">TRUTEC 빌딩</span>
+      <div class="solar-row" role="group" aria-label="태양광 시간대">
+        <button type="button" data-solar="morning" class="solar-btn btn-mini">🌅 아침</button>
+        <button type="button" data-solar="noon" class="solar-btn btn-mini active">☀️ 정오</button>
+        <button type="button" data-solar="sunset" class="solar-btn btn-mini">🌇 노을</button>
       </div>
     </aside>
   </header>
 
-  <!-- Bottom Bar: Teleport Landmarks & Controls -->
+  <!-- Bottom Bar: Landmark Flight Strip & Controls -->
   <footer class="hud-bottom">
-    <nav class="glass hud-card teleport-strip" aria-label="주요 랜드마크 이동">
+    <nav class="glass hud-card teleport-strip" aria-label="상암 DMC 주요 랜드마크 이동">
       <span class="tp-label">📍 이동</span>
-      <button type="button" data-tp="dmc" class="tp-btn">DMC역</button>
-      <button type="button" data-tp="hanssem" class="tp-btn">한샘사옥</button>
-      <button type="button" data-tp="sbs" class="tp-btn">SBS·YTN</button>
-      <button type="button" data-tp="cj" class="tp-btn">CJ ENM</button>
-      <button type="button" data-tp="mbc" class="tp-btn tp-hero">MBC 신사옥</button>
-      <button type="button" data-tp="trutec" class="tp-btn tp-hero">TRUTEC</button>
-      <button type="button" data-tp="japanese" class="tp-btn tp-hero">서울일본인학교</button>
-      <button type="button" data-tp="guryong" class="tp-btn tp-park">구룡근린공원</button>
-      <button type="button" data-tp="stream" class="tp-btn">불광천</button>
-      <button type="button" data-tp="maebong" class="tp-btn">매봉산</button>
+      <button type="button" data-lm="overview" class="tp-btn tp-overview active">전체 조망</button>
+      <button type="button" data-lm="mbc" class="tp-btn tp-hero">MBC 신사옥</button>
+      <button type="button" data-lm="sbs" class="tp-btn tp-hero">SBS 프리즘타워</button>
+      <button type="button" data-lm="ytn" class="tp-btn">YTN 뉴스퀘어</button>
+      <button type="button" data-lm="cj" class="tp-btn">CJ ENM</button>
+      <button type="button" data-lm="nuritkum" class="tp-btn">누리꿈스퀘어</button>
+      <button type="button" data-lm="trutec" class="tp-btn tp-hero">TRUTEC</button>
+      <button type="button" data-lm="dmc" class="tp-btn">DMC역</button>
+      <button type="button" data-lm="japanese" class="tp-btn">서울일본인학교</button>
+      <button type="button" data-lm="guryong" class="tp-btn tp-park">구룡근린공원</button>
+      <button type="button" data-lm="stream" class="tp-btn tp-park">불광천</button>
+      <button type="button" data-lm="maebong" class="tp-btn tp-park">매봉산</button>
+      <button type="button" data-lm="stadium" class="tp-btn">월드컵경기장</button>
     </nav>
 
     <div class="controls-right">
       <div class="glass hud-card controls-help">
         <div>
-          <kbd>WASD / 방향키</kbd> 주행 · <kbd>드래그</kbd> 시점 · <kbd>미니맵 클릭</kbd> 순간이동
+          <kbd>드래그</kbd> 이동 · <kbd>우클릭/Ctrl+드래그</kbd> 3D 회전·기울기 · <kbd>휠</kbd> 줌
         </div>
         <div class="controls-help-sub">
-          <kbd>Shift</kbd> 부스트 · <kbd>Space</kbd> 브레이크 · <kbd>Q/E</kbd> 드론 승강
+          <kbd>WASD / 방향키</kbd> 자유 비행 · <kbd>Q/E</kbd> 승강 · <kbd>Shift</kbd> 가속
         </div>
       </div>
 
       <div class="glass hud-card touch-pad" aria-label="모바일 이동 패드">
-        <div></div>
+        <button type="button" id="tDownAlt" class="touch-btn touch-alt" aria-label="하강">−</button>
         <button type="button" id="tUp" class="touch-btn" aria-label="전진">▲</button>
-        <div></div>
+        <button type="button" id="tUpAlt" class="touch-btn touch-alt" aria-label="상승">+</button>
         <button type="button" id="tLeft" class="touch-btn" aria-label="좌회전">◀</button>
         <button type="button" id="tDown" class="touch-btn" aria-label="후진">▼</button>
         <button type="button" id="tRight" class="touch-btn" aria-label="우회전">▶</button>
@@ -143,6 +160,33 @@
     </div>
   </footer>
 
-  <script type="module" src="./js/main.js"></script>
+  <!-- API Key / Diagnostics Modal (only shown when key is missing, invalid, or user clicks ⚙️) -->
+  <div id="keyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
+    <div class="glass modal-card">
+      <div class="modal-header">
+        <h2 id="keyModalTitle">브이월드 3D API 설정</h2>
+        <button type="button" id="closeKeyModalBtn" class="icon-btn" aria-label="닫기">✕</button>
+      </div>
+      <p id="keyModalMsg" class="modal-msg">
+        Netlify 환경변수(<code>VWORLD_API_KEY</code>)가 설정되어 있으면 자동으로 로드됩니다. 로컬 테스트나 별도 키를 쓰려면 아래에 입력할 수 있습니다(현재 브라우저에만 저장).
+      </p>
+      <form id="keyForm" class="modal-form">
+        <label class="field">
+          <span>VWorld API Key (브라우저 로컬 오버라이드)</span>
+          <input id="keyInput" type="text" placeholder="예: XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" autocomplete="off" />
+        </label>
+        <label class="field">
+          <span>서비스URL 도메인 (선택 — 도메인 불일치 시에만 입력)</span>
+          <input id="domainInput" type="text" placeholder="예: https://your-site.netlify.app" autocomplete="off" />
+        </label>
+        <div class="modal-actions">
+          <button type="button" id="clearKeyBtn" class="btn-pill">로컬 오버라이드 초기화</button>
+          <button type="submit" class="btn-pill active">저장 후 새로고침</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./js/dmc-vworld.js"></script>
 </body>
 </html>
