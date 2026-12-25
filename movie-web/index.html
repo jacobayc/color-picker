@@ -3,26 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Movie Web — Scroll-Driven Cinematic Experience</title>
+    <title>Movie Web</title>
     <meta
       name="description"
-      content="스크롤에 반응하여 영상이 재생되는 시네마틱 인터랙티브 웹사이트 템플릿입니다. 짧은 영상 파일 하나를 넣어 영화 같은 스크롤 스토리텔링 사이트를 만들 수 있습니다."
+      content="스크롤에 반응하여 영상이 재생되는 시네마틱 웹페이지"
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <!-- Fixed minimal header -->
-    <header class="site-header">
-      <div class="brand">MOVIE WEB</div>
-      <div class="header-actions">
-        <label class="upload-btn" for="video-input">
-          영상 불러오기
-          <input id="video-input" type="file" accept="video/*" hidden />
-        </label>
-        <span id="status-badge" class="status-badge">데모 모드</span>
-      </div>
-    </header>
-
     <!-- Scroll progress bar -->
     <div class="progress-track" aria-hidden="true">
       <div id="progress-bar" class="progress-bar"></div>
@@ -31,64 +19,14 @@
     <!-- Main scroll-driven cinema section -->
     <section id="cinema-track" class="cinema-track" aria-label="시네마틱 스크롤 영상">
       <div id="cinema-stage" class="cinema-stage">
-        <!-- Fallback animated canvas shown until a video is loaded -->
-        <canvas id="demo-canvas" class="media-layer"></canvas>
-
-        <!-- Actual user video element -->
         <video
           id="scroll-video"
-          class="media-layer is-hidden"
+          class="media-layer"
           muted
           playsinline
           preload="auto"
           src="video.mp4"
         ></video>
-
-        <!-- Vignette overlay for cinematic contrast -->
-        <div class="vignette" aria-hidden="true"></div>
-
-        <!-- Drop zone overlay (shown on dragover) -->
-        <div id="drop-overlay" class="drop-overlay" aria-hidden="true">
-          <div class="drop-card">
-            <p class="drop-title">여기에 영상을 놓으세요</p>
-            <p class="drop-sub">MP4, WebM, MOV 파일을 바로 스크롤 영상으로 적용합니다</p>
-          </div>
-        </div>
-
-        <!-- Scroll story chapters -->
-        <div class="chapters">
-          <article class="chapter is-active" data-start="0.0" data-end="0.22">
-            <p class="eyebrow">CHAPTER 01</p>
-            <h1>스크롤이 곧 카메라가 됩니다</h1>
-            <p class="lead">
-              아래로 스크롤하면 영상이 프레임 단위로 부드럽게 이어지며 한 편의 영화처럼 전개됩니다.
-            </p>
-          </article>
-
-          <article class="chapter" data-start="0.28" data-end="0.52">
-            <p class="eyebrow">CHAPTER 02</p>
-            <h2>한 장의 이미지에서, 살아있는 장면으로</h2>
-            <p class="lead">
-              오른쪽 상단의 <strong>영상 불러오기</strong> 버튼을 누르거나 짧은 영상을 화면에 끌어다 놓아 보세요.
-            </p>
-          </article>
-
-          <article class="chapter" data-start="0.58" data-end="0.80">
-            <p class="eyebrow">CHAPTER 03</p>
-            <h2>부드러운 관성 스크롤 연동</h2>
-            <p class="lead">
-              선형 보간(lerp)과 <code>requestAnimationFrame</code>으로 스크롤 멈춤과 이동을 자연스럽게 따라갑니다.
-            </p>
-          </article>
-
-          <article class="chapter" data-start="0.84" data-end="1.0">
-            <p class="eyebrow">OUTRO</p>
-            <h2>장면이 끝나면 이야기가 시작됩니다</h2>
-            <p class="lead">
-              영상이 끝난 아래 영역에는 작품 설명, 크레딧, SEO 콘텐츠를 자유롭게 배치할 수 있습니다.
-            </p>
-          </article>
-        </div>
 
         <!-- Bottom HUD -->
         <div class="hud">
@@ -98,47 +36,6 @@
         </div>
       </div>
     </section>
-
-    <!-- Bottom SEO / Information section -->
-    <main class="content-section">
-      <div class="content-inner">
-        <p class="eyebrow">ABOUT THIS EXPERIENCE</p>
-        <h2>스크롤 반응형 시네마틱 웹사이트</h2>
-        <p>
-          이 페이지는 짧은 영상 하나를 웹사이트의 스크롤 진행률(0% ~ 100%)과 1:1로 동기화하는
-          인터랙티브 웹 템플릿입니다. 영상은 <code>video.currentTime</code>을 부드럽게 보간하여
-          제어하며, 스크롤 속도에 따라 앞뒤로 자유롭게 탐색할 수 있습니다.
-        </p>
-
-        <div class="info-grid">
-          <div class="info-card">
-            <h3>1. 영상 교체 방법</h3>
-            <p>
-              폴더에 <code>video.mp4</code> 파일을 넣거나, 상단의 <strong>영상 불러오기</strong> 버튼으로
-              로컬 영상을 선택하면 즉시 적용됩니다.
-            </p>
-          </div>
-          <div class="info-card">
-            <h3>2. 부드러운 스크러빙 팁</h3>
-            <p>
-              키프레임 간격이 긴 영상은 스크롤 시 끊겨 보일 수 있습니다.
-              <code>ffmpeg</code>로 키프레임을 촘촘하게 인코딩하면 훨씬 매끄럽게 동작합니다.
-            </p>
-          </div>
-          <div class="info-card">
-            <h3>3. 검색 엔진 최적화(SEO)</h3>
-            <p>
-              영상 섹션이 끝난 하단에 작품의 개요, 제작 배경, 주요 키워드를 텍스트로 구성해
-              검색 엔진과 방문자 모두에게 명확한 정보를 제공합니다.
-            </p>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <footer class="site-footer">
-      <p>movie-web · Scroll-driven video template</p>
-    </footer>
 
     <script src="app.js"></script>
   </body>
