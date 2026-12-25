@@ -1,157 +1,278 @@
 /**
- * Sangam DMC Real 3D City Explorer — Powered by VWorld WebGL 3D API 3.0 (CesiumJS engine).
- * Features:
- * - Real government aerial photogrammetry 3D buildings & terrain (MBC, SBS, YTN, CJ ENM, TRUTEC, etc.)
- * - Curated 13 Sangam DMC landmarks with drone / street-level / top-down camera views
- * - WASD / Arrows / Q-E free-flight + mobile touch pad + 360° orbit auto-tour
- * - Real-time VWorld place search via /api/dmc-search
- * - 3D building layer toggle, 3D floating landmark pins, solar time-of-day lighting, live compass & telemetry
+ * SANGAM DMC DRIVE — Real-World 3D Car Driving Simulator on VWorld WebGL 3D API 3.0 (CesiumJS)
+ *
+ * - Drives sculpted PBR 3D car GLB models (Sport Sedan / Flagship SUV) across real Sangam DMC roads
+ * - Real-time VWorld terrain height & slope clamping via ws3d.viewer.scene.globe.getHeight()
+ * - Car physics: throttle, reverse, speed-sensitive steering, handbrake drift, turbo boost, P/R/N/D/S gear
+ * - 3 Cameras: Spring-damped Chase Cam (with mouse look-around), 1st-Person Hood Cam, Free Drone Cam
+ * - Web Audio API dynamic engine synth (Sport / SUV) + dual-tone horn (H)
+ * - Curated 10 Sangam road spawns + live VWorld place search (/api/dmc-search)
  */
 
-const LANDMARKS = [
-  {
-    id: 'overview',
-    label: '상암 DMC 스카이라인',
-    lat: 37.5802,
-    lon: 126.8908,
-    cam: { lon: 126.8895, lat: 37.5752, alt: 330, heading: 12, pitch: -28 },
-    pin: false
-  },
-  {
-    id: 'mbc',
-    label: 'MBC 상암 신사옥',
-    lat: 37.58102,
-    lon: 126.8910,
-    cam: { lon: 126.8898, lat: 37.5792, alt: 165, heading: 28, pitch: -26 },
-    pin: true,
-    pinHeight: 88
-  },
-  {
-    id: 'sbs',
-    label: 'SBS 프리즘타워',
-    lat: 37.57973,
-    lon: 126.89292,
-    cam: { lon: 126.8914, lat: 37.5782, alt: 170, heading: 36, pitch: -28 },
-    pin: true,
-    pinHeight: 96
-  },
-  {
-    id: 'ytn',
-    label: 'YTN 뉴스퀘어',
-    lat: 37.57914,
-    lon: 126.89216,
-    cam: { lon: 126.8907, lat: 37.5777, alt: 160, heading: 38, pitch: -27 },
-    pin: true,
-    pinHeight: 96
-  },
-  {
-    id: 'cj',
-    label: 'CJ ENM 센터',
-    lat: 37.57845,
-    lon: 126.89157,
-    cam: { lon: 126.8901, lat: 37.5770, alt: 165, heading: 38, pitch: -27 },
-    pin: true,
-    pinHeight: 98
-  },
-  {
-    id: 'nuritkum',
-    label: '누리꿈스퀘어',
-    lat: 37.57917,
-    lon: 126.89018,
-    cam: { lon: 126.8886, lat: 37.5777, alt: 155, heading: 40, pitch: -28 },
-    pin: true,
-    pinHeight: 84
-  },
-  {
-    id: 'trutec',
-    label: 'TRUTEC 빌딩',
-    lat: 37.58113,
-    lon: 126.88806,
-    cam: { lon: 126.8895, lat: 37.5797, alt: 145, heading: -38, pitch: -26 },
-    pin: true,
-    pinHeight: 74
-  },
-  {
-    id: 'dmc',
-    label: '디지털미디어시티역',
-    lat: 37.5765,
-    lon: 126.8989,
-    cam: { lon: 126.8970, lat: 37.5745, alt: 195, heading: 38, pitch: -30 },
-    pin: true,
-    pinHeight: 48
-  },
-  {
-    id: 'japanese',
-    label: '서울일본인학교',
-    lat: 37.58354,
-    lon: 126.88396,
-    cam: { lon: 126.8856, lat: 37.5820, alt: 130, heading: -40, pitch: -28 },
-    pin: true,
-    pinHeight: 42
-  },
-  {
-    id: 'guryong',
-    label: '구룡근린공원',
-    lat: 37.58318,
-    lon: 126.88361,
-    cam: { lon: 126.8852, lat: 37.5815, alt: 145, heading: -36, pitch: -28 },
-    pin: true,
-    pinHeight: 44
-  },
-  {
-    id: 'stream',
-    label: '불광천',
-    lat: 37.57465,
-    lon: 126.9009,
-    cam: { lon: 126.9022, lat: 37.5728, alt: 125, heading: -28, pitch: -24 },
-    pin: true,
-    pinHeight: 32
-  },
-  {
-    id: 'maebong',
-    label: '매봉산 · 문화비축기지',
-    lat: 37.5718,
-    lon: 126.8935,
-    cam: { lon: 126.8915, lat: 37.5692, alt: 235, heading: 32, pitch: -28 },
-    pin: true,
-    pinHeight: 80
-  },
-  {
-    id: 'stadium',
-    label: '서울월드컵경기장',
-    lat: 37.5683,
-    lon: 126.8973,
-    cam: { lon: 126.8938, lat: 37.5655, alt: 260, heading: 45, pitch: -30 },
-    pin: true,
-    pinHeight: 72
-  }
+const ROAD_SPOTS = [
+  { id: 'seongam_mbc', name: '성암로 (MBC ↔ TRUTEC)', sub: '6차선 핵심 대로 · 기본 출발', lat: 37.58002, lon: 126.89018, heading: 311 },
+  { id: 'dms_media', name: 'DMS 미디어스트리트', sub: 'SBS · YTN · CJ ENM 앞', lat: 37.57892, lon: 126.89205, heading: 312 },
+  { id: 'worldcup_buk', name: '월드컵북로 대로', sub: '누리꿈스퀘어 · 방송가 중심', lat: 37.57845, lon: 126.88935, heading: 312 },
+  { id: 'dmc_station', name: '디지털미디어시티역', sub: '환승대로 · 공항철도 앞', lat: 37.57642, lon: 126.89815, heading: 310 },
+  { id: 'japanese_guryong', name: '서울일본인학교 · 구룡공원', sub: '상암 서북부 주거·공원길', lat: 37.58255, lon: 126.88495, heading: 312 },
+  { id: 'bulgwangcheon', name: '불광천변 도로', sub: '불광천 수변 주행 코스', lat: 37.57482, lon: 126.90055, heading: 215 },
+  { id: 'maebong', name: '매봉산 · 문화비축기지', sub: '오르막 와인딩 코스', lat: 37.57245, lon: 126.89355, heading: 225 },
+  { id: 'stadium', name: '서울월드컵경기장', sub: '경기장 서문 광폭 대로', lat: 37.56865, lon: 126.89505, heading: 315 },
+  { id: 'haneul', name: '하늘공원 · 난지천로', sub: '평화의공원 진입 대로', lat: 37.56985, lon: 126.88565, heading: 310 },
+  { id: 'susaek', name: '수색로 고속 직선구간', sub: '최고속 부스트 테스트', lat: 37.58082, lon: 126.89425, heading: 310 }
 ];
 
-const LM_MAP = Object.fromEntries(LANDMARKS.map((l) => [l.id, l]));
+const LANDMARK_PINS = [
+  { id: 'mbc', label: 'MBC 상암 신사옥', lat: 37.58102, lon: 126.8910, h: 86, hero: true },
+  { id: 'sbs', label: 'SBS 프리즘타워', lat: 37.57973, lon: 126.89292, h: 94, hero: true },
+  { id: 'ytn', label: 'YTN 뉴스퀘어', lat: 37.57914, lon: 126.89216, h: 94, hero: true },
+  { id: 'cj', label: 'CJ ENM 센터', lat: 37.57845, lon: 126.89157, h: 96, hero: true },
+  { id: 'nuritkum', label: '누리꿈스퀘어', lat: 37.57917, lon: 126.89018, h: 80, hero: false },
+  { id: 'trutec', label: 'TRUTEC 빌딩', lat: 37.58113, lon: 126.88806, h: 72, hero: true },
+  { id: 'dmc', label: '디지털미디어시티역', lat: 37.5765, lon: 126.8989, h: 48, hero: true },
+  { id: 'japanese', label: '서울일본인학교', lat: 37.58354, lon: 126.88396, h: 40, hero: false },
+  { id: 'guryong', label: '구룡근린공원', lat: 37.58318, lon: 126.88361, h: 44, hero: false },
+  { id: 'stadium', label: '서울월드컵경기장', lat: 37.5683, lon: 126.8973, h: 72, hero: true }
+];
 
+const CAR_SPECS = {
+  sport: {
+    name: '스포츠 세단',
+    uri: new URL('../assets/car-sport.glb', import.meta.url).href,
+    cruiseMs: 28.0, // ~100 km/h
+    boostMs: 49.0,  // ~176 km/h
+    accel: 14.5,
+    boostAccel: 24.0,
+    hoodHeight: 1.52,
+    sound: 'sport'
+  },
+  suv: {
+    name: '플래그십 SUV',
+    uri: new URL('../assets/car-suv.glb', import.meta.url).href,
+    cruiseMs: 25.0, // ~90 km/h
+    boostMs: 42.0,  // ~151 km/h
+    accel: 12.2,
+    boostAccel: 19.5,
+    hoodHeight: 1.88,
+    sound: 'suv'
+  }
+};
+
+// =========================================================================
+// Web Audio API Engine Synth & Dual-Tone Car Horn
+// =========================================================================
+class DriveAudio {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.ready = false;
+    this.mode = 'sport';
+    this.osc1 = null;
+    this.osc2 = null;
+    this.filter = null;
+    this.gain = null;
+    this.hornGain = null;
+  }
+
+  ensureInit(mode = this.mode) {
+    this.mode = mode;
+    if (this.muted) return;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    if (this.ready) return;
+
+    const ctx = this.ctx;
+    this.gain = ctx.createGain();
+    this.gain.gain.value = 0.0;
+
+    this.filter = ctx.createBiquadFilter();
+    this.filter.type = 'lowpass';
+    this.filter.frequency.value = 240;
+
+    this.osc1 = ctx.createOscillator();
+    this.osc2 = ctx.createOscillator();
+    this.applyModeTimbre();
+
+    const g2 = ctx.createGain();
+    g2.gain.value = 0.42;
+
+    this.osc1.connect(this.filter);
+    this.osc2.connect(g2);
+    g2.connect(this.filter);
+    this.filter.connect(this.gain);
+    this.gain.connect(ctx.destination);
+
+    this.osc1.start();
+    this.osc2.start();
+    this.ready = true;
+  }
+
+  applyModeTimbre() {
+    if (!this.osc1 || !this.osc2) return;
+    if (this.mode === 'sport') {
+      this.osc1.type = 'sawtooth';
+      this.osc2.type = 'triangle';
+    } else {
+      this.osc1.type = 'triangle';
+      this.osc2.type = 'sine';
+    }
+  }
+
+  setMode(mode) {
+    this.mode = mode;
+    this.applyModeTimbre();
+  }
+
+  setMuted(muted) {
+    this.muted = muted;
+    if (this.gain && this.ctx) {
+      this.gain.gain.setTargetAtTime(muted ? 0 : 0.025, this.ctx.currentTime, 0.06);
+    }
+  }
+
+  update(speedMs, boosting) {
+    if (!this.ready || this.muted || !this.ctx || !this.gain) return;
+    const now = this.ctx.currentTime;
+    const ratio = Math.min(1.25, Math.abs(speedMs) / 42);
+    const baseFreq = this.mode === 'sport' ? 54 : 44;
+    const freq1 = baseFreq + ratio * (boosting ? 145 : 105);
+    const freq2 = freq1 * (this.mode === 'sport' ? 1.5 : 2.0);
+    const cutoff = (this.mode === 'sport' ? 220 : 180) + ratio * (boosting ? 1250 : 760);
+    const vol = 0.018 + ratio * (boosting ? 0.075 : 0.048);
+
+    this.osc1.frequency.setTargetAtTime(freq1, now, 0.05);
+    this.osc2.frequency.setTargetAtTime(freq2, now, 0.05);
+    this.filter.frequency.setTargetAtTime(cutoff, now, 0.06);
+    this.gain.gain.setTargetAtTime(vol, now, 0.06);
+  }
+
+  horn(active) {
+    if (this.muted) return;
+    this.ensureInit();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    if (active) {
+      if (this.hornGain) return;
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.11, now + 0.03);
+      const f = this.ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.frequency.value = 950;
+      const o1 = this.ctx.createOscillator();
+      const o2 = this.ctx.createOscillator();
+      o1.type = 'sawtooth';
+      o2.type = 'sawtooth';
+      o1.frequency.value = 415;
+      o2.frequency.value = 515;
+      o1.connect(f);
+      o2.connect(f);
+      f.connect(g);
+      g.connect(this.ctx.destination);
+      o1.start();
+      o2.start();
+      this.hornGain = { g, o1, o2 };
+    } else if (this.hornGain) {
+      const { g, o1, o2 } = this.hornGain;
+      this.hornGain = null;
+      g.gain.setTargetAtTime(0.0001, now, 0.03);
+      setTimeout(() => {
+        try {
+          o1.stop();
+          o2.stop();
+        } catch (_) {}
+      }, 120);
+    }
+  }
+}
+
+const audio = new DriveAudio();
+
+// =========================================================================
+// DOM Elements & State
+// =========================================================================
 const loadingOverlay = document.getElementById('loadingOverlay');
 const loadingSub = document.getElementById('loadingSub');
+const navDrawer = document.getElementById('navDrawer');
+const toggleDrawerBtn = document.getElementById('toggleDrawerBtn');
+const camLabel = document.getElementById('camLabel');
+const audioIco = document.getElementById('audioIco');
+const locationReadout = document.getElementById('locationReadout');
+const headingText = document.getElementById('headingText');
+const altText = document.getElementById('altText');
+const gpsText = document.getElementById('gpsText');
+const compassNeedle = document.getElementById('compassNeedle');
+const gaugeArc = document.getElementById('gaugeArc');
+const speedVal = document.getElementById('speedVal');
+const gearBadge = document.getElementById('gearBadge');
+const boostTag = document.getElementById('boostTag');
+const nitroFill = document.getElementById('nitroFill');
+const hudToast = document.getElementById('hudToast');
+
 const keyModal = document.getElementById('keyModal');
 const keyModalMsg = document.getElementById('keyModalMsg');
 const keyInput = document.getElementById('keyInput');
 const domainInput = document.getElementById('domainInput');
 
-const altReadout = document.getElementById('altReadout');
-const pitchReadout = document.getElementById('pitchReadout');
-const gpsReadout = document.getElementById('gpsReadout');
-const nearReadout = document.getElementById('nearReadout');
-const compassNeedle = document.getElementById('compassNeedle');
-
 let vwMap = null;
 let viewer = null;
-let activeViewMode = 'drone'; // 'drone' | 'street' | 'top'
-let activeLandmark = LM_MAP.overview;
+let carEntity = null;
+let pinEntities = [];
 let buildingsVisible = true;
 let pinsVisible = true;
-let orbitActive = false;
-let orbitAngle = 0;
-let pinEntities = [];
-let searchEntity = null;
+
+let currentSpot = ROAD_SPOTS[0];
+let currentCarType = 'sport';
+let currentPaintHex = '#eef4ff';
+let camMode = 'chase'; // 'chase' | 'hood' | 'drone'
+const CAM_MODES = [
+  { id: 'chase', label: '체이스', toast: '🎥 3인칭 체이스 캠' },
+  { id: 'hood', label: '운전석', toast: '🚘 1인칭 보닛 운전석 뷰' },
+  { id: 'drone', label: '드론', toast: '🚁 자유 드론 뷰 (마우스 드래그/휠 자유 조작)' }
+];
+
+// Vehicle dynamic state
+const car = {
+  lon: ROAD_SPOTS[0].lon,
+  lat: ROAD_SPOTS[0].lat,
+  alt: 18.0,
+  headingRad: (ROAD_SPOTS[0].heading * Math.PI) / 180,
+  pitchRad: 0,
+  rollRad: 0,
+  speedMs: 0,
+  steerSmooth: 0,
+  nitro: 100
+};
+
+// Camera spring-follow state
+const camState = {
+  headingRad: car.headingRad,
+  orbitYawOffset: 0,
+  orbitPitchOffset: 0,
+  dragging: false,
+  lastX: 0,
+  lastY: 0
+};
+
+// Reusable Cesium position/orientation updated every frame via CallbackProperty
+let carCartesian = null;
+let carOrientation = null;
+
+let toastTimer = null;
+function showToast(text) {
+  if (!hudToast) return;
+  hudToast.textContent = text;
+  hudToast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => hudToast.classList.remove('show'), 1800);
+}
 
 function hideLoading() {
   if (!loadingOverlay || loadingOverlay.classList.contains('hidden')) return;
@@ -171,24 +292,18 @@ function openKeyModal(errorText = '') {
   } else {
     keyModalMsg.classList.remove('error');
     const src = window.__DMC_VWORLD_SOURCE__;
-    const statusText =
+    keyModalMsg.textContent =
       src === 'env'
-        ? '현재 Netlify 환경변수(VWORLD_API_KEY)로 연결되어 있습니다.'
+        ? 'Netlify 환경변수(VWORLD_API_KEY)가 정상 연결되어 있습니다.'
         : src === 'local'
-        ? '현재 브라우저 로컬 저장 키로 연결되어 있습니다.'
-        : '현재 브이월드 API 키가 설정되지 않았습니다. Netlify에 VWORLD_API_KEY를 등록하거나 아래에 직접 입력해 테스트하세요.';
-    keyModalMsg.textContent = statusText;
+        ? '브라우저 로컬 저장 키로 연결되어 있습니다.'
+        : '브이월드 API 키가 설정되지 않았습니다. Netlify VWORLD_API_KEY 등록 또는 아래에 직접 입력하세요.';
   }
   keyModal.classList.remove('hidden');
 }
 
-function closeKeyModal() {
-  keyModal.classList.add('hidden');
-}
-
-// Modal controls
 document.getElementById('openKeyModalBtn').addEventListener('click', () => openKeyModal());
-document.getElementById('closeKeyModalBtn').addEventListener('click', closeKeyModal);
+document.getElementById('closeKeyModalBtn').addEventListener('click', () => keyModal.classList.add('hidden'));
 document.getElementById('clearKeyBtn').addEventListener('click', () => {
   try {
     localStorage.removeItem('dmc_vworld_key');
@@ -209,88 +324,205 @@ document.getElementById('keyForm').addEventListener('submit', (e) => {
   location.reload();
 });
 
-function stopOrbit() {
-  if (!orbitActive) return;
-  orbitActive = false;
-  document.getElementById('toggleOrbit').classList.remove('active');
+// =========================================================================
+// Drawer, Spot Selector, Car Selector & Color Swatches
+// =========================================================================
+toggleDrawerBtn.addEventListener('click', () => {
+  const open = navDrawer.classList.toggle('hidden') === false;
+  toggleDrawerBtn.classList.toggle('active', open);
+  toggleDrawerBtn.setAttribute('aria-expanded', String(open));
+});
+
+const spotGrid = document.getElementById('spotGrid');
+function renderSpotButtons() {
+  spotGrid.innerHTML = '';
+  for (const sp of ROAD_SPOTS) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'spot-btn' + (sp.id === currentSpot.id ? ' active' : '');
+    btn.dataset.spot = sp.id;
+    btn.innerHTML = `<span class="spot-name">${sp.name}</span><span class="spot-sub">${sp.sub}</span>`;
+    btn.addEventListener('click', () => {
+      spawnCarAtSpot(sp);
+      navDrawer.classList.add('hidden');
+      toggleDrawerBtn.classList.remove('active');
+    });
+    spotGrid.appendChild(btn);
+  }
+}
+renderSpotButtons();
+
+function sampleGroundHeight(lon, lat, fallback = car.alt) {
+  if (!viewer || !window.Cesium) return fallback;
+  const Cesium = window.Cesium;
+  try {
+    const h = viewer.scene.globe.getHeight(Cesium.Cartographic.fromDegrees(lon, lat));
+    if (Number.isFinite(h) && h > -50 && h < 600) return h;
+  } catch (_) {}
+  return fallback;
 }
 
-/**
- * Compute camera pose for a given target & viewMode ('drone' | 'street' | 'top').
- */
-function buildPoseForLandmark(lm, mode) {
-  if (mode === 'top') {
-    return { lon: lm.lon, lat: lm.lat, alt: lm.id === 'overview' ? 950 : 480, heading: 0, pitch: -88 };
-  }
-  if (mode === 'street') {
-    // Low-altitude street-level vantage ~85m offset looking up/across at the real building facade
-    const dLon = (lm.cam.lon - lm.lon) * 0.42;
-    const dLat = (lm.cam.lat - lm.lat) * 0.42;
-    return {
-      lon: lm.lon + (Math.abs(dLon) > 0.0002 ? dLon : -0.0007),
-      lat: lm.lat + (Math.abs(dLat) > 0.0002 ? dLat : -0.0007),
-      alt: 38,
-      heading: lm.cam.heading,
-      pitch: -10
-    };
-  }
-  return lm.cam;
+function updateCarTransforms() {
+  if (!window.Cesium) return;
+  const Cesium = window.Cesium;
+  carCartesian = Cesium.Cartesian3.fromDegrees(car.lon, car.lat, car.alt + 0.08);
+  // Our GLB nose faces +X; in Cesium ENU +X = East, so compassHeading - PI/2 aligns nose to compass heading!
+  const hpr = new Cesium.HeadingPitchRoll(
+    car.headingRad - Math.PI / 2,
+    car.pitchRad,
+    car.rollRad
+  );
+  carOrientation = Cesium.Transforms.headingPitchRollQuaternion(carCartesian, hpr);
 }
 
-function flyToPose({ lon, lat, alt, heading = 0, pitch = -30 }, duration = 1.4) {
-  stopOrbit();
-  if (viewer && window.Cesium) {
+function spawnCarAtSpot(spot, silent = false) {
+  currentSpot = spot;
+  car.lon = spot.lon;
+  car.lat = spot.lat;
+  car.headingRad = ((spot.heading ?? 311) * Math.PI) / 180;
+  car.speedMs = 0;
+  car.steerSmooth = 0;
+  car.pitchRad = 0;
+  car.rollRad = 0;
+  car.alt = sampleGroundHeight(car.lon, car.lat, 18.0);
+  camState.headingRad = car.headingRad;
+  camState.orbitYawOffset = 0;
+  camState.orbitPitchOffset = 0;
+  updateCarTransforms();
+
+  document.querySelectorAll('.spot-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.spot === spot.id);
+  });
+  if (locationReadout) locationReadout.textContent = spot.name;
+
+  if (camMode === 'drone' && viewer && window.Cesium) {
     const Cesium = window.Cesium;
     viewer.camera.flyTo({
-      destination: Cesium.Cartesian3.fromDegrees(lon, lat, alt),
+      destination: Cesium.Cartesian3.fromDegrees(car.lon - 0.0012, car.lat - 0.0012, car.alt + 140),
       orientation: {
-        heading: Cesium.Math.toRadians(heading),
-        pitch: Cesium.Math.toRadians(pitch),
-        roll: 0.0
+        heading: car.headingRad,
+        pitch: Cesium.Math.toRadians(-32),
+        roll: 0
       },
-      duration
+      duration: 1.0
     });
-    return;
   }
-  if (vwMap && window.vw) {
-    try {
-      const pos = new window.vw.CameraPosition(
-        new window.vw.CoordZ(lon, lat, alt),
-        new window.vw.Direction(heading, pitch, 0)
-      );
-      vwMap.moveTo(pos);
-    } catch (err) {
-      console.warn('vwMap.moveTo error:', err);
+  if (!silent) showToast(`📍 ${spot.name} 도로 출발`);
+}
+
+function createOrUpdateCarEntity() {
+  if (!viewer || !window.Cesium) return;
+  const Cesium = window.Cesium;
+  if (carEntity) {
+    viewer.entities.remove(carEntity);
+    carEntity = null;
+  }
+
+  const spec = CAR_SPECS[currentCarType];
+  const color = Cesium.Color.fromCssColorString(currentPaintHex);
+  updateCarTransforms();
+
+  carEntity = viewer.entities.add({
+    id: 'sangam-player-car',
+    name: spec.name,
+    position: new Cesium.CallbackProperty(() => carCartesian, false),
+    orientation: new Cesium.CallbackProperty(() => carOrientation, false),
+    model: {
+      uri: spec.uri,
+      scale: 1.15,
+      minimumPixelSize: 28,
+      color,
+      colorBlendMode: Cesium.ColorBlendMode.MIX,
+      colorBlendAmount: currentPaintHex === '#eef4ff' ? 0.08 : 0.42
     }
+  });
+}
+
+// Car type buttons
+document.querySelectorAll('[data-car]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const t = btn.dataset.car;
+    if (!CAR_SPECS[t]) return;
+    currentCarType = t;
+    document.querySelectorAll('[data-car]').forEach((b) => b.classList.toggle('active', b === btn));
+    audio.setMode(CAR_SPECS[t].sound);
+    createOrUpdateCarEntity();
+    showToast(`🚘 ${CAR_SPECS[t].name} 출고 완료`);
+  });
+});
+
+// Paint color swatches
+document.querySelectorAll('.swatch').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    currentPaintHex = btn.dataset.color;
+    document.querySelectorAll('.swatch').forEach((b) => b.classList.toggle('active', b === btn));
+    if (carEntity && carEntity.model && window.Cesium) {
+      carEntity.model.color = window.Cesium.Color.fromCssColorString(currentPaintHex);
+      carEntity.model.colorBlendAmount = currentPaintHex === '#eef4ff' ? 0.08 : 0.45;
+    }
+  });
+});
+
+// Camera mode switch
+function setCamMode(nextId) {
+  camMode = nextId;
+  camState.orbitYawOffset = 0;
+  camState.orbitPitchOffset = 0;
+  const meta = CAM_MODES.find((m) => m.id === camMode) || CAM_MODES[0];
+  if (camLabel) camLabel.textContent = meta.label;
+
+  if (viewer && viewer.scene && viewer.scene.screenSpaceCameraController) {
+    // Enable full native Cesium drag/zoom in Drone mode; lock native pan in Chase/Hood so car drives cleanly
+    viewer.scene.screenSpaceCameraController.enableInputs = camMode === 'drone';
   }
+  if (carEntity) {
+    carEntity.show = camMode !== 'hood';
+  }
+  if (camMode === 'drone' && viewer && window.Cesium) {
+    const Cesium = window.Cesium;
+    viewer.camera.flyTo({
+      destination: Cesium.Cartesian3.fromDegrees(car.lon - 0.001, car.lat - 0.0012, car.alt + 135),
+      orientation: {
+        heading: car.headingRad,
+        pitch: Cesium.Math.toRadians(-34),
+        roll: 0
+      },
+      duration: 0.9
+    });
+  }
+  showToast(meta.toast);
 }
 
-function flyToLandmark(lm, duration = 1.4) {
-  activeLandmark = lm;
-  document.querySelectorAll('.tp-btn').forEach((b) => {
-    b.classList.toggle('active', b.dataset.lm === lm.id);
-  });
-  flyToPose(buildPoseForLandmark(lm, activeViewMode), duration);
+function cycleCamMode() {
+  const idx = CAM_MODES.findIndex((m) => m.id === camMode);
+  const next = CAM_MODES[(idx + 1) % CAM_MODES.length];
+  setCamMode(next.id);
 }
 
-// Landmark strip buttons
-document.querySelectorAll('.tp-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    const lm = LM_MAP[btn.dataset.lm];
-    if (lm) flyToLandmark(lm, 1.4);
-  });
+document.getElementById('cycleCamBtn').addEventListener('click', cycleCamMode);
+
+// Audio toggle
+document.getElementById('toggleAudioBtn').addEventListener('click', () => {
+  const nextMuted = !audio.muted;
+  audio.setMuted(nextMuted);
+  if (audioIco) audioIco.textContent = nextMuted ? '🔇' : '🔊';
+  showToast(nextMuted ? '🔇 사운드 음소거' : '🔊 엔진 사운드 켜짐');
 });
 
-// View mode buttons (drone / street / top)
-document.querySelectorAll('.view-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    activeViewMode = btn.dataset.view;
-    document.querySelectorAll('.view-btn').forEach((b) => b.classList.toggle('active', b === btn));
-    flyToLandmark(activeLandmark, 1.1);
-  });
+// Horn & Reset buttons
+const hornBtn = document.getElementById('hornBtn');
+hornBtn.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  audio.horn(true);
 });
+const releaseHorn = () => audio.horn(false);
+hornBtn.addEventListener('pointerup', releaseHorn);
+hornBtn.addEventListener('pointerleave', releaseHorn);
+hornBtn.addEventListener('pointercancel', releaseHorn);
 
-// Toggle 3D Buildings Layer ('facility_build')
+document.getElementById('resetSpotBtn').addEventListener('click', () => spawnCarAtSpot(currentSpot));
+
+// Layer toggles & Solar time
 document.getElementById('toggleBuildings').addEventListener('click', (e) => {
   buildingsVisible = !buildingsVisible;
   e.currentTarget.classList.toggle('active', buildingsVisible);
@@ -300,56 +532,22 @@ document.getElementById('toggleBuildings').addEventListener('click', (e) => {
       if (buildingsVisible) layer.show();
       else layer.hide();
     }
-  } catch (err) {
-    console.warn('Building layer toggle warning:', err);
-  }
+  } catch (_) {}
 });
 
-// Toggle 3D Landmark Pins
 document.getElementById('togglePins').addEventListener('click', (e) => {
   pinsVisible = !pinsVisible;
   e.currentTarget.classList.toggle('active', pinsVisible);
-  for (const ent of pinEntities) {
-    ent.show = pinsVisible;
-  }
+  for (const ent of pinEntities) ent.show = pinsVisible;
 });
 
-// Toggle 360° Auto Orbit Tour around active landmark
-document.getElementById('toggleOrbit').addEventListener('click', (e) => {
-  orbitActive = !orbitActive;
-  e.currentTarget.classList.toggle('active', orbitActive);
-  if (orbitActive && viewer && window.Cesium) {
-    orbitAngle = viewer.camera.heading;
-  }
-});
-
-// Compass click -> reset heading to North (0°)
-document.getElementById('compassBtn').addEventListener('click', () => {
-  if (!viewer || !window.Cesium) return;
-  stopOrbit();
-  const Cesium = window.Cesium;
-  const carto = viewer.camera.positionCartographic;
-  if (!carto) return;
-  viewer.camera.flyTo({
-    destination: Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, carto.height),
-    orientation: {
-      heading: 0,
-      pitch: viewer.camera.pitch,
-      roll: 0
-    },
-    duration: 0.7
-  });
-});
-
-// Solar lighting presets (Morning / Noon / Sunset in KST = UTC+9)
 function applySolarTime(preset) {
   if (!viewer || !window.Cesium) return;
   const Cesium = window.Cesium;
-  // Use clear late-spring Seoul day (May 15) for crisp architectural sun angles
-  const kstHour = preset === 'morning' ? 8.5 : preset === 'sunset' ? 18.2 : 13.0;
-  const utcDate = new Date(Date.UTC(2026, 4, 15, Math.floor(kstHour - 9), Math.round((kstHour % 1) * 60), 0));
+  const kstHour = preset === 'morning' ? 8.5 : preset === 'sunset' ? 18.1 : 13.0;
+  const utc = new Date(Date.UTC(2026, 4, 15, Math.floor(kstHour - 9), Math.round((kstHour % 1) * 60), 0));
   if (viewer.clock) {
-    viewer.clock.currentTime = Cesium.JulianDate.fromDate(utcDate);
+    viewer.clock.currentTime = Cesium.JulianDate.fromDate(utc);
     viewer.clock.shouldAnimate = false;
   }
   if (viewer.scene && viewer.scene.globe) {
@@ -365,50 +563,17 @@ document.querySelectorAll('.solar-btn').forEach((btn) => {
 });
 
 // =========================================================================
-// Place Search (/api/dmc-search)
+// Place Search (/api/dmc-search) -> Spawns Car Right at Searched Location
 // =========================================================================
 const searchForm = document.getElementById('searchForm');
 const searchInput = document.getElementById('searchInput');
 const searchResults = document.getElementById('searchResults');
 
-function hideSearchResults() {
-  searchResults.classList.add('hidden');
-}
-
-function showSearchPin(item) {
-  if (!viewer || !window.Cesium) return;
-  const Cesium = window.Cesium;
-  if (searchEntity) {
-    viewer.entities.remove(searchEntity);
-    searchEntity = null;
-  }
-  searchEntity = viewer.entities.add({
-    position: Cesium.Cartesian3.fromDegrees(item.lon, item.lat, 55),
-    point: {
-      pixelSize: 11,
-      color: Cesium.Color.fromCssColorString('#f59e0b'),
-      outlineColor: Cesium.Color.WHITE,
-      outlineWidth: 2,
-      disableDepthTestDistance: Number.POSITIVE_INFINITY
-    },
-    label: {
-      text: item.title,
-      font: '600 13px Pretendard, sans-serif',
-      fillColor: Cesium.Color.WHITE,
-      showBackground: true,
-      backgroundColor: Cesium.Color.fromCssColorString('rgba(180, 83, 9, 0.9)'),
-      backgroundPadding: new Cesium.Cartesian2(8, 5),
-      pixelOffset: new Cesium.Cartesian2(0, -18),
-      disableDepthTestDistance: Number.POSITIVE_INFINITY
-    }
-  });
-}
-
 searchForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const q = searchInput.value.trim();
   if (!q) {
-    hideSearchResults();
+    searchResults.classList.add('hidden');
     return;
   }
   searchResults.innerHTML = '<div class="search-empty">검색 중...</div>';
@@ -425,73 +590,73 @@ searchForm.addEventListener('submit', async (e) => {
     const data = await res.json();
     const items = data.items || [];
     if (!items.length) {
-      searchResults.innerHTML = '<div class="search-empty">검색 결과가 없습니다. (예: 상암 MBC, 누리꿈스퀘어, DMC역)</div>';
+      searchResults.innerHTML = '<div class="search-empty">결과가 없습니다. (예: 상암 MBC, 누리꿈스퀘어)</div>';
       return;
     }
-
     searchResults.innerHTML = '';
-    items.forEach((item) => {
+    for (const item of items) {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'search-item';
-      const titleEl = document.createElement('span');
-      titleEl.className = 'search-item-title';
-      titleEl.textContent = item.title;
-      const addrEl = document.createElement('span');
-      addrEl.className = 'search-item-addr';
-      addrEl.textContent = item.road || item.parcel || item.category || '';
-      btn.append(titleEl, addrEl);
+      btn.innerHTML = `<span class="search-item-title"></span><span class="search-item-addr"></span>`;
+      btn.querySelector('.search-item-title').textContent = item.title;
+      btn.querySelector('.search-item-addr').textContent = item.road || item.parcel || item.category || '';
       btn.addEventListener('click', () => {
-        hideSearchResults();
+        searchResults.classList.add('hidden');
+        navDrawer.classList.add('hidden');
+        toggleDrawerBtn.classList.remove('active');
         searchInput.blur();
-        activeLandmark = {
+        spawnCarAtSpot({
           id: 'search',
-          label: item.title,
+          name: item.title,
+          sub: item.road || '',
           lat: item.lat,
           lon: item.lon,
-          cam: { lon: item.lon - 0.0011, lat: item.lat - 0.0012, alt: 145, heading: 38, pitch: -28 }
-        };
-        showSearchPin(item);
-        flyToPose(buildPoseForLandmark(activeLandmark, activeViewMode), 1.3);
+          heading: 311
+        });
       });
       searchResults.appendChild(btn);
-    });
-  } catch (err) {
-    searchResults.innerHTML = '<div class="search-empty">검색은 Netlify 배포 환경에서 지원됩니다.</div>';
+    }
+  } catch (_) {
+    searchResults.innerHTML = '<div class="search-empty">검색은 Netlify 배포 환경에서 동작합니다.</div>';
   }
 });
 
-document.addEventListener('click', (e) => {
-  if (!e.target.closest('.search-wrap')) hideSearchResults();
-});
-
 // =========================================================================
-// Keyboard Free-Flight (WASD / Arrows / Q-E / Shift) + Mobile Touch Pad
+// Driving Input (Keyboard + Mobile Racing Pedals + Chase Cam Mouse Look)
 // =========================================================================
 const keys = {};
+
 window.addEventListener('keydown', (e) => {
   if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+  audio.ensureInit();
   keys[e.code] = true;
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
     e.preventDefault();
   }
-  if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-    stopOrbit();
+  if (!e.repeat) {
+    if (e.code === 'KeyC') cycleCamMode();
+    if (e.code === 'KeyR') spawnCarAtSpot(currentSpot);
+    if (e.code === 'KeyH') audio.horn(true);
   }
 });
+
 window.addEventListener('keyup', (e) => {
   keys[e.code] = false;
-});
-window.addEventListener('blur', () => {
-  for (const k of Object.keys(keys)) keys[k] = false;
+  if (e.code === 'KeyH') audio.horn(false);
 });
 
-function bindTouch(id, code) {
+window.addEventListener('blur', () => {
+  for (const k of Object.keys(keys)) keys[k] = false;
+  audio.horn(false);
+});
+
+function bindPedal(id, code) {
   const el = document.getElementById(id);
   if (!el) return;
   const down = (e) => {
     e.preventDefault();
-    stopOrbit();
+    audio.ensureInit();
     keys[code] = true;
   };
   const up = () => {
@@ -502,45 +667,60 @@ function bindTouch(id, code) {
   el.addEventListener('pointerleave', up);
   el.addEventListener('pointercancel', up);
 }
-bindTouch('tUp', 'KeyW');
-bindTouch('tDown', 'KeyS');
-bindTouch('tLeft', 'KeyA');
-bindTouch('tRight', 'KeyD');
-bindTouch('tUpAlt', 'KeyE');
-bindTouch('tDownAlt', 'KeyQ');
+bindPedal('mLeft', 'KeyA');
+bindPedal('mRight', 'KeyD');
+bindPedal('mGas', 'KeyW');
+bindPedal('mBrake', 'KeyS');
+bindPedal('mBoost', 'ShiftLeft');
+
+// Mouse drag look-around in Chase Camera (snaps smoothly back behind car when driving!)
+const vmapEl = document.getElementById('vmap');
+vmapEl.addEventListener('pointerdown', (e) => {
+  if (camMode !== 'chase') return;
+  camState.dragging = true;
+  camState.lastX = e.clientX;
+  camState.lastY = e.clientY;
+});
+window.addEventListener('pointerup', () => {
+  camState.dragging = false;
+});
+window.addEventListener('pointermove', (e) => {
+  if (!camState.dragging || camMode !== 'chase') return;
+  camState.orbitYawOffset += (e.clientX - camState.lastX) * 0.0055;
+  camState.orbitPitchOffset = Math.max(-0.35, Math.min(0.45, camState.orbitPitchOffset + (e.clientY - camState.lastY) * 0.004));
+  camState.lastX = e.clientX;
+  camState.lastY = e.clientY;
+});
 
 // =========================================================================
-// Cesium 3D Landmark Pins & Animation/Telemetry Loop
+// 3D Landmark Pins
 // =========================================================================
 function createLandmarkPins() {
   if (!viewer || !window.Cesium) return;
   const Cesium = window.Cesium;
   pinEntities = [];
-  for (const lm of LANDMARKS) {
-    if (!lm.pin) continue;
-    const isHero = ['mbc', 'sbs', 'ytn', 'cj', 'trutec', 'dmc'].includes(lm.id);
+  for (const lm of LANDMARK_PINS) {
     const ent = viewer.entities.add({
-      id: `dmc-pin-${lm.id}`,
-      name: lm.label,
-      position: Cesium.Cartesian3.fromDegrees(lm.lon, lm.lat, lm.pinHeight || 60),
+      id: `pin-${lm.id}`,
+      position: Cesium.Cartesian3.fromDegrees(lm.lon, lm.lat, lm.h),
       point: {
-        pixelSize: isHero ? 8 : 6,
-        color: Cesium.Color.fromCssColorString(isHero ? '#38bdf8' : '#34d399'),
+        pixelSize: lm.hero ? 7 : 5,
+        color: Cesium.Color.fromCssColorString(lm.hero ? '#38bdf8' : '#34d399'),
         outlineColor: Cesium.Color.WHITE,
         outlineWidth: 2,
         disableDepthTestDistance: Number.POSITIVE_INFINITY
       },
       label: {
         text: lm.label,
-        font: isHero ? '700 12px Pretendard, sans-serif' : '600 11px Pretendard, sans-serif',
+        font: lm.hero ? '700 12px Pretendard, sans-serif' : '600 11px Pretendard, sans-serif',
         fillColor: Cesium.Color.WHITE,
         showBackground: true,
         backgroundColor: Cesium.Color.fromCssColorString(
-          isHero ? 'rgba(29, 78, 216, 0.85)' : 'rgba(15, 23, 42, 0.8)'
+          lm.hero ? 'rgba(15, 23, 42, 0.84)' : 'rgba(15, 23, 42, 0.72)'
         ),
         backgroundPadding: new Cesium.Cartesian2(8, 4),
-        pixelOffset: new Cesium.Cartesian2(0, -16),
-        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(0, 3200),
+        pixelOffset: new Cesium.Cartesian2(0, -14),
+        distanceDisplayCondition: new Cesium.DistanceDisplayCondition(45, 2400),
         disableDepthTestDistance: Number.POSITIVE_INFINITY
       }
     });
@@ -549,103 +729,186 @@ function createLandmarkPins() {
   }
 }
 
-function startFrameLoop() {
+// =========================================================================
+// Main 60fps Driving Physics + Camera + Cockpit Gauge Loop
+// =========================================================================
+function compassCardinal(deg) {
+  const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+  return dirs[Math.round((((deg % 360) + 360) % 360) / 45) % 8];
+}
+
+function startDrivingLoop() {
   let lastNow = performance.now();
-  let lastTele = 0;
+  let lastHudMs = 0;
 
   function tick(now) {
     requestAnimationFrame(tick);
     const dt = Math.min(0.05, (now - lastNow) / 1000);
     lastNow = now;
-
     if (!viewer || !window.Cesium) return;
+
     const Cesium = window.Cesium;
-    const cam = viewer.camera;
-    const carto = cam.positionCartographic;
-    if (!carto) return;
+    const spec = CAR_SPECS[currentCarType];
 
-    const alt = Math.max(15, carto.height);
+    // 1. Read driving inputs
+    const throttle = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
+    const steerInput = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
+    const handbrake = Boolean(keys['Space']);
+    const wantBoost = Boolean(keys['ShiftLeft'] || keys['ShiftRight']) && throttle > 0 && car.nitro > 4;
 
-    // 1. Free-flight keyboard/touch movement
-    const fwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0);
-    const turn = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
-    const vert = (keys['KeyE'] ? 1 : 0) - (keys['KeyQ'] ? 1 : 0);
-    const boost = keys['ShiftLeft'] || keys['ShiftRight'] ? 2.6 : 1.0;
-
-    if (fwd !== 0) {
-      const moveSpeed = Math.max(24, Math.min(280, alt * 0.72)) * boost;
-      // Move horizontally along camera heading so pitch doesn't dive into the ground
-      const prevPitch = cam.pitch;
-      cam.setView({
-        orientation: { heading: cam.heading, pitch: 0, roll: 0 }
-      });
-      cam.moveForward(fwd * moveSpeed * dt);
-      cam.setView({
-        orientation: { heading: cam.heading, pitch: prevPitch, roll: 0 }
-      });
+    if (wantBoost) {
+      car.nitro = Math.max(0, car.nitro - 26 * dt);
+    } else {
+      car.nitro = Math.min(100, car.nitro + 14 * dt);
     }
-    if (turn !== 0) {
-      cam.setView({
+
+    // 2. Longitudinal vehicle physics
+    const maxFwd = wantBoost ? spec.boostMs : spec.cruiseMs;
+    const maxRev = -9.5; // ~ -34 km/h
+    const accelRate = wantBoost ? spec.boostAccel : spec.accel;
+
+    if (handbrake) {
+      car.speedMs *= Math.pow(0.06, dt);
+      if (Math.abs(car.speedMs) < 0.25) car.speedMs = 0;
+    } else if (throttle > 0) {
+      if (car.speedMs < 0) car.speedMs += 28 * dt;
+      else car.speedMs += accelRate * dt;
+    } else if (throttle < 0) {
+      if (car.speedMs > 0.6) car.speedMs -= 28 * dt; // braking
+      else car.speedMs -= 9.5 * dt; // reversing
+    } else {
+      // Smooth aerodynamic + rolling drag
+      car.speedMs *= Math.pow(0.55, dt);
+      if (Math.abs(car.speedMs) < 0.12) car.speedMs = 0;
+    }
+    car.speedMs = Math.max(maxRev, Math.min(maxFwd, car.speedMs));
+
+    // 3. Speed-sensitive steering & body dynamics
+    car.steerSmooth += (steerInput - car.steerSmooth) * Math.min(1, dt * 10);
+    const absSpd = Math.abs(car.speedMs);
+    if (absSpd > 0.15) {
+      const revSign = car.speedMs >= 0 ? 1 : -1;
+      // Agile at city speed, stable at high boost speed
+      const turnGain = 1.65 * Math.min(1, absSpd / 5.5) * (1 / (1 + absSpd * 0.025)) * (handbrake ? 1.4 : 1.0);
+      car.headingRad += car.steerSmooth * turnGain * revSign * dt;
+    }
+
+    // Move along Earth surface (EPSG:4326 meters -> degrees)
+    const mPerLat = 111320.0;
+    const mPerLon = 111320.0 * Math.cos((car.lat * Math.PI) / 180);
+    const sinH = Math.sin(car.headingRad);
+    const cosH = Math.cos(car.headingRad);
+
+    const stepDist = car.speedMs * dt;
+    car.lon += (sinH * stepDist) / mPerLon;
+    car.lat += (cosH * stepDist) / mPerLat;
+
+    // 4. Real-time VWorld terrain height & road slope clamping
+    const targetAlt = sampleGroundHeight(car.lon, car.lat, car.alt);
+    car.alt += (targetAlt - car.alt) * Math.min(1, dt * 12);
+
+    const hAhead = sampleGroundHeight(car.lon + (sinH * 4) / mPerLon, car.lat + (cosH * 4) / mPerLat, targetAlt);
+    const slopePitch = Math.atan2(hAhead - targetAlt, 4.0);
+    const accelPitch = (wantBoost ? -0.028 : throttle > 0 ? -0.012 : throttle < 0 && car.speedMs > 1 ? 0.022 : 0);
+    car.pitchRad += (Math.max(-0.22, Math.min(0.22, slopePitch + accelPitch)) - car.pitchRad) * Math.min(1, dt * 8);
+
+    const targetRoll = -car.steerSmooth * Math.min(1, absSpd / 18) * 0.065;
+    car.rollRad += (targetRoll - car.rollRad) * Math.min(1, dt * 9);
+
+    updateCarTransforms();
+
+    // 5. Update Driving Camera (Chase or Hood)
+    if (camMode === 'chase') {
+      // Smooth spring-damped chase heading follows car turns naturally
+      let diff = car.headingRad - camState.headingRad;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      camState.headingRad += diff * Math.min(1, dt * 6.5);
+
+      // Slowly recenter mouse orbit offset while driving forward
+      if (!camState.dragging && absSpd > 1.5) {
+        camState.orbitYawOffset *= Math.pow(0.18, dt);
+        camState.orbitPitchOffset *= Math.pow(0.18, dt);
+      }
+
+      const viewHeading = camState.headingRad + camState.orbitYawOffset;
+      const spdFrac = Math.min(1, absSpd / spec.boostMs);
+      const distBack = 14.5 + spdFrac * 4.5 + (wantBoost ? 2.0 : 0);
+      const camH = 4.6 + spdFrac * 1.1;
+
+      const camLon = car.lon - (Math.sin(viewHeading) * distBack) / mPerLon;
+      const camLat = car.lat - (Math.cos(viewHeading) * distBack) / mPerLat;
+      const groundAtCam = sampleGroundHeight(camLon, camLat, car.alt);
+      const camAlt = Math.max(groundAtCam + 2.2, car.alt + camH);
+
+      viewer.camera.setView({
+        destination: Cesium.Cartesian3.fromDegrees(camLon, camLat, camAlt),
         orientation: {
-          heading: cam.heading + turn * 1.15 * dt,
-          pitch: cam.pitch,
+          heading: viewHeading,
+          pitch: Cesium.Math.toRadians(-13.5) - camState.orbitPitchOffset,
           roll: 0
         }
       });
-    }
-    if (vert !== 0) {
-      const vSpeed = Math.max(22, Math.min(180, alt * 0.55)) * boost;
-      const nextAlt = Math.max(28, Math.min(2500, carto.height + vert * vSpeed * dt));
-      cam.setView({
-        destination: Cesium.Cartesian3.fromRadians(carto.longitude, carto.latitude, nextAlt),
-        orientation: { heading: cam.heading, pitch: cam.pitch, roll: 0 }
-      });
-    }
-
-    // 2. Smooth 360° orbit around active landmark
-    if (orbitActive && activeLandmark) {
-      orbitAngle += 0.22 * dt;
-      const radiusM = activeViewMode === 'street' ? 115 : activeLandmark.id === 'overview' ? 420 : 210;
-      const orbitAlt = activeViewMode === 'street' ? 48 : activeLandmark.id === 'overview' ? 280 : 155;
-      const pitchDeg = activeViewMode === 'street' ? -14 : -28;
-      const mPerLat = 111320;
-      const mPerLon = 111320 * Math.cos((activeLandmark.lat * Math.PI) / 180);
-      const camLon = activeLandmark.lon - (Math.sin(orbitAngle) * radiusM) / mPerLon;
-      const camLat = activeLandmark.lat - (Math.cos(orbitAngle) * radiusM) / mPerLat;
-      cam.setView({
-        destination: Cesium.Cartesian3.fromDegrees(camLon, camLat, orbitAlt),
+    } else if (camMode === 'hood') {
+      const hoodLon = car.lon + (sinH * 0.5) / mPerLon;
+      const hoodLat = car.lat + (cosH * 0.5) / mPerLat;
+      viewer.camera.setView({
+        destination: Cesium.Cartesian3.fromDegrees(hoodLon, hoodLat, car.alt + spec.hoodHeight),
         orientation: {
-          heading: orbitAngle,
-          pitch: Cesium.Math.toRadians(pitchDeg),
-          roll: 0
+          heading: car.headingRad,
+          pitch: Cesium.Math.toRadians(-3.5) + car.pitchRad * 0.4,
+          roll: car.rollRad * 0.35
         }
       });
     }
 
-    // 3. Throttled 10fps telemetry HUD updates
-    if (now - lastTele > 100) {
-      lastTele = now;
-      const latDeg = Cesium.Math.toDegrees(carto.latitude);
-      const lonDeg = Cesium.Math.toDegrees(carto.longitude);
-      const headingDeg = Cesium.Math.toDegrees(cam.heading);
-      const pitchDeg = Cesium.Math.toDegrees(cam.pitch);
+    // 6. Audio & Cockpit Gauge Updates
+    audio.update(car.speedMs, wantBoost);
 
-      if (altReadout) altReadout.textContent = `고도 ${Math.round(carto.height)}m`;
-      if (pitchReadout) pitchReadout.textContent = `${Math.round(pitchDeg)}°`;
-      if (gpsReadout) gpsReadout.textContent = `${latDeg.toFixed(4)}, ${lonDeg.toFixed(4)}`;
-      if (compassNeedle) compassNeedle.style.transform = `rotate(${(-headingDeg).toFixed(1)}deg)`;
+    const kmh = Math.round(absSpd * 3.6);
+    if (speedVal) speedVal.textContent = String(kmh);
+    if (gaugeArc) {
+      const frac = Math.min(1, kmh / 180);
+      gaugeArc.style.strokeDashoffset = (268 * (1 - frac)).toFixed(1);
+    }
+    if (nitroFill) nitroFill.style.width = `${Math.round(car.nitro)}%`;
+    if (boostTag) boostTag.classList.toggle('active', wantBoost);
 
-      let nearest = LANDMARKS[1];
-      let bestDist = Infinity;
-      for (const lm of LANDMARKS) {
-        if (!lm.pin) continue;
-        const d = Math.hypot(lm.lat - latDeg, lm.lon - lonDeg);
-        if (d < bestDist) {
-          bestDist = d;
+    if (gearBadge) {
+      let g = 'D';
+      gearBadge.classList.remove('reverse', 'sport');
+      if (absSpd < 0.25 && throttle === 0) g = 'P';
+      else if (car.speedMs < -0.2) {
+        g = 'R';
+        gearBadge.classList.add('reverse');
+      } else if (wantBoost || kmh > 110) {
+        g = 'S';
+        gearBadge.classList.add('sport');
+      }
+      if (gearBadge.textContent !== g) gearBadge.textContent = g;
+    }
+
+    // Throttled 10fps compass & location telemetry
+    if (now - lastHudMs > 100) {
+      lastHudMs = now;
+      const deg = Math.round((((car.headingRad * 180) / Math.PI) % 360 + 360) % 360);
+      if (headingText) headingText.textContent = `${compassCardinal(deg)} ${deg}°`;
+      if (altText) altText.textContent = `${Math.round(car.alt)}m`;
+      if (gpsText) gpsText.textContent = `${car.lat.toFixed(4)}, ${car.lon.toFixed(4)}`;
+      if (compassNeedle) compassNeedle.style.transform = `rotate(${deg}deg)`;
+
+      let nearest = LANDMARK_PINS[0];
+      let bestD = Infinity;
+      for (const lm of LANDMARK_PINS) {
+        const d = Math.hypot(lm.lat - car.lat, lm.lon - car.lon);
+        if (d < bestD) {
+          bestD = d;
           nearest = lm;
         }
       }
-      if (nearReadout && nearest) nearReadout.textContent = nearest.label;
+      if (locationReadout && nearest) {
+        locationReadout.textContent = bestD < 0.004 ? `${nearest.label} 부근` : '상암 DMC 일대 주행 중';
+      }
     }
   }
 
@@ -653,44 +916,43 @@ function startFrameLoop() {
 }
 
 // =========================================================================
-// Boot VWorld WebGL 3D API 3.0
+// VWorld WebGL 3.0 Initialization
 // =========================================================================
 function attachViewer(v) {
   if (viewer) return;
   viewer = v;
 
-  // Stop auto-orbit if user interacts directly with the map canvas
-  const vmapEl = document.getElementById('vmap');
-  vmapEl.addEventListener('pointerdown', stopOrbit, { passive: true });
-  vmapEl.addEventListener('wheel', stopOrbit, { passive: true });
-
-  // Tune Cesium visual crispness & mobile performance
   try {
-    const isMobile = window.innerWidth <= 820;
-    viewer.resolutionScale = isMobile ? Math.min(window.devicePixelRatio || 1, 1.25) : Math.min(window.devicePixelRatio || 1, 1.5);
+    const isMobile = window.innerWidth <= 860;
+    viewer.resolutionScale = isMobile
+      ? Math.min(window.devicePixelRatio || 1, 1.25)
+      : Math.min(window.devicePixelRatio || 1, 1.5);
+
     if (viewer.scene) {
       viewer.scene.fog.enabled = true;
-      viewer.scene.fog.density = 0.00018;
-      if (viewer.scene.globe) {
-        viewer.scene.globe.depthTestAgainstTerrain = false;
+      viewer.scene.fog.density = 0.00014;
+      if (viewer.scene.screenSpaceCameraController) {
+        viewer.scene.screenSpaceCameraController.enableInputs = false; // Chase mode default
       }
     }
   } catch (err) {
-    console.warn('Viewer tuning skipped:', err);
+    console.warn('Viewer setup warning:', err);
   }
 
   createLandmarkPins();
   applySolarTime('noon');
+  spawnCarAtSpot(ROAD_SPOTS[0], true);
+  createOrUpdateCarEntity();
   hideLoading();
-  startFrameLoop();
+  showToast('🚗 W/↑ 키를 눌러 상암 성암로를 주행하세요!');
+  startDrivingLoop();
 }
 
 function bootVWorld() {
-  // Check for missing key or invalid VWorld key/domain reported by webglMapInit.js.do
   if (window.__DMC_VWORLD_NO_KEY__) {
     hideLoading();
     openKeyModal(
-      '브이월드 API 키가 아직 연결되지 않았습니다. Netlify에 VWORLD_API_KEY를 저장한 뒤 재배포하시거나, 아래에 인증키를 직접 입력해 바로 실행하세요.'
+      '브이월드 API 키가 연결되지 않았습니다. Netlify VWORLD_API_KEY 설정 후 재배포하시거나 아래에 직접 입력하세요.'
     );
     return;
   }
@@ -698,32 +960,29 @@ function bootVWorld() {
   if (window.vworldIsValid === 'false') {
     hideLoading();
     const errMsg = window.vworldErrMsg || '인증키 또는 등록된 서비스URL(도메인)이 일치하지 않습니다.';
-    openKeyModal(`브이월드 인증 오류: ${errMsg} (현재 접속 주소: ${location.origin})`);
+    openKeyModal(`브이월드 인증 오류: ${errMsg} (현재 주소: ${location.origin})`);
     return;
   }
 
   if (!window.vw || typeof window.vw.Map !== 'function') {
     hideLoading();
-    openKeyModal(
-      '브이월드 WebGL 3.0 스크립트를 불러오지 못했습니다. 네트워크 상태와 인증키/서비스URL 설정을 확인한 뒤 다시 시도해 주세요.'
-    );
+    openKeyModal('브이월드 WebGL 3.0 스크립트를 불러오지 못했습니다. 키/도메인 설정을 확인해 주세요.');
     return;
   }
 
-  if (loadingSub) loadingSub.textContent = '상암 DMC 실사 3D 타일 스트리밍 초기화 중...';
+  if (loadingSub) loadingSub.textContent = '상암 DMC 실사 3D 도로 · 차량 모델 준비 중...';
 
-  const initCam = LM_MAP.overview.cam;
+  const sp = ROAD_SPOTS[0];
   const options = {
     mapId: 'vmap',
     initPosition: new window.vw.CameraPosition(
-      new window.vw.CoordZ(initCam.lon, initCam.lat, initCam.alt),
-      new window.vw.Direction(initCam.heading, initCam.pitch, 0)
+      new window.vw.CoordZ(sp.lon, sp.lat, 85),
+      new window.vw.Direction(sp.heading, -18, 0)
     ),
     logo: true,
     navigation: false
   };
 
-  // Register official VWorld WebGL 3.0 init callback before map.start()
   window.vw.ws3dInitCallBack = function () {
     if (window.ws3d && window.ws3d.viewer) {
       attachViewer(window.ws3d.viewer);
@@ -741,13 +1000,12 @@ function bootVWorld() {
     if (typeof vwMap.setNavigationZoomVisible === 'function') vwMap.setNavigationZoomVisible(false);
     vwMap.start();
   } catch (err) {
-    console.error('VWorld map.start() error:', err);
+    console.error('VWorld init error:', err);
     hideLoading();
     openKeyModal(`지도 초기화 오류: ${err?.message || err}`);
     return;
   }
 
-  // Defensive poll in case ws3d.viewer attaches slightly before/without ws3dInitCallBack
   let tries = 0;
   const poll = setInterval(() => {
     tries++;
