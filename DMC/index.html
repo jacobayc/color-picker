@@ -51,14 +51,15 @@
     <div id="vmap"></div>
   </main>
 
-  <!-- Subtle cinematic edge vignette -->
+  <!-- Subtle cinematic edge vignette + collision impact flash -->
   <div class="vignette" aria-hidden="true"></div>
+  <div id="impactFlash" class="impact-flash" aria-hidden="true"></div>
 
   <!-- Loading Veil -->
   <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite">
     <div class="loader-ring" aria-hidden="true"></div>
     <div class="loader-brand">SANGAM DMC <span>DRIVE</span></div>
-    <div id="loadingSub" class="loader-sub">실사 3D 상암 도로 · 차량 시뮬레이터 초기화 중...</div>
+    <div id="loadingSub" class="loader-sub">실사 3D 상암 도로 · 부가티 미스트랄 출고 중...</div>
   </div>
 
   <!-- Top Bar (Ultra-clean floating cockpit pills) -->
@@ -100,7 +101,7 @@
           <span id="headingText" class="meta-hdg">NW 311°</span>
           <span id="altText" class="meta-alt">18m</span>
         </div>
-        <div id="gpsText" class="meta-gps">37.5800, 126.8902</div>
+        <div id="gpsText" class="meta-gps">37.5812, 126.8892</div>
       </div>
     </div>
   </header>
@@ -108,7 +109,7 @@
   <!-- Collapsible Garage, Spots & Search Drawer (Hidden by default for unobstructed road view) -->
   <aside id="navDrawer" class="cockpit-panel nav-drawer hidden" aria-label="스팟 이동 및 차량 설정">
     <div class="drawer-section">
-      <div class="drawer-title">🔍 상암 장소 검색 (클릭 시 도로 스폰)</div>
+      <div class="drawer-title">🔍 상암 장소 검색 (클릭 시 도로 위 안전 스폰)</div>
       <form id="searchForm" class="search-form" autocomplete="off">
         <input id="searchInput" type="search" placeholder="예: 상암 MBC, 누리꿈스퀘어, 하늘공원..." aria-label="장소 검색" />
         <button type="submit" class="search-submit">이동</button>
@@ -117,7 +118,7 @@
     </div>
 
     <div class="drawer-section">
-      <div class="drawer-title">📍 상암 주요 도로 스타트 지점</div>
+      <div class="drawer-title">📍 상암 주요 광폭 대로 스타트 지점</div>
       <div id="spotGrid" class="spot-grid"></div>
     </div>
 
@@ -125,17 +126,17 @@
       <div>
         <div class="drawer-title">🚘 차종 &amp; 사운드</div>
         <div class="seg-group">
-          <button type="button" data-car="sport" class="seg-btn active">⚡ 스포츠 세단</button>
-          <button type="button" data-car="suv" class="seg-btn">🚙 플래그십 SUV</button>
+          <button type="button" data-car="bugatti" class="seg-btn active">🏎️ 부가티 미스트랄</button>
+          <button type="button" data-car="cybertruck" class="seg-btn">🛻 사이버트럭</button>
         </div>
       </div>
       <div>
-        <div class="drawer-title">🎨 외장 컬러</div>
+        <div class="drawer-title">🎨 외장 래핑</div>
         <div class="swatch-row" role="group" aria-label="차량 색상">
-          <button type="button" data-color="#eef4ff" class="swatch active" style="background:#eef4ff" title="글레이셔 화이트"></button>
+          <button type="button" data-color="original" class="swatch swatch-orig active" title="순정 컬러"></button>
           <button type="button" data-color="#38bdf8" class="swatch" style="background:#38bdf8" title="퍼포먼스 블루"></button>
           <button type="button" data-color="#ef4444" class="swatch" style="background:#ef4444" title="크림슨 레드"></button>
-          <button type="button" data-color="#f59e0b" class="swatch" style="background:#f59e0b" title="선셋 골드"></button>
+          <button type="button" data-color="#f8fafc" class="swatch" style="background:#f8fafc" title="글레이셔 화이트"></button>
           <button type="button" data-color="#1e293b" class="swatch" style="background:#1e293b" title="미드나잇 블랙"></button>
         </div>
       </div>
@@ -153,8 +154,9 @@
       <div>
         <div class="drawer-title">🗺️ 레이어</div>
         <div class="seg-group">
+          <button type="button" id="toggleRoads" class="seg-btn active">아스팔트</button>
           <button type="button" id="toggleBuildings" class="seg-btn active">3D 건물</button>
-          <button type="button" id="togglePins" class="seg-btn active">지명 핀</button>
+          <button type="button" id="togglePins" class="seg-btn active">지명</button>
         </div>
       </div>
     </div>
