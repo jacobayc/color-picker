@@ -1,257 +1,166 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
+  <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>SANGAM DMC DRIVE | 실사 3D 상암 자동차 주행</title>
-  <meta name="description" content="국토교통부 브이월드 WebGL 3.0 실사 3D 상암 DMC 도로 위를 3D 자동차로 직접 운전·주행하는 시뮬레이터" />
-
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23060a14'/%3E%3Cpath d='M12 40L18 24H46L52 40V48H46V44H18V48H12V40Z' fill='%2338bdf8'/%3E%3Ccircle cx='20' cy='38' r='3' fill='%23fff'/%3E%3Ccircle cx='44' cy='38' r='3' fill='%23fff'/%3E%3C/svg%3E" />
-
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" media="print" onload="this.media='all'" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
-
+  <title>상암 DMC 3D 사이버트럭 드라이브 | 디지털미디어시티</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Cpath d='M8 40 L26 22 L56 30 L56 42 L8 42 Z' fill='%2338bdf8'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
-
-  <!-- Synchronous VWorld WebGL 3D API 3.0 loader via Netlify Function (reads VWORLD_API_KEY env var) -->
-  <script src="/api/dmc-vworld-init.js"></script>
-  <!-- Local static-server fallback when Netlify Functions are not running -->
-  <script>
-    if (typeof window.__DMC_VWORLD_SOURCE__ === 'undefined') {
-      (function () {
-        var key = '';
-        var domain = '';
-        try {
-          key = (localStorage.getItem('dmc_vworld_key') || '').trim();
-          domain = (localStorage.getItem('dmc_vworld_domain') || '').trim();
-        } catch (e) {}
-        window.__DMC_VWORLD_SOURCE__ = key ? 'local' : 'none';
-        window.__DMC_VWORLD_HAS_ENV__ = false;
-        if (!key) {
-          window.__DMC_VWORLD_NO_KEY__ = true;
-          return;
-        }
-        var src = 'https://map.vworld.kr/js/webglMapInit.js.do?version=3.0&apiKey=' + encodeURIComponent(key);
-        if (domain) {
-          if (location.protocol === 'https:' && domain.indexOf('http://') !== 0 && domain.indexOf('https://') !== 0) {
-            domain = 'https://' + domain;
-          }
-          src += '&domain=' + encodeURIComponent(domain);
-        }
-        document.write('<script type="text/javascript" src="' + src + '"><\/script>');
-      })();
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
     }
   </script>
 </head>
 <body>
-  <!-- Fullscreen VWorld 3D Viewport -->
-  <main id="viewport" aria-label="상암 DMC 3D 주행 뷰포트">
-    <div id="vmap"></div>
-  </main>
-
-  <!-- Subtle cinematic edge vignette + collision impact flash -->
-  <div class="vignette" aria-hidden="true"></div>
+  <canvas id="dmcCanvas"></canvas>
   <div id="impactFlash" class="impact-flash" aria-hidden="true"></div>
 
-  <!-- Loading Veil -->
-  <div id="loadingOverlay" class="loading-overlay" role="status" aria-live="polite">
-    <div class="loader-ring" aria-hidden="true"></div>
-    <div class="loader-brand">SANGAM DMC <span>DRIVE</span></div>
-    <div id="loadingSub" class="loader-sub">실사 3D 상암 도로 · 부가티 미스트랄 출고 중...</div>
-  </div>
-
-  <!-- Top Bar (Ultra-clean floating cockpit pills) -->
-  <header class="hud-top">
-    <div class="top-left-cluster">
-      <div class="cockpit-pill brand-pill">
-        <span class="live-dot" aria-hidden="true"></span>
-        <div class="brand-text">
-          <span class="brand-name">SANGAM <strong>DRIVE</strong></span>
-          <span id="locationReadout" class="brand-loc">성암로 · MBC ↔ TRUTEC</span>
-        </div>
-      </div>
-
-      <div class="top-actions">
-        <button type="button" id="toggleDrawerBtn" class="cockpit-btn" aria-expanded="false">
-          <span class="btn-ico">📍</span>
-          <span class="btn-txt">스팟 · 차고</span>
-        </button>
-        <button type="button" id="cycleCamBtn" class="cockpit-btn" title="카메라 전환 (C)">
-          <span class="btn-ico">🎥</span>
-          <span id="camLabel" class="btn-txt">체이스</span>
-        </button>
-        <button type="button" id="toggleAudioBtn" class="cockpit-btn" title="엔진 사운드 켜기/끄기">
-          <span id="audioIco" class="btn-ico">🔊</span>
-        </button>
-        <button type="button" id="openKeyModalBtn" class="cockpit-btn" title="VWorld API 설정">
-          <span class="btn-ico">⚙️</span>
-        </button>
+  <!-- Fast Minimal Loading Overlay -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-card">
+      <div class="loading-badge">SANGAM DMC · 3D DRIVE</div>
+      <h1>상암 디지털미디어시티</h1>
+      <p id="loadingText" class="loading-sub">상암 3D 도로·신호등·사이버트럭 불러오는 중...</p>
+      <div class="loading-track">
+        <div id="loadingBar" class="loading-bar" style="width: 8%;"></div>
       </div>
     </div>
+  </div>
 
-    <!-- Top-Right Compact Telemetry + Compass -->
-    <div class="cockpit-pill compass-pill">
-      <div class="compass-dial" id="compassDial" title="주행 방위각">
-        <span id="compassNeedle" class="compass-arrow">▲</span>
-      </div>
-      <div class="compass-meta">
-        <div class="meta-top">
-          <span id="headingText" class="meta-hdg">NW 311°</span>
-          <span id="altText" class="meta-alt">18m</span>
-        </div>
-        <div id="gpsText" class="meta-gps">37.5812, 126.8892</div>
-      </div>
+  <!-- Top-Left Brand & Quick Action Pills -->
+  <header class="hud-top-left">
+    <button id="drawerToggleBtn" class="glass-pill primary-pill" type="button" title="상암 주요 스팟 · 차량 설정">
+      <span class="pill-icon">☰</span>
+      <span>상암 DMC · 사이버트럭</span>
+    </button>
+    <div class="quick-actions">
+      <button id="camModeBtn" class="glass-pill" type="button" title="카메라 시점 전환 (C)">🎥 추적 시점</button>
+      <button id="soundBtn" class="glass-pill" type="button" title="EV 사운드 음소거">🔊 EV 사운드</button>
+      <button id="resetCarBtn" class="glass-pill" type="button" title="성암로 메인 복귀 (R)">🔄 복귀</button>
+      <a class="glass-pill home-link" href="../" title="홈으로">홈</a>
     </div>
   </header>
 
-  <!-- Collapsible Garage, Spots & Search Drawer (Hidden by default for unobstructed road view) -->
-  <aside id="navDrawer" class="cockpit-panel nav-drawer hidden" aria-label="스팟 이동 및 차량 설정">
-    <div class="drawer-section">
-      <div class="drawer-title">🔍 상암 장소 검색 (클릭 시 도로 위 안전 스폰)</div>
-      <form id="searchForm" class="search-form" autocomplete="off">
-        <input id="searchInput" type="search" placeholder="예: 상암 MBC, 누리꿈스퀘어, 하늘공원..." aria-label="장소 검색" />
-        <button type="submit" class="search-submit">이동</button>
-      </form>
-      <div id="searchResults" class="search-results hidden"></div>
+  <!-- Top-Center Live Korean Street & 4-Lens Traffic Signal Navigation Bar -->
+  <section class="hud-top-center" aria-label="주행 도로 및 신호 안내">
+    <div class="road-pill">
+      <span id="speedLimitBadge" class="speed-limit-sign">50</span>
+      <span id="roadNameText" class="road-name">성암로</span>
+    </div>
+    <div id="signalHudBox" class="signal-pill">
+      <div class="mini-signal-box" aria-label="전방 신호등">
+        <span id="sigLensR" class="s-lens r"></span>
+        <span id="sigLensY" class="s-lens y"></span>
+        <span id="sigLensL" class="s-lens l">←</span>
+        <span id="sigLensG" class="s-lens g"></span>
+      </div>
+      <div class="sig-meta">
+        <span id="sigInterName" class="sig-name">성암로·SBS 사거리</span>
+        <span id="sigDistText" class="sig-dist">45m · 12초</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Top-Right Live Hybrid Minimap + Time-of-Day Switcher -->
+  <aside class="hud-top-right">
+    <div class="minimap-frame" title="클릭하여 해당 위치로 이동">
+      <canvas id="minimapCanvas"></canvas>
+    </div>
+    <div class="time-seg" role="group" aria-label="시간대 선택">
+      <button type="button" class="seg-btn is-active" data-time="day">☀️ 낮</button>
+      <button type="button" class="seg-btn" data-time="sunset">🌇 노을</button>
+      <button type="button" class="seg-btn" data-time="night">🌙 야간</button>
+    </div>
+  </aside>
+
+  <!-- Collapsible Left Drawer (Spots & Cybertruck Settings) -->
+  <aside id="settingsDrawer" class="drawer" aria-label="상암 스팟 및 차량 설정">
+    <div class="drawer-head">
+      <div>
+        <div class="drawer-eyebrow">CYBERTRUCK TRI-MOTOR EV</div>
+        <h2>상암 DMC 드라이브</h2>
+      </div>
+      <button id="drawerCloseBtn" class="icon-close" type="button" aria-label="닫기">✕</button>
     </div>
 
     <div class="drawer-section">
-      <div class="drawer-title">📍 상암 주요 광폭 대로 스타트 지점</div>
-      <div id="spotGrid" class="spot-grid"></div>
+      <h3>사이버트럭 랩핑</h3>
+      <div id="wrapList" class="chip-grid"></div>
     </div>
 
-    <div class="drawer-section drawer-row">
-      <div>
-        <div class="drawer-title">🚘 차종 &amp; 사운드</div>
-        <div class="seg-group">
-          <button type="button" data-car="bugatti" class="seg-btn active">🏎️ 부가티 미스트랄</button>
-          <button type="button" data-car="cybertruck" class="seg-btn">🛻 사이버트럭</button>
-        </div>
-      </div>
-      <div>
-        <div class="drawer-title">🎨 외장 래핑</div>
-        <div class="swatch-row" role="group" aria-label="차량 색상">
-          <button type="button" data-color="original" class="swatch swatch-orig active" title="순정 컬러"></button>
-          <button type="button" data-color="#38bdf8" class="swatch" style="background:#38bdf8" title="퍼포먼스 블루"></button>
-          <button type="button" data-color="#ef4444" class="swatch" style="background:#ef4444" title="크림슨 레드"></button>
-          <button type="button" data-color="#f8fafc" class="swatch" style="background:#f8fafc" title="글레이셔 화이트"></button>
-          <button type="button" data-color="#1e293b" class="swatch" style="background:#1e293b" title="미드나잇 블랙"></button>
-        </div>
-      </div>
+    <div class="drawer-section">
+      <h3>상암 주요 출발 지점 (8곳)</h3>
+      <div id="spotList" class="spot-list"></div>
     </div>
 
-    <div class="drawer-section drawer-row">
-      <div>
-        <div class="drawer-title">☀️ 태양광</div>
-        <div class="seg-group">
-          <button type="button" data-solar="morning" class="solar-btn seg-btn">아침</button>
-          <button type="button" data-solar="noon" class="solar-btn seg-btn active">정오</button>
-          <button type="button" data-solar="sunset" class="solar-btn seg-btn">노을</button>
-        </div>
-      </div>
-      <div>
-        <div class="drawer-title">🗺️ 레이어</div>
-        <div class="seg-group">
-          <button type="button" id="toggleRoads" class="seg-btn active">아스팔트</button>
-          <button type="button" id="toggleBuildings" class="seg-btn active">3D 건물</button>
-          <button type="button" id="togglePins" class="seg-btn active">지명</button>
-        </div>
+    <div class="drawer-section pc-keys-box">
+      <h3>PC 조작 안내</h3>
+      <div class="key-grid">
+        <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / 방향키</span><span>가속 · 조향 · 후진</span>
+        <span><kbd>Shift</kbd></span><span>EV 부스트 (최고 165 km/h)</span>
+        <span><kbd>Space</kbd></span><span>핸드브레이크 · 드리프트</span>
+        <span><kbd>H</kbd></span><span>경적 (클락션)</span>
+        <span><kbd>C</kbd> / <kbd>N</kbd> / <kbd>R</kbd></span><span>시점 / 시간대 / 복귀</span>
       </div>
     </div>
   </aside>
 
-  <!-- Toast feedback (Gear/Cam/Spot announcements) -->
-  <div id="hudToast" class="hud-toast" aria-live="polite"></div>
+  <!-- Center Alert Toast -->
+  <div id="toastAlert" class="toast-alert" role="status" aria-live="polite"></div>
 
-  <!-- Bottom HUD: Controls (Left) + Digital Speedometer Cluster (Right) -->
-  <footer class="hud-bottom">
-    <!-- Desktop sleek keyboard strip -->
-    <div class="cockpit-pill key-strip">
-      <span><kbd>W</kbd><kbd>S</kbd> 가속·후진</span>
-      <span><kbd>A</kbd><kbd>D</kbd> 조향</span>
-      <span><kbd>Shift</kbd> 부스트</span>
-      <span><kbd>Space</kbd> 브레이크</span>
-      <span><kbd>C</kbd> 시점</span>
-      <span><kbd>H</kbd> 경적</span>
-    </div>
-
-    <!-- Mobile Left-Thumb Steering Controls -->
-    <div class="mobile-steer" aria-label="모바일 조향">
-      <button type="button" id="mLeft" class="steer-btn" aria-label="좌회전">◀</button>
-      <button type="button" id="mRight" class="steer-btn" aria-label="우회전">▶</button>
-    </div>
-
-    <!-- Right: Automotive SVG Digital Speedometer Cluster + Quick Buttons -->
-    <div class="cluster-wrap">
-      <div class="cluster-actions">
-        <button type="button" id="hornBtn" class="mini-round" title="경적 (H)">📢</button>
-        <button type="button" id="resetSpotBtn" class="mini-round" title="현재 도로 원위치 (R)">↺</button>
+  <!-- Bottom-Center Automotive Digital Speedometer Cluster -->
+  <footer class="hud-cluster" aria-label="사이버트럭 계기판">
+    <div class="cluster-gauge">
+      <svg viewBox="0 0 180 124" class="gauge-svg">
+        <defs>
+          <linearGradient id="speedGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="65%" stop-color="#22d3ee" />
+            <stop offset="100%" stop-color="#f97316" />
+          </linearGradient>
+        </defs>
+        <path class="gauge-track" d="M 24 108 A 72 72 0 1 1 156 108" />
+        <path id="speedArc" class="gauge-fill" d="M 24 108 A 72 72 0 1 1 156 108" stroke-dasharray="268" stroke-dashoffset="268" />
+      </svg>
+      <div class="gauge-readout">
+        <div id="speedNum" class="speed-num">0</div>
+        <div class="speed-unit">KM/H</div>
       </div>
-
-      <div class="speed-cluster" aria-label="디지털 계기판">
-        <svg class="gauge-svg" viewBox="0 0 180 120" aria-hidden="true">
-          <defs>
-            <linearGradient id="speedGrad" x1="0%" y1="100%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#38bdf8" />
-              <stop offset="65%" stop-color="#60a5fa" />
-              <stop offset="100%" stop-color="#f43f5e" />
-            </linearGradient>
-          </defs>
-          <!-- Background arc (210deg sweep) -->
-          <path class="gauge-track" d="M 24 102 A 68 68 0 1 1 156 102" />
-          <!-- Active speed arc -->
-          <path id="gaugeArc" class="gauge-fill" d="M 24 102 A 68 68 0 1 1 156 102" />
-        </svg>
-
-        <div class="cluster-readout">
-          <div class="gear-row">
-            <span id="gearBadge" class="gear-badge">P</span>
-            <span id="boostTag" class="boost-tag">TURBO</span>
-          </div>
-          <div id="speedVal" class="speed-num">0</div>
-          <div class="speed-unit">KM/H</div>
-          <div class="nitro-bar">
-            <div id="nitroFill" class="nitro-fill"></div>
-          </div>
+      <div class="cluster-meta">
+        <span id="gearBadge" class="gear-badge" data-gear="P">P</span>
+        <div class="boost-wrap">
+          <span class="boost-label">BOOST</span>
+          <div class="boost-bar"><div id="boostFill" class="boost-fill" style="width: 100%;"></div></div>
         </div>
       </div>
-
-      <!-- Mobile Right-Thumb Racing Pedals -->
-      <div class="mobile-pedals" aria-label="모바일 페달">
-        <button type="button" id="mBrake" class="pedal-btn pedal-brake">BRAKE</button>
-        <button type="button" id="mBoost" class="pedal-btn pedal-boost">NITRO</button>
-        <button type="button" id="mGas" class="pedal-btn pedal-gas">GAS</button>
-      </div>
+    </div>
+    <div class="pc-hint-strip">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 주행 · <kbd>Shift</kbd> 부스트 · <kbd>Space</kbd> 브레이크 · <kbd>C</kbd> 시점 · 마우스 드래그 시야 회전
     </div>
   </footer>
 
-  <!-- API Key / Diagnostics Modal -->
-  <div id="keyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="keyModalTitle">
-    <div class="cockpit-panel modal-card">
-      <div class="modal-header">
-        <h2 id="keyModalTitle">브이월드 3D API 설정</h2>
-        <button type="button" id="closeKeyModalBtn" class="cockpit-btn" aria-label="닫기">✕</button>
+  <!-- Mobile / Touch Racing Controls -->
+  <div class="touch-controls" aria-label="모바일 주행 조작">
+    <div class="touch-steer">
+      <button id="btnSteerLeft" class="touch-btn steer-btn" type="button" aria-label="좌회전">◀</button>
+      <button id="btnSteerRight" class="touch-btn steer-btn" type="button" aria-label="우회전">▶</button>
+    </div>
+    <div class="touch-pedals">
+      <div class="touch-aux">
+        <button id="btnHorn" class="touch-btn aux-btn" type="button" aria-label="경적">📯</button>
+        <button id="btnNitro" class="touch-btn nitro-btn" type="button" aria-label="부스트">⚡</button>
       </div>
-      <p id="keyModalMsg" class="modal-msg"></p>
-      <form id="keyForm" class="modal-form">
-        <label class="field">
-          <span>VWorld API Key (브라우저 로컬 오버라이드)</span>
-          <input id="keyInput" type="text" placeholder="예: XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX" autocomplete="off" />
-        </label>
-        <label class="field">
-          <span>서비스URL 도메인 (선택 — 도메인 불일치 시 입력)</span>
-          <input id="domainInput" type="text" placeholder="예: https://your-site.netlify.app" autocomplete="off" />
-        </label>
-        <div class="modal-actions">
-          <button type="button" id="clearKeyBtn" class="seg-btn">초기화</button>
-          <button type="submit" class="seg-btn active">저장 후 새로고침</button>
-        </div>
-      </form>
+      <div class="touch-main-pedals">
+        <button id="btnBrake" class="touch-btn brake-btn" type="button">BRAKE</button>
+        <button id="btnGas" class="touch-btn gas-btn" type="button">GAS</button>
+      </div>
     </div>
   </div>
 
-  <script type="module" src="./js/dmc-vworld.js"></script>
+  <script type="module" src="./js/main.js"></script>
 </body>
 </html>
