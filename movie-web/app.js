@@ -9,6 +9,21 @@
   let videoDuration = 0;
   let targetProgress = 0;
   let currentProgress = 0;
+  let unlocked = false;
+
+  function unlockVideo() {
+    if (unlocked) return;
+    const p = video.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        video.pause();
+        unlocked = true;
+      }).catch(() => {});
+    } else {
+      video.pause();
+      unlocked = true;
+    }
+  }
 
   function formatTime(sec) {
     if (!Number.isFinite(sec) || sec < 0) return "00:00";
@@ -36,12 +51,14 @@
     percentReadout.textContent = `${pct}%`;
     scrollHint.style.opacity = currentProgress > 0.08 ? "0" : "";
 
+    const safeDuration = Math.max(videoDuration - 0.05, 0);
     const curTime = currentProgress * videoDuration;
+    const seekTime = Math.min(curTime, safeDuration);
     timeReadout.textContent = `${formatTime(curTime)} / ${formatTime(videoDuration)}`;
 
     if (videoDuration > 0 && video.readyState >= 1) {
-      if (!video.seeking && Math.abs(video.currentTime - curTime) > 0.02) {
-        video.currentTime = curTime;
+      if (!video.seeking && Math.abs(video.currentTime - seekTime) > 0.02) {
+        video.currentTime = seekTime;
       }
     }
 
@@ -50,7 +67,12 @@
 
   video.addEventListener("loadedmetadata", () => {
     videoDuration = video.duration || 0;
-    video.pause();
+    unlockVideo();
+  });
+
+  // Fallback unlock on first user interaction for strict iOS Safari policies
+  ["touchstart", "pointerdown", "scroll"].forEach((evt) => {
+    window.addEventListener(evt, unlockVideo, { once: true, passive: true });
   });
 
   requestAnimationFrame(render);
