@@ -101,8 +101,8 @@
     timeReadout.textContent = `${formatTime(curTime)} / ${formatTime(videoDuration)}`;
     updateChapters(currentProgress);
 
-    if (hasVideo && video.readyState >= 2) {
-      if (Math.abs(video.currentTime - curTime) > 0.015) {
+    if (hasVideo && video.readyState >= 1) {
+      if (!video.seeking && Math.abs(video.currentTime - curTime) > 0.02) {
         video.currentTime = curTime;
       }
     } else {
