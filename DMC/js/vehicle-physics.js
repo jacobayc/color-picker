@@ -198,14 +198,35 @@ export function createVehicleController({
   }
 
   function syncRigTransform(dt) {
-    const surfY = getRoadSurfaceElev ? getRoadSurfaceElev(state.x, state.z) : getElev(state.x, state.z);
-    state.y = surfY;
+    const sampleH = (px, pz) => (getRoadSurfaceElev ? getRoadSurfaceElev(px, pz) : getElev(px, pz));
+    const fx = Math.sin(state.yaw);
+    const fz = Math.cos(state.yaw);
+    const rx = -fz;
+    const rz = fx;
+
+    const cY = sampleH(state.x, state.z);
+    const fY = sampleH(state.x + fx * 1.65, state.z + fz * 1.65);
+    const bY = sampleH(state.x - fx * 1.65, state.z - fz * 1.65);
+    const lY = sampleH(state.x - rx * 0.92, state.z - rz * 0.92);
+    const rY = sampleH(state.x + rx * 0.92, state.z + rz * 0.92);
+
+    const targetY = Math.max(cY, (fY + bY) * 0.5, (lY + rY) * 0.5);
+    if (dt >= 0.99 || !Number.isFinite(state.y)) {
+      state.y = targetY;
+    } else {
+      // Rise immediately if road rises (never sink below asphalt!), ease smoothly on drops
+      const alpha = targetY > state.y ? 1 - Math.exp(-26 * dt) : 1 - Math.exp(-16 * dt);
+      state.y += (targetY - state.y) * alpha;
+      if (state.y < targetY - 0.04) state.y = targetY - 0.04;
+    }
     cybertruckRig.group.position.set(state.x, state.y, state.z);
 
-    // Smoothly align Cybertruck pitch/roll to terrain slope
-    const [nx, ny, nz] = getTerrainNormal(state.x, state.z);
-    // Dampen slope slightly on flat roads for planted feel
-    surfNorm.set(nx * 0.65, Math.max(0.75, ny), nz * 0.65).normalize();
+    // Derive surface normal directly from the 4-point road mesh plane (clamped for realistic suspension)
+    const dFwd = Math.max(-0.35, Math.min(0.35, (fY - bY) / 3.3));
+    const dSide = Math.max(-0.28, Math.min(0.28, (rY - lY) / 1.84));
+    const nx = -fx * dFwd - rx * dSide;
+    const nz = -fz * dFwd - rz * dSide;
+    surfNorm.set(nx, 1.0, nz).normalize();
     tiltQuat.setFromUnitVectors(upVec, surfNorm);
     yawQuat.setFromAxisAngle(upVec, state.yaw);
     targetQuat.copy(tiltQuat).multiply(yawQuat);

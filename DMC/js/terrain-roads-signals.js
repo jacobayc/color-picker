@@ -585,42 +585,17 @@ function computeMiterFrames(pts) {
 }
 
 /**
- * Builds a smooth terrain-conforming multi-vertex curved road ribbon mesh along `rawPts`
- * with 5-point lateral max terrain clearance, non-dipping upward longitudinal smoothing,
- * and deep grounded retaining curb skirts so DEM side-slopes NEVER poke through asphalt.
+ * Builds a smooth terrain-hugging curved road ribbon mesh along `rawPts` using a 3-point cross-section
+ * (left edge, crown center, right edge) + modest grounded curb skirts so roads follow Sangam hills
+ * continuously with ZERO vertical cliffs and ZERO terrain poke-through.
  */
 function buildPolylineRoadGeo(rawPts, width, yOffset, uTileLen = 16, padStart = 0, padEnd = 0) {
-  const prep = prepareDensePolyline(rawPts, padStart, padEnd, 7.5);
+  const prep = prepareDensePolyline(rawPts, padStart, padEnd, 6.5);
   if (!prep) return null;
   const { pts, dists } = prep;
   const frames = computeMiterFrames(pts);
   const halfW = width * 0.5;
   const n = pts.length;
-
-  // Sample 5 points across the road width at every cross-section so no side-slope triangle ever pokes above asphalt
-  const floorY = new Array(n);
-  for (let i = 0; i < n; i++) {
-    const cx = pts[i][0];
-    const cz = pts[i][1];
-    const { rx, rz } = frames[i];
-    const e0 = getElev(cx, cz);
-    const e1 = getElev(cx - rx * halfW, cz - rz * halfW);
-    const e2 = getElev(cx + rx * halfW, cz + rz * halfW);
-    const e3 = getElev(cx - rx * halfW * 0.5, cz - rz * halfW * 0.5);
-    const e4 = getElev(cx + rx * halfW * 0.5, cz + rz * halfW * 0.5);
-    floorY[i] = Math.max(e0, e1, e2, e3, e4) + yOffset + 0.16;
-  }
-
-  // 2-pass non-dipping longitudinal smoothing (fills concave dips smoothly without ever dropping below terrain!)
-  let yCenter = floorY.slice();
-  for (let pass = 0; pass < 2; pass++) {
-    const next = yCenter.slice();
-    for (let i = 1; i < n - 1; i++) {
-      const avg = yCenter[i - 1] * 0.25 + yCenter[i] * 0.5 + yCenter[i + 1] * 0.25;
-      next[i] = Math.max(floorY[i], avg);
-    }
-    yCenter = next;
-  }
 
   const positions = [];
   const normals = [];
@@ -636,38 +611,49 @@ function buildPolylineRoadGeo(rawPts, width, yOffset, uTileLen = 16, padStart = 
     const rpx = cx + rx * halfW;
     const rpz = cz + rz * halfW;
 
-    const yRoad = yCenter[i];
+    const eL = getElev(lx, lz);
+    const eC = getElev(cx, cz);
+    const eR = getElev(rpx, rpz);
+    // Keep cross-slope gentle and ensure center crown never dips below chord between edges
+    const yL = eL + yOffset;
+    const yR = eR + yOffset;
+    const yC = Math.max(eC, (eL + eR) * 0.5) + yOffset + 0.02;
     const vCoord = dists[i] / uTileLen;
 
-    // 4 vertices per cross-section: [0]=left retaining skirt bottom, [1]=left road edge, [2]=right road edge, [3]=right retaining skirt bottom
+    // 5 vertices per cross-section: [0]=left skirt, [1]=left edge, [2]=center crown, [3]=right edge, [4]=right skirt
     positions.push(
-      lx, yRoad - 1.25, lz,
-      lx, yRoad, lz,
-      rpx, yRoad, rpz,
-      rpx, yRoad - 1.25, rpz
+      lx, yL - 0.50, lz,
+      lx, yL, lz,
+      cx, yC, cz,
+      rpx, yR, rpz,
+      rpx, yR - 0.50, rpz
     );
     normals.push(
-      -unitRx, 0.2, -unitRz,
+      -unitRx, 0.25, -unitRz,
       0, 1, 0,
       0, 1, 0,
-      unitRx, 0.2, unitRz
+      0, 1, 0,
+      unitRx, 0.25, unitRz
     );
     uvs.push(
       0.01, vCoord,
       0.0, vCoord,
+      0.5, vCoord,
       1.0, vCoord,
       0.99, vCoord
     );
 
     if (i < n - 1) {
-      const b0 = i * 4;
-      const b1 = (i + 1) * 4;
-      // Left skirt (outward left)
+      const b0 = i * 5;
+      const b1 = (i + 1) * 5;
+      // Left curb skirt
       indices.push(b0, b0 + 1, b1, b0 + 1, b1 + 1, b1);
-      // Road top surface (+Y)
+      // Left half road surface (+Y)
       indices.push(b0 + 1, b0 + 2, b1 + 1, b0 + 2, b1 + 2, b1 + 1);
-      // Right skirt (outward right)
+      // Right half road surface (+Y)
       indices.push(b0 + 2, b0 + 3, b1 + 2, b0 + 3, b1 + 3, b1 + 2);
+      // Right curb skirt
+      indices.push(b0 + 3, b0 + 4, b1 + 3, b0 + 4, b1 + 4, b1 + 3);
     }
   }
 
@@ -676,15 +662,17 @@ function buildPolylineRoadGeo(rawPts, width, yOffset, uTileLen = 16, padStart = 
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
+  geo.computeBoundingBox();
   return geo;
 }
 
 /**
- * Builds raised sidewalk + granite curb strip along one side of a curved polyline road
- * with full terrain clearance and grounded outer retaining skirt so sidewalks never float or clip terrain.
+ * Builds raised sidewalk + granite curb strip along one side of a curved polyline road.
+ * Automatically skips any segment that overlaps another road carriageway or intersection
+ * so sidewalks NEVER form walls cutting across intersections or side streets.
  */
-function buildPolylineSidewalkGeo(rawPts, roadWidth, swWidth, sideSign, padStart, padEnd) {
-  const prep = prepareDensePolyline(rawPts, padStart, padEnd, 9.5);
+function buildPolylineSidewalkGeo(rawPts, roadWidth, swWidth, sideSign, padStart, padEnd, isBlockedFn = null) {
+  const prep = prepareDensePolyline(rawPts, padStart, padEnd, 8.0);
   if (!prep || prep.totalLen < 4.0) return null;
   const { pts, dists } = prep;
   const frames = computeMiterFrames(pts);
@@ -697,6 +685,7 @@ function buildPolylineSidewalkGeo(rawPts, roadWidth, swWidth, sideSign, padStart
   const normals = [];
   const uvs = [];
   const indices = [];
+  const sampleCoords = [];
 
   for (let i = 0; i < pts.length; i++) {
     const cx = pts[i][0];
@@ -710,23 +699,20 @@ function buildPolylineSidewalkGeo(rawPts, roadWidth, swWidth, sideSign, padStart
     const iz = cz + rz * innerOff;
     const ox = cx + rx * outerOff;
     const oz = cz + rz * outerOff;
-    const roadMax = Math.max(
-      getElev(cx, cz),
-      getElev(cx - frames[i].rx * halfW, cz - frames[i].rz * halfW),
-      getElev(cx + frames[i].rx * halfW, cz + frames[i].rz * halfW),
-      getElev(ix, iz),
-      getElev(ox, oz)
-    );
-    const yBase = roadMax + ROAD_OFFSET_Y + 0.16;
-    const yTop = yBase + 0.16;
+    const eIn = getElev(ix, iz);
+    const eOut = getElev(ox, oz);
+    const yIn = eIn + ROAD_OFFSET_Y + 0.14;
+    const yOut = Math.max(eOut + ROAD_OFFSET_Y + 0.12, yIn - 0.18);
     const vCoord = dists[i] / 6.0;
+
+    sampleCoords.push({ ix, iz, ox, oz, mx: (ix + ox) * 0.5, mz: (iz + oz) * 0.5 });
 
     // 4 vertices: [0]=inner curb bottom, [1]=inner curb top, [2]=outer sidewalk top, [3]=outer skirt bottom
     positions.push(
-      ix, yBase - 0.85, iz,
-      ix, yTop, iz,
-      ox, yTop, oz,
-      ox, yBase - 1.25, oz
+      ix, yIn - 0.34, iz,
+      ix, yIn, iz,
+      ox, yOut, oz,
+      ox, yOut - 0.48, oz
     );
     normals.push(
       -urx, 0.2, -urz,
@@ -742,6 +728,28 @@ function buildPolylineSidewalkGeo(rawPts, roadWidth, swWidth, sideSign, padStart
     );
 
     if (i < pts.length - 1) {
+      // Skip emitting quad if either endpoint or midpoint overlaps another road or intersection!
+      if (isBlockedFn) {
+        const s0 = sampleCoords[i];
+        const nxPt = pts[i + 1];
+        const nrx = frames[i + 1].rx * sideSign;
+        const nrz = frames[i + 1].rz * sideSign;
+        const nix = nxPt[0] + nrx * innerOff;
+        const niz = nxPt[1] + nrz * innerOff;
+        const nox = nxPt[0] + nrx * outerOff;
+        const noz = nxPt[1] + nrz * outerOff;
+        const qmx = (s0.mx + (nix + nox) * 0.5) * 0.5;
+        const qmz = (s0.mz + (niz + noz) * 0.5) * 0.5;
+        if (
+          isBlockedFn(s0.ix, s0.iz) ||
+          isBlockedFn(s0.ox, s0.oz) ||
+          isBlockedFn(nix, niz) ||
+          isBlockedFn(nox, noz) ||
+          isBlockedFn(qmx, qmz)
+        ) {
+          continue;
+        }
+      }
       const b0 = i * 4;
       const b1 = (i + 1) * 4;
       if (sideSign > 0) {
@@ -756,6 +764,7 @@ function buildPolylineSidewalkGeo(rawPts, roadWidth, swWidth, sideSign, padStart
     }
   }
 
+  if (indices.length === 0) return null;
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
@@ -839,26 +848,17 @@ function buildAlignedDecalGeo(cx, cz, ux, uz, width, length, yOffset) {
   const fz = cz + uz * hl;
   const bx = cx - ux * hl;
   const bz = cz - uz * hl;
-  const yFront = Math.max(
-    getElev(fx, fz),
-    getElev(fx - rx * hw, fz - rz * hw),
-    getElev(fx + rx * hw, fz + rz * hw)
-  ) + yOffset + 0.18;
-  const yBack = Math.max(
-    getElev(bx, bz),
-    getElev(bx - rx * hw, bz - rz * hw),
-    getElev(bx + rx * hw, bz + rz * hw)
-  ) + yOffset + 0.18;
   const pts = [
-    [fx - rx * hw, yFront, fz - rz * hw, 0, 0],
-    [fx + rx * hw, yFront, fz + rz * hw, 1, 0],
-    [bx - rx * hw, yBack, bz - rz * hw, 0, 1],
-    [bx + rx * hw, yBack, bz + rz * hw, 1, 1],
+    [fx - rx * hw, fz - rz * hw, 0, 0],
+    [fx + rx * hw, fz + rz * hw, 1, 0],
+    [bx - rx * hw, bz - rz * hw, 0, 1],
+    [bx + rx * hw, bz + rz * hw, 1, 1],
   ];
   const positions = [];
   const normals = [];
   const uvs = [];
-  for (const [px, py, pz, u, v] of pts) {
+  for (const [px, pz, u, v] of pts) {
+    const py = getElev(px, pz) + yOffset + 0.04;
     positions.push(px, py, pz);
     normals.push(0, 1, 0);
     uvs.push(u, v);
@@ -1104,10 +1104,14 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
   let roadsGroup = null;
   let disposableGeos = [];
   let disposableMats = [];
+  let drivableMeshes = [];
   const signalNodes = [];
   const signalNodeMap = new Map();
   let edgeMeta = [];
   const prevDistToSig = new Map();
+  const surfRaycaster = new THREE.Raycaster();
+  const rayOrigin = new THREE.Vector3();
+  const rayDown = new THREE.Vector3(0, -1, 0);
 
   let simTime = 3.0;
   let lastViolationAt = 0;
@@ -1168,6 +1172,7 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
     }
     disposableGeos = [];
     disposableMats = [];
+    drivableMeshes = [];
     signalNodes.length = 0;
     signalNodeMap.clear();
     edgeMeta = [];
@@ -1235,11 +1240,57 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
     }
 
     const nodePadRadius = {};
+    const junctionPads = [];
     for (const id of Object.keys(nodes)) {
       const inc = nodeAdj[id] || [];
       const maxW = inc.reduce((m, it) => Math.max(m, it.edge.width || 12), 10);
       nodePadRadius[id] = inc.length >= 3 ? maxW * 0.58 + 2.8 : maxW * 0.48 + 0.8;
+      if (inc.length >= 3) {
+        const padClear = nodePadRadius[id] + 2.2;
+        junctionPads.push({ x: nodes[id].x, z: nodes[id].z, rSq: padClear * padClear });
+      }
     }
+
+    // Precompute all road carriageway footprints so sidewalks cleanly cut out at every cross-street and junction!
+    const allRoadFootprints = [];
+    for (const edge of edges) {
+      const a = nodes[edge.from];
+      const b = nodes[edge.to];
+      if (!a || !b) continue;
+      const pts =
+        Array.isArray(edge.pts) && edge.pts.length >= 2
+          ? edge.pts
+          : [
+              [a.x, a.z],
+              [b.x, b.z],
+            ];
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        const [px, pz] = pts[i];
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (pz < minZ) minZ = pz;
+        if (pz > maxZ) maxZ = pz;
+      }
+      const clearR = (edge.width || 12) * 0.5 + 1.5;
+      allRoadFootprints.push({ edge, pts, clearR, clearRSq: clearR * clearR, minX, maxX, minZ, maxZ });
+    }
+
+    const makeSidewalkBlocker = (selfEdge) => (x, z) => {
+      for (let i = 0; i < junctionPads.length; i++) {
+        const jp = junctionPads[i];
+        const dx = x - jp.x;
+        const dz = z - jp.z;
+        if (dx * dx + dz * dz < jp.rSq) return true;
+      }
+      for (let i = 0; i < allRoadFootprints.length; i++) {
+        const fp = allRoadFootprints[i];
+        if (fp.edge === selfEdge) continue;
+        if (x < fp.minX - fp.clearR || x > fp.maxX + fp.clearR || z < fp.minZ - fp.clearR || z > fp.maxZ + fp.clearR) continue;
+        if (distToPolylineSq(x, z, fp.pts) < fp.clearRSq) return true;
+      }
+      return false;
+    };
 
     const lampPositions = [];
     const overheadSignSpecs = [];
@@ -1281,19 +1332,39 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
         const m = new THREE.Mesh(stripGeo, roadMat);
         m.receiveShadow = true;
         roadsGroup.add(m);
+        m.updateMatrixWorld(true);
+        const bb = stripGeo.boundingBox;
+        drivableMeshes.push({
+          mesh: m,
+          minX: bb.min.x - 0.5,
+          maxX: bb.max.x + 0.5,
+          minZ: bb.min.z - 0.5,
+          maxZ: bb.max.z + 0.5,
+        });
       }
 
-      // Raised Korean paver sidewalks + granite curbs + yellow braille strips
+      // Raised Korean paver sidewalks + granite curbs + yellow braille strips (auto-cut at cross-streets & junctions!)
       if (len > 24 && (!edge.oneWay || edge.lanes >= 2)) {
         const swW = edge.lanes >= 6 ? 3.5 : edge.lanes >= 4 ? 2.6 : 1.9;
         const sides = edge.oneWay ? [1] : [-1, 1];
+        const swBlocker = makeSidewalkBlocker(edge);
         for (const side of sides) {
-          const swGeo = buildPolylineSidewalkGeo(pts, edge.width, swW, side, padA + 2, padB + 2);
+          const swGeo = buildPolylineSidewalkGeo(pts, edge.width, swW, side, padA + 2, padB + 2, swBlocker);
           if (swGeo) {
+            swGeo.computeBoundingBox();
             disposableGeos.push(swGeo);
             const swMesh = new THREE.Mesh(swGeo, matSidewalk);
             swMesh.receiveShadow = true;
             roadsGroup.add(swMesh);
+            swMesh.updateMatrixWorld(true);
+            const sbb = swGeo.boundingBox;
+            drivableMeshes.push({
+              mesh: swMesh,
+              minX: sbb.min.x - 0.5,
+              maxX: sbb.max.x + 0.5,
+              minZ: sbb.min.z - 0.5,
+              maxZ: sbb.max.z + 0.5,
+            });
           }
         }
       }
@@ -1467,26 +1538,29 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
       if (!inc || inc.length < 2) continue;
 
       const padR = nodePadRadius[nodeId];
-      const discGeo = new THREE.CircleGeometry(padR, 20);
+      const discGeo = new THREE.CircleGeometry(padR, 24);
       discGeo.rotateX(-Math.PI / 2);
       const dPos = discGeo.attributes.position;
-      let maxDiscElev = getElev(node.x, node.z);
       for (let i = 0; i < dPos.count; i++) {
         const px = node.x + dPos.getX(i);
         const pz = node.z + dPos.getZ(i);
-        const e = getElev(px, pz);
-        if (e > maxDiscElev) maxDiscElev = e;
-      }
-      const discY = maxDiscElev + JUNCTION_OFFSET_Y + 0.17;
-      for (let i = 0; i < dPos.count; i++) {
-        dPos.setY(i, discY);
+        dPos.setY(i, getElev(px, pz) + JUNCTION_OFFSET_Y + 0.01);
       }
       discGeo.computeVertexNormals();
+      discGeo.computeBoundingBox();
       disposableGeos.push(discGeo);
       const discMesh = new THREE.Mesh(discGeo, matJunction);
       discMesh.position.set(node.x, 0, node.z);
       discMesh.receiveShadow = true;
       roadsGroup.add(discMesh);
+      discMesh.updateMatrixWorld(true);
+      drivableMeshes.push({
+        mesh: discMesh,
+        minX: node.x - padR - 0.5,
+        maxX: node.x + padR + 0.5,
+        minZ: node.z - padR - 0.5,
+        maxZ: node.z + padR + 0.5,
+      });
 
       if (!node.signal) continue;
 
@@ -1796,37 +1870,26 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
 
   function getRoadSurfaceElev(x, z) {
     const base = getElev(x, z);
-    for (const em of edgeMeta) {
-      const halfW = em.edge.width * 0.54;
-      if (x < em.minX - halfW || x > em.maxX + halfW || z < em.minZ - halfW || z > em.maxZ + halfW) continue;
-      // Find closest segment on polyline to sample matching lateral max elevation
-      let bestSq = Infinity;
-      let bestSeg = 0;
-      const pts = em.pts;
-      for (let i = 0; i < pts.length - 1; i++) {
-        const dSq = distToSegmentSq(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
-        if (dSq < bestSq) {
-          bestSq = dSq;
-          bestSeg = i;
-        }
+    // Fast 2D AABB filter so raycaster only tests the 1-3 road/junction meshes directly under (x, z)
+    const candidates = [];
+    for (let i = 0; i < drivableMeshes.length; i++) {
+      const dm = drivableMeshes[i];
+      if (x >= dm.minX && x <= dm.maxX && z >= dm.minZ && z <= dm.maxZ) {
+        candidates.push(dm.mesh);
       }
-      if (bestSq <= halfW * halfW) {
-        const a = pts[bestSeg];
-        const b = pts[bestSeg + 1];
-        const dx = b[0] - a[0];
-        const dz = b[1] - a[1];
-        const L = Math.hypot(dx, dz) || 1;
-        const rx = -dz / L;
-        const rz = dx / L;
-        const hw = (em.edge.width || 14) * 0.5;
-        const eMax = Math.max(
-          base,
-          getElev(x - rx * hw, z - rz * hw),
-          getElev(x + rx * hw, z + rz * hw),
-          getElev(x - rx * hw * 0.5, z - rz * hw * 0.5),
-          getElev(x + rx * hw * 0.5, z + rz * hw * 0.5)
-        );
-        return eMax + ROAD_OFFSET_Y + 0.16 + Math.min(8, em.edge.lanes || 2) * 0.004 + 0.02;
+    }
+    if (candidates.length > 0) {
+      rayOrigin.set(x, base + 40, z);
+      surfRaycaster.set(rayOrigin, rayDown);
+      surfRaycaster.near = 0;
+      surfRaycaster.far = 85;
+      const hits = surfRaycaster.intersectObjects(candidates, false);
+      if (hits.length > 0) {
+        let bestY = hits[0].point.y;
+        for (let i = 1; i < hits.length; i++) {
+          if (hits[i].point.y > bestY) bestY = hits[i].point.y;
+        }
+        return Math.max(base + 0.04, bestY + 0.02);
       }
     }
     return base + 0.04;
