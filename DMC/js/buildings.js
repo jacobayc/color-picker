@@ -165,7 +165,7 @@ export function buildGeneralBuildings(textures, satTex, profile = { isMobile: fa
   const roofBucket = createBucket();
   const parapetBucket = createBucket();
 
-  const parapetMinH = profile.isMobile ? 24.0 : 16.0;
+  const parapetMinH = 11.0;
   let builtCount = 0;
 
   for (let idx = 0; idx < WORLD.buildings.length; idx++) {
@@ -210,7 +210,7 @@ export function buildGeneralBuildings(textures, satTex, profile = { isMobile: fa
       }
     }
 
-    // Rooftop triangulation (+Y normal: p0 -> p2 -> p1)
+    // Rooftop triangulation (+Y normal: p0 -> p2 -> p1) with crisp world-meter concrete slab UVs
     const tris = triangulatePoly(pts);
     for (let i = 0; i < tris.length; i += 3) {
       const p0 = pts[tris[i]];
@@ -224,27 +224,31 @@ export function buildGeneralBuildings(textures, satTex, profile = { isMobile: fa
       );
       roofBucket.norm.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
       roofBucket.uv.push(
-        p0[0] / W_W + 0.5, p0[1] / W_H + 0.5,
-        p2[0] / W_W + 0.5, p2[1] / W_H + 0.5,
-        p1[0] / W_W + 0.5, p1[1] / W_H + 0.5
+        p0[0] / 14.0, p0[1] / 14.0,
+        p2[0] / 14.0, p2[1] / 14.0,
+        p1[0] / 14.0, p1[1] / 14.0
       );
     }
 
-    // Perimeter parapet rim on mid/high-rise buildings (saves ~70% parapet triangles on low sheds)
+    // Perimeter parapet rim on mid/high-rise buildings (and crisp taller crown parapet on DMC towers)
     if (h >= parapetMinH) {
-      pushParapet(parapetBucket, pts, topY, h >= 24 ? 0.95 : 0.65, 0.45);
+      pushParapet(parapetBucket, pts, topY, h >= 30 ? 1.35 : h >= 20 ? 0.95 : 0.65, h >= 30 ? 0.55 : 0.45);
     }
 
-    // Mechanical penthouse & cooling towers on larger buildings
-    if (poly.area >= 320 && h >= 14.0) {
-      const phW = Math.min(14, Math.max(4.5, spanX * 0.26));
-      const phD = Math.min(12, Math.max(4.0, spanZ * 0.24));
-      const phH = Math.min(4.5, 2.6 + h * 0.03);
+    // Mechanical penthouse, crown screen & cooling towers on larger buildings (desktop + mobile)
+    if (poly.area >= 260 && h >= 13.0) {
+      const phW = Math.min(15, Math.max(4.5, spanX * 0.28));
+      const phD = Math.min(13, Math.max(4.0, spanZ * 0.25));
+      const phH = Math.min(4.8, 2.5 + h * 0.032);
       pushBox(parapetBucket, poly.cx, topY, poly.cz, phW, phH, phD, 6.0);
 
-      if (!profile.isMobile && poly.area >= 540) {
+      if (poly.area >= 480) {
         const off = Math.min(phW * 0.65, 6.5);
-        pushCylinder(parapetBucket, poly.cx + off, topY, poly.cz, 1.5, 2.4, 8);
+        pushCylinder(parapetBucket, poly.cx + off, topY, poly.cz, 1.5, 2.5, 8);
+      }
+      if (h >= 30.0 && poly.area >= 380) {
+        // Subtle secondary penthouse mast/elevator core box for realistic Sangam tower silhouette
+        pushBox(parapetBucket, poly.cx - phW * 0.22, topY + phH, poly.cz, phW * 0.42, 1.8, phD * 0.42, 5.0);
       }
     }
 
@@ -267,6 +271,7 @@ export function buildGeneralBuildings(textures, satTex, profile = { isMobile: fa
       emissiveIntensity: 0.0,
       metalness: tset.metalness,
       roughness: 1.0,
+      envMapIntensity: tset.envBoost || 1.2,
       side: THREE.FrontSide
     });
     const mesh = new THREE.Mesh(geom, mat);
@@ -285,8 +290,9 @@ export function buildGeneralBuildings(textures, satTex, profile = { isMobile: fa
       emissive: new THREE.Color(0xffdfa6),
       emissiveMap: textures.groundFloor.emissiveMap,
       emissiveIntensity: 0.0,
-      metalness: 0.18,
+      metalness: 0.22,
       roughness: 1.0,
+      envMapIntensity: 1.25,
       side: THREE.FrontSide
     });
     const gMesh = new THREE.Mesh(gGeom, gMat);
@@ -296,14 +302,13 @@ export function buildGeneralBuildings(textures, satTex, profile = { isMobile: fa
     emissiveMaterials.push(gMat);
   }
 
-  let roofMat = null;
   const rGeom = finalizeBucket(roofBucket);
   if (rGeom) {
-    roofMat = new THREE.MeshStandardMaterial({
-      map: satTex,
-      roughness: 0.88,
-      metalness: 0.04,
-      color: 0xcbd5e1,
+    const roofMat = new THREE.MeshStandardMaterial({
+      map: textures.rooftop,
+      roughness: 0.82,
+      metalness: 0.08,
+      color: 0xdce4ee,
       side: THREE.FrontSide
     });
     const rMesh = new THREE.Mesh(rGeom, roofMat);
@@ -315,9 +320,10 @@ export function buildGeneralBuildings(textures, satTex, profile = { isMobile: fa
   if (pGeom) {
     const pMat = new THREE.MeshStandardMaterial({
       map: textures.rooftop,
-      color: 0xb8c0cc,
-      roughness: 0.86,
-      metalness: 0.08,
+      color: 0xd8e0ea,
+      roughness: 0.76,
+      metalness: 0.14,
+      envMapIntensity: 0.95,
       side: THREE.FrontSide
     });
     const pMesh = new THREE.Mesh(pGeom, pMat);
@@ -330,11 +336,8 @@ export function buildGeneralBuildings(textures, satTex, profile = { isMobile: fa
     group,
     emissiveMaterials,
     builtCount,
-    setSatelliteTexture(tex) {
-      if (roofMat) {
-        roofMat.map = tex;
-        roofMat.needsUpdate = true;
-      }
+    setSatelliteTexture() {
+      // Rooftops now use crisp world-tiled concrete slab textures instead of blurry satellite pixels
     }
   };
 }

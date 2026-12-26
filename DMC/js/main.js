@@ -21,7 +21,7 @@ import { loadLiveVWorldRoadNetwork } from './vworld-road-loader.js';
 const IS_MOBILE = window.matchMedia('(max-width: 820px)').matches || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
 const PROFILE = {
   isMobile: IS_MOBILE,
-  maxDpr: IS_MOBILE ? 1.35 : 1.85,
+  maxDpr: IS_MOBILE ? 1.85 : 2.0,
   shadowSize: IS_MOBILE ? 1024 : 2048,
 };
 
@@ -31,19 +31,19 @@ const PROFILE = {
 const TIME_PRESETS = {
   day: {
     label: '낮',
-    skyTop: 0x2563eb,
-    skyHorizon: 0xbfe3ff,
-    groundColor: 0x4b5563,
-    fogColor: 0xc5e1f7,
-    fogNear: 320,
-    fogFar: 1380,
-    sunColor: 0xfff8eb,
-    sunIntensity: 2.35,
+    skyTop: 0x3b82f6,
+    skyHorizon: 0xdbeeff,
+    groundColor: 0x7c8794,
+    fogColor: 0xd4e9fc,
+    fogNear: 380,
+    fogFar: 1700,
+    sunColor: 0xfffaf0,
+    sunIntensity: 2.45,
     sunPos: [210, 290, 140],
-    hemiSky: 0xc8e5ff,
-    hemiGround: 0x5c6470,
-    hemiIntensity: 1.05,
-    exposure: 1.12,
+    hemiSky: 0xe6f4ff,
+    hemiGround: 0x94a3b8,
+    hemiIntensity: 1.48,
+    exposure: 1.05,
     nightFactor: 0.0,
     windowEmissive: 0.0,
   },
@@ -143,7 +143,7 @@ async function boot() {
   const canvas = document.getElementById('dmcCanvas');
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: !IS_MOBILE,
+    antialias: true,
     powerPreference: 'high-performance',
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, PROFILE.maxDpr));
@@ -205,13 +205,6 @@ async function boot() {
     isMobile: IS_MOBILE,
     onSatelliteLoaded(satImg) {
       if (minimap) minimap.setSatelliteImage(satImg);
-      if (buildingsRef) {
-        const roofSat = new THREE.Texture(satImg);
-        roofSat.flipY = false;
-        roofSat.colorSpace = THREE.SRGBColorSpace;
-        roofSat.needsUpdate = true;
-        buildingsRef.setSatelliteTexture(roofSat);
-      }
     },
   });
 
@@ -224,7 +217,7 @@ async function boot() {
   const landmarks = buildSignatureLandmarks(textures);
   scene.add(landmarks.group);
 
-  buildSangamFoliage(scene, { isMobile: IS_MOBILE });
+  const foliage = buildSangamFoliage(scene, { isMobile: IS_MOBILE });
 
   updateLoading(80, '사이버트럭 3D 리그 · 서울 AI 버스/택시 교통 연결 중...');
   const cybertruck = createCybertruckRig(IS_MOBILE);
@@ -470,6 +463,7 @@ async function boot() {
     if (net && net.edges && net.edges.length >= 6) {
       roadWorld.setRoadNetwork(net);
       roadWorld.setNightFactor(TIME_PRESETS[currentTimeMode].nightFactor);
+      if (foliage && foliage.setRoadNetwork) foliage.setRoadNetwork(net);
       aiTraffic.setRoadNetwork(net);
       minimap.setRoadNetwork(net);
       showToast(`🛰️ VWorld 실시간 도로 연동 완료 (${net.stats.mergedEdges}개 구간)`, 'info');
@@ -564,6 +558,7 @@ async function boot() {
   window.__DMC_APP = {
     controller,
     roadWorld,
+    foliage,
     aiTraffic,
     cybertruck,
     minimap,

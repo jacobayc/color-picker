@@ -68,15 +68,24 @@ function buildFacadeSlotSet(slot, aniso, size, useBump) {
 
   const rand = mulberry32(1009 + slot * 7919);
 
+  // Authentic bright modern Sangam DMC Korean architectural palette (zero muddy dark boxes!)
   const styles = [
-    { wall: '#7b94ad', spandrel: '#526b85', mullion: '#cbd5e1', glassA: '#2e597a', glassB: '#487ca3', wallR: 115, glassR: 26, cols: 8, rows: 4, padX: 3, padTop: 10, padBot: 16, metalness: 0.35, louver: false, balcony: false },
-    { wall: '#37485d', spandrel: '#253345', mullion: '#64748b', glassA: '#1d3650', glassB: '#33597d', wallR: 140, glassR: 31, cols: 8, rows: 4, padX: 3, padTop: 14, padBot: 18, metalness: 0.30, louver: false, balcony: false },
-    { wall: '#9aa4b0', spandrel: '#7c8794', mullion: '#d8dee6', glassA: '#27445e', glassB: '#3e6282', wallR: 158, glassR: 40, cols: 6, rows: 4, padX: 5, padTop: 18, padBot: 22, metalness: 0.25, louver: true, balcony: false },
-    { wall: '#c9b49b', spandrel: '#a98e73', mullion: '#e5d9c9', glassA: '#334d63', glassB: '#4d6f8a', wallR: 224, glassR: 46, cols: 6, rows: 4, padX: 12, padTop: 20, padBot: 24, metalness: 0.04, louver: false, balcony: false, brick: true },
-    { wall: '#d8dad5', spandrel: '#bec2bc', mullion: '#64748b', glassA: '#2b4257', glassB: '#44627c', wallR: 230, glassR: 52, cols: 4, rows: 4, padX: 16, padTop: 18, padBot: 30, metalness: 0.02, louver: false, balcony: true },
-    { wall: '#b8a99a', spandrel: '#9a8b7c', mullion: '#475569', glassA: '#2a3e50', glassB: '#425d75', wallR: 234, glassR: 56, cols: 5, rows: 4, padX: 14, padTop: 22, padBot: 26, metalness: 0.02, louver: false, balcony: false, brick: true },
-    { wall: '#2c3440', spandrel: '#1e242e', mullion: '#526072', glassA: '#1d3b54', glassB: '#315d80', wallR: 132, glassR: 36, cols: 8, rows: 4, padX: 4, padTop: 16, padBot: 20, metalness: 0.38, louver: true, balcony: false },
-    { wall: '#858e99', spandrel: '#6c7580', mullion: '#aab3bd', glassA: '#2f495e', glassB: '#486a85', wallR: 216, glassR: 90, cols: 6, rows: 4, padX: 8, padTop: 12, padBot: 54, metalness: 0.22, louver: false, balcony: false, corrugated: true }
+    // 0: High-tech DMC Azure Glass Curtain-Wall Tower (SBS/MBC/IT Tower style)
+    { wall: '#c7d8e8', spandrel: '#88aac7', mullion: '#e8eff7', glassA: '#4385b8', glassB: '#7bc0eb', glassDeep: '#24527a', wallR: 92, glassR: 18, cols: 8, rows: 4, padX: 3, padTop: 10, padBot: 14, metalness: 0.42, envBoost: 1.55, louver: false, balcony: false, glassTower: true },
+    // 1: Sleek Silver-Titanium Media Office Curtain Wall
+    { wall: '#aebcc9', spandrel: '#6e8196', mullion: '#dde5ef', glassA: '#366894', glassB: '#66a2cf', glassDeep: '#1d3e5e', wallR: 105, glassR: 20, cols: 8, rows: 4, padX: 3, padTop: 12, padBot: 16, metalness: 0.38, envBoost: 1.45, louver: false, balcony: false, glassTower: true },
+    // 2: Bright White-Silver Composite Media Center with Horizontal Louvers
+    { wall: '#dfe5ec', spandrel: '#c3cdd8', mullion: '#f1f5f9', glassA: '#3b739e', glassB: '#6ba7d1', glassDeep: '#214563', wallR: 135, glassR: 24, cols: 6, rows: 4, padX: 5, padTop: 16, padBot: 18, metalness: 0.28, envBoost: 1.35, louver: true, balcony: false, glassTower: true },
+    // 3: Bright Seoul Warm Limestone / Cream Stone Office Tower
+    { wall: '#e3d8c9', spandrel: '#cbbba6', mullion: '#f3ece2', glassA: '#3d6382', glassB: '#6a94b5', glassDeep: '#233f57', wallR: 198, glassR: 32, cols: 6, rows: 4, padX: 10, padTop: 18, padBot: 20, metalness: 0.08, envBoost: 1.1, louver: false, balcony: false, stone: true },
+    // 4: Sangam World Cup Park Bright Ivory Korean Apartments (clean white + glass balconies)
+    { wall: '#eef1ee', spandrel: '#d6ddd9', mullion: '#94a3b8', glassA: '#3d6785', glassB: '#6da0c2', glassDeep: '#244359', wallR: 214, glassR: 38, cols: 4, rows: 4, padX: 14, padTop: 16, padBot: 26, metalness: 0.04, envBoost: 1.0, louver: false, balcony: true, accentBar: '#7eb8a8' },
+    // 5: Bright Modern Korean Neighborhood Commercial/Residential (warm sandstone & crisp frames)
+    { wall: '#ded4c8', spandrel: '#c6b8a8', mullion: '#64748b', glassA: '#3d607a', glassB: '#6690ad', glassDeep: '#243d52', wallR: 218, glassR: 42, cols: 5, rows: 4, padX: 12, padTop: 20, padBot: 22, metalness: 0.05, envBoost: 1.0, louver: false, balcony: false, stone: true },
+    // 6: Contemporary Gunmetal & Sky-Mirror Steel Office Tower (bright reflections, not flat black!)
+    { wall: '#5c6d80', spandrel: '#435263', mullion: '#b4c2d1', glassA: '#3b79ab', glassB: '#70b2e0', glassDeep: '#1e4669', wallR: 98, glassR: 20, cols: 8, rows: 4, padX: 3, padTop: 12, padBot: 16, metalness: 0.45, envBoost: 1.55, louver: true, balcony: false, glassTower: true },
+    // 7: Modern Silver-White Architectural Facility / Station Hall
+    { wall: '#cfd7e0', spandrel: '#b0bac7', mullion: '#e8edf3', glassA: '#467ca6', glassB: '#76b0d9', glassDeep: '#254a69', wallR: 168, glassR: 44, cols: 6, rows: 4, padX: 7, padTop: 12, padBot: 46, metalness: 0.28, envBoost: 1.25, louver: false, balcony: false, corrugated: true },
   ];
 
   const st = styles[slot] || styles[1];
@@ -88,21 +97,26 @@ function buildFacadeSlotSet(slot, aniso, size, useBump) {
   ectx.fillStyle = '#000000';
   ectx.fillRect(0, 0, S, S);
   if (bctx) {
-    bctx.fillStyle = 'rgb(160,160,160)';
+    bctx.fillStyle = 'rgb(168,168,168)';
     bctx.fillRect(0, 0, S, S);
   }
 
+  // Subtle architectural panel seams / stone blocks / corrugated ribs
   if (st.corrugated) {
-    const step = Math.max(3, Math.round(8 * sc));
+    const step = Math.max(4, Math.round(10 * sc));
     for (let x = 0; x < S; x += step) {
-      ctx.fillStyle = (x / step) % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
+      ctx.fillStyle = (x / step) % 2 === 0 ? 'rgba(255,255,255,0.12)' : 'rgba(30,41,59,0.08)';
       ctx.fillRect(x, 0, Math.max(1, step >> 1), S);
     }
-  } else if (st.brick) {
-    const rowStep = Math.max(4, Math.round(12 * sc));
-    ctx.fillStyle = 'rgba(0,0,0,0.07)';
+  } else if (st.stone) {
+    const rowStep = Math.max(8, Math.round(18 * sc));
+    ctx.fillStyle = 'rgba(45, 55, 72, 0.08)';
     for (let y = 0; y < S; y += rowStep) {
       ctx.fillRect(0, y, S, 1);
+    }
+    const colStep = Math.max(16, Math.round(48 * sc));
+    for (let x = 0; x < S; x += colStep) {
+      ctx.fillRect(x, 0, 1, S);
     }
   }
 
@@ -112,20 +126,31 @@ function buildFacadeSlotSet(slot, aniso, size, useBump) {
   const padTop = Math.max(2, st.padTop * sc);
   const padBot = Math.max(3, st.padBot * sc);
 
+  // Horizontal architectural floor slabs & spandrel bands
   for (let r = 0; r < st.rows; r++) {
     const y0 = r * cellH;
     ctx.fillStyle = st.spandrel;
     ctx.fillRect(0, y0, S, padTop);
     ctx.fillRect(0, y0 + cellH - padBot, S, padBot);
-    ctx.fillStyle = 'rgba(0,0,0,0.22)';
-    ctx.fillRect(0, y0, S, Math.max(1, Math.round(2 * sc)));
+    // Crisp sunlit top highlight + underside slab shadow
+    ctx.fillStyle = 'rgba(255,255,255,0.22)';
+    ctx.fillRect(0, y0 + padTop - 2 * sc, S, Math.max(1, 2 * sc));
+    ctx.fillStyle = 'rgba(15,23,42,0.24)';
+    ctx.fillRect(0, y0, S, Math.max(1, 2.5 * sc));
+
+    if (st.accentBar && r === 0) {
+      ctx.fillStyle = st.accentBar;
+      ctx.fillRect(0, y0 + 2 * sc, S, Math.max(3, 6 * sc));
+    }
+
     if (bctx) {
-      bctx.fillStyle = 'rgb(205,205,205)';
+      bctx.fillStyle = 'rgb(225,225,225)';
       bctx.fillRect(0, y0, S, padTop);
       bctx.fillRect(0, y0 + cellH - padBot, S, padBot);
     }
   }
 
+  // Crisp architectural windows with sky reflections, interior depth & sharp aluminum mullions
   for (let r = 0; r < st.rows; r++) {
     for (let c = 0; c < st.cols; c++) {
       const x = c * cellW + padX;
@@ -133,60 +158,94 @@ function buildFacadeSlotSet(slot, aniso, size, useBump) {
       const w = Math.max(2, cellW - padX * 2);
       const h = Math.max(2, cellH - padTop - padBot);
 
+      // Sky-reflecting glass vertical gradient
       const grad = ctx.createLinearGradient(x, y, x, y + h);
       grad.addColorStop(0, st.glassB);
-      grad.addColorStop(0.55, st.glassA);
-      grad.addColorStop(1, '#142334');
+      grad.addColorStop(0.52, st.glassA);
+      grad.addColorStop(1, st.glassDeep);
       ctx.fillStyle = grad;
       ctx.fillRect(x, y, w, h);
 
-      if (rand() < 0.38) {
-        ctx.fillStyle = 'rgba(200, 215, 230, 0.12)';
-        ctx.fillRect(x + 1, y + 1, w - 2, h * (0.28 + rand() * 0.35));
+      // Crisp diagonal sky/cloud reflection sheen across glass panes
+      if (st.glassTower || rand() < 0.55) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.fillStyle = 'rgba(232, 246, 255, 0.20)';
+        ctx.beginPath();
+        ctx.moveTo(x - w * 0.1, y);
+        ctx.lineTo(x + w * 0.55, y);
+        ctx.lineTo(x + w * 0.15, y + h);
+        ctx.lineTo(x - w * 0.35, y + h);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
       }
 
+      // Subtle interior office ceiling light / Venetian blind variation
+      if (rand() < 0.42) {
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.18)';
+        ctx.fillRect(x + 2, y + 2, w - 4, h * (0.22 + rand() * 0.28));
+      } else if (rand() < 0.32) {
+        ctx.fillStyle = 'rgba(255, 244, 214, 0.14)';
+        ctx.fillRect(x + 2, y + h * 0.1, w - 4, h * 0.22);
+      }
+
+      // Recessed top window shadow for 3D depth
+      ctx.fillStyle = 'rgba(10, 20, 35, 0.28)';
+      ctx.fillRect(x, y, w, Math.max(2, 4 * sc));
+
+      // Sharp aluminum mullions & transoms
       ctx.strokeStyle = st.mullion;
-      ctx.lineWidth = Math.max(1, 2 * sc);
+      ctx.lineWidth = Math.max(1.2, 2.4 * sc);
       ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-      if (w > 22) {
+      if (w > 24) {
         ctx.fillStyle = st.mullion;
-        ctx.fillRect(x + w * 0.5 - 0.5, y, Math.max(1, 1.5 * sc), h);
+        ctx.fillRect(x + w * 0.5 - 1, y, Math.max(1.5, 2 * sc), h);
+      }
+      if (st.glassTower && h > 36) {
+        ctx.fillStyle = 'rgba(226, 236, 245, 0.55)';
+        ctx.fillRect(x, y + h * 0.62, w, Math.max(1, 1.5 * sc));
       }
 
       rctx.fillStyle = `rgb(${st.glassR},${st.glassR},${st.glassR})`;
       rctx.fillRect(x + 1, y + 1, w - 2, h - 2);
 
       if (bctx) {
-        bctx.fillStyle = 'rgb(76,76,76)';
+        bctx.fillStyle = 'rgb(64,64,64)';
         bctx.fillRect(x + 1, y + 1, w - 2, h - 2);
       }
 
+      // Korean apartment glass balustrade balcony
       if (st.balcony) {
         const railH = Math.round(h * 0.34);
         const railY = y + h - railH;
-        ctx.fillStyle = 'rgba(220, 226, 232, 0.72)';
-        ctx.fillRect(x - 1, railY, w + 2, Math.max(1.5, 3 * sc));
-        ctx.fillStyle = 'rgba(30, 41, 59, 0.45)';
-        ctx.fillRect(x, railY + 2, w, Math.max(1, railH - 2));
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.90)';
+        ctx.fillRect(x - 2, railY, w + 4, Math.max(2, 4 * sc));
+        ctx.fillStyle = 'rgba(71, 110, 145, 0.42)';
+        ctx.fillRect(x, railY + 3 * sc, w, Math.max(1, railH - 3 * sc));
       }
 
+      // Exterior metallic sun-shading fin/louver
       if (st.louver) {
-        ctx.fillStyle = 'rgba(226, 232, 240, 0.35)';
-        ctx.fillRect(x - 1, y - 2 * sc, w + 2, Math.max(1.5, 3 * sc));
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.62)';
+        ctx.fillRect(x - 1, y - 2 * sc, w + 2, Math.max(2, 3.5 * sc));
       }
 
-      const litProb = slot <= 1 || slot === 6 ? 0.56 : 0.44;
+      // Warm & cool night window illumination map
+      const litProb = slot <= 1 || slot === 6 ? 0.58 : 0.46;
       if (rand() < litProb) {
         const warm = rand();
-        const eCol = warm < 0.65 ? '#ffcf86' : warm < 0.88 ? '#ffe9bd' : '#b8deff';
+        const eCol = warm < 0.62 ? '#ffd28e' : warm < 0.86 ? '#ffebc4' : '#bce2ff';
         const eGrad = ectx.createLinearGradient(x, y, x, y + h);
         eGrad.addColorStop(0, eCol);
-        eGrad.addColorStop(1, '#7a5a2d');
+        eGrad.addColorStop(1, '#856434');
         ectx.fillStyle = eGrad;
         ectx.fillRect(x + 1, y + 1, w - 2, h - 2);
-        if (w > 22) {
+        if (w > 24) {
           ectx.fillStyle = '#000000';
-          ectx.fillRect(x + w * 0.5 - 0.5, y, Math.max(1, 1.5 * sc), h);
+          ectx.fillRect(x + w * 0.5 - 1, y, Math.max(1.5, 2 * sc), h);
         }
       }
     }
@@ -197,7 +256,8 @@ function buildFacadeSlotSet(slot, aniso, size, useBump) {
     roughnessMap: finalizeTexture(rghC, aniso, { srgb: false }),
     bumpMap: bmpC ? finalizeTexture(bmpC, aniso, { srgb: false }) : null,
     emissiveMap: finalizeTexture(emiC, aniso, { srgb: true }),
-    metalness: st.metalness
+    metalness: st.metalness,
+    envBoost: st.envBoost || 1.0,
   };
 }
 
@@ -212,54 +272,84 @@ function buildGroundFloorSet(aniso, size) {
   const ectx = emiC.getContext('2d');
   const rand = mulberry32(4242);
 
-  ctx.fillStyle = '#2d333d';
+  // Clean bright Korean granite ground-floor podium & columns (not pitch-black!)
+  ctx.fillStyle = '#adb7c4';
   ctx.fillRect(0, 0, S, S);
-  rctx.fillStyle = 'rgb(165,165,165)';
+  // Subtle granite stone horizontal joints
+  ctx.fillStyle = 'rgba(45, 55, 72, 0.14)';
+  for (let y = 0; y < S; y += Math.round(32 * sc)) {
+    ctx.fillRect(0, y, S, 2);
+  }
+  rctx.fillStyle = 'rgb(140,140,140)';
   rctx.fillRect(0, 0, S, S);
   ectx.fillStyle = '#000000';
   ectx.fillRect(0, 0, S, S);
 
   const bays = 4;
   const bw = S / bays;
+  const fasciaStyles = [
+    { bg: '#0c4a6e', accent: '#38bdf8' }, // Modern cafe / tech lobby
+    { bg: '#1e3a5f', accent: '#f8fafc' }, // Media office entrance
+    { bg: '#115e59', accent: '#5eead4' }, // Convenience / bakery
+    { bg: '#334155', accent: '#fbbf24' }, // Modern retail
+  ];
+
   for (let i = 0; i < bays; i++) {
     const x = i * bw + 10 * sc;
-    const y = 52 * sc;
+    const y = 66 * sc;
     const w = bw - 20 * sc;
-    const h = S - 76 * sc;
+    const h = S - 82 * sc;
 
+    // Bright reflective double-height lobby / retail storefront glass
     const g = ctx.createLinearGradient(x, y, x, y + h);
-    g.addColorStop(0, '#1f364d');
-    g.addColorStop(0.6, '#2a4054');
-    g.addColorStop(1, '#3d362c');
+    g.addColorStop(0, '#5a94bf');
+    g.addColorStop(0.45, '#3b6d94');
+    g.addColorStop(1, '#4f4638');
     ctx.fillStyle = g;
     ctx.fillRect(x, y, w, h);
 
-    const signColors = ['#1e3a5f', '#3b2f4a', '#26463b', '#4a3426'];
-    ctx.fillStyle = signColors[i % signColors.length];
-    ctx.fillRect(x - 1, 16 * sc, w + 2, 24 * sc);
+    // Diagonal glass reflection
+    ctx.fillStyle = 'rgba(235, 248, 255, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(x + 4 * sc, y);
+    ctx.lineTo(x + w * 0.45, y);
+    ctx.lineTo(x + w * 0.18, y + h);
+    ctx.lineTo(x + 4 * sc, y + h);
+    ctx.closePath();
+    ctx.fill();
 
-    ctx.strokeStyle = '#64748b';
-    ctx.lineWidth = Math.max(1, 3 * sc);
+    // Korean retail signage fascia band above shopfront
+    const fs = fasciaStyles[i % fasciaStyles.length];
+    ctx.fillStyle = fs.bg;
+    ctx.fillRect(x - 2, 16 * sc, w + 4, 38 * sc);
+    ctx.fillStyle = fs.accent;
+    ctx.fillRect(x + 12 * sc, 29 * sc, w * 0.56, 11 * sc);
+
+    // Brushed steel shopfront frame & doorway mullion
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = Math.max(1.5, 3 * sc);
     ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(x + w * 0.5 - 1.5 * sc, y, 3 * sc, h);
 
-    rctx.fillStyle = 'rgb(28,28,28)';
+    rctx.fillStyle = 'rgb(20,20,20)';
     rctx.fillRect(x + 1, y + 1, w - 2, h - 2);
 
-    if (rand() < 0.78) {
+    if (rand() < 0.85) {
       const eg = ectx.createLinearGradient(x, y, x, y + h);
-      eg.addColorStop(0, '#ffd494');
-      eg.addColorStop(1, '#b87c35');
+      eg.addColorStop(0, '#ffd89c');
+      eg.addColorStop(1, '#c4863b');
       ectx.fillStyle = eg;
       ectx.fillRect(x + 2, y + 2, w - 4, h - 4);
       ectx.fillStyle = '#e0f2fe';
-      ectx.fillRect(x + 10 * sc, 22 * sc, w - 20 * sc, 10 * sc);
+      ectx.fillRect(x + 12 * sc, 28 * sc, w * 0.56, 12 * sc);
     }
   }
 
   return {
     map: finalizeTexture(colC, aniso, { srgb: true }),
     roughnessMap: finalizeTexture(rghC, aniso, { srgb: false }),
-    emissiveMap: finalizeTexture(emiC, aniso, { srgb: true })
+    emissiveMap: finalizeTexture(emiC, aniso, { srgb: true }),
   };
 }
 
@@ -382,15 +472,16 @@ function buildRailTexture(aniso, size) {
 }
 
 function buildRooftopTexture(aniso) {
-  const S = 128;
+  const S = 256;
   const colC = makeCanvas(S);
   const ctx = colC.getContext('2d');
-  const tile = makeGrainPatternCanvas(808, 114, 118, 124, 30);
+  const tile = makeGrainPatternCanvas(808, 174, 180, 188, 22);
   ctx.fillStyle = ctx.createPattern(tile, 'repeat');
   ctx.fillRect(0, 0, S, S);
-  ctx.strokeStyle = 'rgba(30, 41, 59, 0.22)';
-  ctx.lineWidth = 1;
-  for (let p = 0; p < S; p += 32) {
+  // Crisp architectural precast roof slab seams
+  ctx.strokeStyle = 'rgba(71, 85, 105, 0.24)';
+  ctx.lineWidth = 2;
+  for (let p = 0; p < S; p += 64) {
     ctx.beginPath();
     ctx.moveTo(p, 0);
     ctx.lineTo(p, S);
@@ -398,6 +489,20 @@ function buildRooftopTexture(aniso) {
     ctx.lineTo(S, p);
     ctx.stroke();
   }
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.lineWidth = 1;
+  for (let p = 2; p < S; p += 64) {
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, S);
+    ctx.moveTo(0, p);
+    ctx.lineTo(S, p);
+    ctx.stroke();
+  }
+  // Subtle gravel/waterproofing membrane aggregate bands
+  ctx.fillStyle = 'rgba(148, 163, 184, 0.12)';
+  ctx.fillRect(8, 8, 48, 48);
+  ctx.fillRect(136, 136, 48, 48);
   return finalizeTexture(colC, aniso, { srgb: true });
 }
 
@@ -430,9 +535,9 @@ function buildWaterNormalMap(aniso) {
 
 export function createProceduralTextures(renderer, profile = { isMobile: false }) {
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
-  const aniso = Math.min(profile.isMobile ? 4 : 16, maxAniso || 4);
-  const facadeSize = profile.isMobile ? 256 : 512;
-  const useBump = !profile.isMobile;
+  const aniso = Math.min(profile.isMobile ? 8 : 16, maxAniso || 4);
+  const facadeSize = 512;
+  const useBump = true;
 
   const facades = [];
   for (let slot = 0; slot < 8; slot++) {

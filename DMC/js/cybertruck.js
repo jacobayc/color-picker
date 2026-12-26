@@ -8,11 +8,71 @@
 import * as THREE from 'three';
 
 export const CYBERTRUCK_WRAPS = {
-  steel: { name: '스테인리스', color: 0xaab2bc, metalness: 0.62, roughness: 0.34 },
+  steel: { name: '스테인리스', color: 0xadb6c0, metalness: 0.64, roughness: 0.34 },
   matteBlack: { name: '매트 블랙', color: 0x22262c, metalness: 0.35, roughness: 0.52 },
   cyberWhite: { name: '펄 화이트', color: 0xd8e0e8, metalness: 0.28, roughness: 0.28 },
   midnightBlue: { name: '미드나잇 블루', color: 0x1d3557, metalness: 0.62, roughness: 0.28 },
 };
+
+function createBrushedSteelTexture() {
+  const S = 256;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#edf1f6';
+  ctx.fillRect(0, 0, S, S);
+  for (let y = 0; y < S; y++) {
+    const v = 228 + Math.round((Math.sin(y * 1.9) * 0.5 + Math.cos(y * 7.3) * 0.5) * 14);
+    ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+    ctx.fillRect(0, y, S, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createTonneauTexture() {
+  const W = 512;
+  const H = 512;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#232830';
+  ctx.fillRect(0, 0, W, H);
+
+  // Horizontal interlocking armored slats of the Tesla Cybertruck motorized Vault cover
+  const slats = 18;
+  const slatH = H / slats;
+  for (let i = 0; i < slats; i++) {
+    const y = i * slatH;
+    const grad = ctx.createLinearGradient(0, y, 0, y + slatH);
+    grad.addColorStop(0.0, '#12161c');
+    grad.addColorStop(0.14, '#39414d');
+    grad.addColorStop(0.5, '#2b313c');
+    grad.addColorStop(0.86, '#1f242c');
+    grad.addColorStop(1.0, '#0d1015');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, y, W, slatH);
+    // Subtle metallic bevel highlight on each slat edge
+    ctx.fillStyle = 'rgba(186, 206, 232, 0.14)';
+    ctx.fillRect(0, y + 3, W, 2);
+  }
+  // Subtle recessed dark side channels along left/right vault rails
+  ctx.fillStyle = 'rgba(8, 10, 14, 0.65)';
+  ctx.fillRect(0, 0, 20, H);
+  ctx.fillRect(W - 20, 0, 20, H);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  return tex;
+}
 
 function createContactShadowTexture() {
   const c = document.createElement('canvas');
@@ -54,22 +114,27 @@ export function createCybertruckRig(isMobile = false) {
   contactShadow.position.y = 0.03;
   root.add(contactShadow);
 
-  // 1. Materials (matching /3d/index.html createCybertruck3D with crisp PBR reflections)
+  // 1. Materials (cold-rolled brushed stainless exoskeleton + ribbed dark vault cover)
+  const brushedSteelTex = createBrushedSteelTexture();
+  const tonneauTex = createTonneauTexture();
   const steelMat = new THREE.MeshStandardMaterial({
     color: CYBERTRUCK_WRAPS.steel.color,
+    map: brushedSteelTex,
     metalness: CYBERTRUCK_WRAPS.steel.metalness,
     roughness: CYBERTRUCK_WRAPS.steel.roughness,
-    envMapIntensity: 1.35,
+    envMapIntensity: 1.08,
   });
   const trimMat = new THREE.MeshStandardMaterial({
     color: 0x1b1e23,
-    metalness: 0.16,
-    roughness: 0.82,
+    metalness: 0.18,
+    roughness: 0.78,
   });
-  const bedMat = new THREE.MeshStandardMaterial({
-    color: 0x14171b,
-    metalness: 0.1,
-    roughness: 0.92,
+  const tonneauMat = new THREE.MeshStandardMaterial({
+    map: tonneauTex,
+    color: 0x8690a0,
+    metalness: 0.36,
+    roughness: 0.56,
+    envMapIntensity: 0.78,
   });
   const tireMat = new THREE.MeshStandardMaterial({
     color: 0x15171a,
@@ -82,7 +147,7 @@ export function createCybertruckRig(isMobile = false) {
     emissiveIntensity: 0.35,
     metalness: 0.45,
     roughness: 0.14,
-    envMapIntensity: 1.5,
+    envMapIntensity: 1.45,
   });
   const plateMat = new THREE.MeshStandardMaterial({
     color: 0xd8dde3,
@@ -98,7 +163,7 @@ export function createCybertruckRig(isMobile = false) {
   const taillightMat = new THREE.MeshStandardMaterial({
     color: 0x550000,
     emissive: 0xff1a1a,
-    emissiveIntensity: 1.15,
+    emissiveIntensity: 1.25,
     roughness: 0.2,
   });
   const reverseLightMat = new THREE.MeshStandardMaterial({
@@ -161,24 +226,44 @@ export function createCybertruckRig(isMobile = false) {
   bodyMesh.receiveShadow = true;
   bodyPivot.add(bodyMesh);
 
-  // Vault bed floor & sail pillar rails
-  const bedFloor = new THREE.Mesh(
-    new THREE.BoxGeometry(width - 0.38, 0.04, 1.38),
-    bedMat
+  // Motorized dark ribbed Vault tonneau cover sitting flush on top of the rear wedge deck (-0.92..-2.29)
+  const tonneauDz = 1.37;
+  const tonneauDy = 0.243;
+  const tonneauLen = Math.hypot(tonneauDz, tonneauDy);
+  const tonneauAngle = Math.atan2(tonneauDy, tonneauDz);
+  const tonneauCover = new THREE.Mesh(
+    new THREE.BoxGeometry(1.52, 0.028, tonneauLen),
+    tonneauMat
   );
-  bedFloor.position.set(0, 1.11, -1.52);
-  bedFloor.rotation.x = 0.175;
-  bodyPivot.add(bedFloor);
+  tonneauCover.position.set(0, 1.304, -1.605);
+  tonneauCover.rotation.x = -tonneauAngle;
+  bodyPivot.add(tonneauCover);
 
+  // Brushed sail-pillar edge moldings flanking the Vault tonneau cover
   for (const side of [-1, 1]) {
     const sailRail = new THREE.Mesh(
-      new THREE.BoxGeometry(0.11, 0.07, 1.98),
-      steelMat
+      new THREE.BoxGeometry(0.10, 0.042, tonneauLen + 0.06),
+      trimMat
     );
-    sailRail.position.set(side * (halfW - 0.12), 1.28, -1.24);
-    sailRail.rotation.x = 0.175;
+    sailRail.position.set(side * 0.815, 1.312, -1.60);
+    sailRail.rotation.x = -tonneauAngle;
     bodyPivot.add(sailRail);
   }
+
+  // Crisp matte-black rear tailgate top spoiler lip & lightbar bezel
+  const tailgateLip = new THREE.Mesh(
+    new THREE.BoxGeometry(1.88, 0.036, 0.065),
+    trimMat
+  );
+  tailgateLip.position.set(0, 1.162, -2.315);
+  bodyPivot.add(tailgateLip);
+
+  const rearBezel = new THREE.Mesh(
+    new THREE.BoxGeometry(width - 0.05, 0.092, 0.042),
+    trimMat
+  );
+  rearBezel.position.set(0, 0.96, -2.348);
+  bodyPivot.add(rearBezel);
 
   // 3. Lower chassis, curved wrap-around front bumper, plate & skid plate
   const lowerChassis = new THREE.Mesh(

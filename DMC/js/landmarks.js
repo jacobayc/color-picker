@@ -123,11 +123,14 @@ function makeSharedFacadeMat(tset, tint = 0xffffff, emissiveHex = 0xfff1d6) {
     color: tint,
     map: tset.map,
     roughnessMap: tset.roughnessMap,
+    bumpMap: tset.bumpMap || null,
+    bumpScale: tset.bumpMap ? 0.06 : 0,
     emissive: new THREE.Color(emissiveHex),
     emissiveMap: tset.emissiveMap,
     emissiveIntensity: 0.0,
     metalness: tset.metalness,
-    roughness: 1.0
+    roughness: 1.0,
+    envMapIntensity: tset.envBoost || 1.25
   });
 }
 
