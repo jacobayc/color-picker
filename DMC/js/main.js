@@ -445,10 +445,13 @@ async function boot() {
       customKey,
       customDomain,
       skipCache,
-      onStatus({ state, message }) {
+      onStatus({ state, message, keySource }) {
         if (vworldStatusEl) {
           vworldStatusEl.dataset.state = state;
           vworldStatusEl.textContent = message;
+        }
+        if (vworldKeyInput && keySource === 'netlify' && !vworldKeyInput.value) {
+          vworldKeyInput.placeholder = '✓ Netlify 키 자동 연결됨 (직접 입력 시 덮어씀)';
         }
         if (gisBadgeEl) {
           if (state === 'connected') {
@@ -483,8 +486,16 @@ async function boot() {
       const k = vworldKeyInput ? vworldKeyInput.value.trim() : '';
       const d = vworldDomainInput ? vworldDomainInput.value.trim() : '';
       try {
-        if (k) localStorage.setItem('dmc_vworld_key', k);
-        if (vworldDomainInput) localStorage.setItem('dmc_vworld_domain', d);
+        if (k) {
+          localStorage.setItem('dmc_vworld_key', k);
+        } else {
+          // Leaving the key input blank restores Netlify VWORLD_API_KEY automatically
+          localStorage.removeItem('dmc_vworld_key');
+        }
+        if (vworldDomainInput) {
+          if (d) localStorage.setItem('dmc_vworld_domain', d);
+          else localStorage.removeItem('dmc_vworld_domain');
+        }
       } catch {
         // Ignore storage write errors
       }

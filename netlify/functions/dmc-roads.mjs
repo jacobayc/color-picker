@@ -2,17 +2,70 @@ export const config = {
   path: '/api/dmc-roads',
 };
 
+function readEnv(name) {
+  try {
+    const val = globalThis.Netlify?.env?.get?.(name);
+    if (val) return String(val).trim();
+  } catch {
+    // Fallback to process.env
+  }
+  return String(process.env[name] || '').trim();
+}
+
 function jsonResponse(payload, status = 200, maxAge = 86400) {
   return new Response(JSON.stringify(payload), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': status === 200 ? `public, max-age=${maxAge}, s-maxage=${maxAge}` : 'no-store',
+      'Cache-Control': status === 200 && maxAge > 0 ? `public, max-age=${maxAge}, s-maxage=${maxAge}` : 'no-store',
+      'Netlify-CDN-Cache-Control': status === 200 && maxAge > 0 ? `public, max-age=${maxAge}` : 'no-store',
     },
   });
 }
 
-async function fetchVWorldLayer({ apiKey, domain, dataName, bbox, size = 1000 }) {
+function lonLatToMercator(lon, lat) {
+  const x = (lon * 20037508.34) / 180;
+  const y = (Math.log(Math.tan(((90 + lat) * Math.PI) / 360)) / (Math.PI / 180)) * (20037508.34 / 180);
+  return [x, y];
+}
+
+async function fetchVWorldWfsLayer({ apiKey, domain, typeName, bboxMerc, maxFeatures = 1000 }) {
+  const params = new URLSearchParams({
+    SERVICE: 'WFS',
+    VERSION: '1.1.0',
+    REQUEST: 'GetFeature',
+    TYPENAME: typeName.toLowerCase(),
+    BBOX: bboxMerc,
+    SRSNAME: 'EPSG:900913',
+    OUTPUT: 'application/json',
+    MAXFEATURES: String(maxFeatures),
+    EXCEPTIONS: 'text/xml',
+    KEY: apiKey,
+  });
+  if (domain) params.set('DOMAIN', domain);
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+  try {
+    const res = await fetch(`https://api.vworld.kr/req/wfs?${params.toString()}`, {
+      signal: controller.signal,
+    });
+    if (!res.ok) return { features: [], status: `HTTP_${res.status}` };
+    const text = await res.text();
+    if (!text.trim().startsWith('{')) {
+      return { features: [], status: 'WFS_XML_ERROR', message: text.slice(0, 220) };
+    }
+    const json = JSON.parse(text);
+    const features = Array.isArray(json?.features) ? json.features : [];
+    return { status: 'OK', features };
+  } catch (err) {
+    return { features: [], status: 'TIMEOUT_OR_BLOCKED', message: String(err?.message || err) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchVWorldDataLayer({ apiKey, domain, dataName, bboxWgs84, size = 1000 }) {
   const params = new URLSearchParams({
     service: 'data',
     request: 'GetFeature',
@@ -26,7 +79,7 @@ async function fetchVWorldLayer({ apiKey, domain, dataName, bbox, size = 1000 })
     page: '1',
     geometry: 'true',
     attribute: 'true',
-    geomFilter: `BOX(${bbox})`,
+    geomFilter: `BOX(${bboxWgs84})`,
   });
   if (domain) params.set('domain', domain);
 
@@ -54,9 +107,9 @@ async function fetchVWorldLayer({ apiKey, domain, dataName, bbox, size = 1000 })
 
 /**
  * Server-side fallback proxy for VWorld Sangam DMC road layers:
- *  - LT_P_MOCTNODE (intersection nodes & names)
- *  - LT_L_MOCTLINK (traffic road centerlines, lane counts, speed limits, road names)
- *  - LT_C_UPISUQ151 (urban planning road footprint polygons)
+ *  - WFS lt_p_moctnode (intersection nodes & names)
+ *  - WFS lt_l_moctlink (traffic road centerlines, lane counts, speed limits, road names)
+ *  - Data API LT_C_UPISUQ151 (urban planning road footprint polygons)
  */
 export default async function handler(req, _context) {
   if (req.method !== 'GET') {
@@ -64,19 +117,28 @@ export default async function handler(req, _context) {
   }
 
   const headerKey = (req.headers.get('x-vworld-key') || '').trim();
-  const apiKey = headerKey || (process.env.VWORLD_API_KEY || '').trim();
+  const apiKey = headerKey || readEnv('VWORLD_API_KEY');
   if (!apiKey) {
     return jsonResponse({ error: 'VWORLD_API_KEY not configured', nodeFeatures: [], linkFeatures: [], polyFeatures: [] }, 400, 0);
   }
 
+  const headerDomain = (req.headers.get('x-vworld-domain') || '').trim();
   const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || '';
-  const domain = (process.env.VWORLD_API_DOMAIN || '').trim() || (host ? `https://${host}` : '');
-  const bbox = '126.8775,37.5725,126.9032,37.5895';
+  const domain = headerDomain || readEnv('VWORLD_API_DOMAIN') || (host ? `https://${host}` : '');
+
+  const minLon = 126.8775;
+  const minLat = 37.5725;
+  const maxLon = 126.9032;
+  const maxLat = 37.5895;
+  const bboxWgs84 = `${minLon},${minLat},${maxLon},${maxLat}`;
+  const [minMx, minMy] = lonLatToMercator(minLon, minLat);
+  const [maxMx, maxMy] = lonLatToMercator(maxLon, maxLat);
+  const bboxMerc = `${minMx.toFixed(1)},${minMy.toFixed(1)},${maxMx.toFixed(1)},${maxMy.toFixed(1)}`;
 
   const [nodesRes, linksRes, polysRes] = await Promise.all([
-    fetchVWorldLayer({ apiKey, domain, dataName: 'LT_P_MOCTNODE', bbox, size: 1000 }),
-    fetchVWorldLayer({ apiKey, domain, dataName: 'LT_L_MOCTLINK', bbox, size: 1000 }),
-    fetchVWorldLayer({ apiKey, domain, dataName: 'LT_C_UPISUQ151', bbox, size: 800 }),
+    fetchVWorldWfsLayer({ apiKey, domain, typeName: 'lt_p_moctnode', bboxMerc, maxFeatures: 1000 }),
+    fetchVWorldWfsLayer({ apiKey, domain, typeName: 'lt_l_moctlink', bboxMerc, maxFeatures: 1000 }),
+    fetchVWorldDataLayer({ apiKey, domain, dataName: 'LT_C_UPISUQ151', bboxWgs84, size: 800 }),
   ]);
 
   if (!linksRes.features.length) {
@@ -84,7 +146,7 @@ export default async function handler(req, _context) {
       {
         ok: false,
         status: linksRes.status,
-        error: linksRes.error || null,
+        error: linksRes.error || linksRes.message || null,
         nodeFeatures: [],
         linkFeatures: [],
         polyFeatures: [],
