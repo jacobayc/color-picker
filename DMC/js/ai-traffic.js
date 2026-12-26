@@ -314,38 +314,54 @@ export function buildAITraffic(scene, { isMobile = false, getSignalState, getRoa
 
   const activeCount = isMobile ? 10 : fleetConfigs.length;
 
-  function buildRouteSegments(nodeIds) {
+  let activeNodes = SANGAM_NODES;
+  let activeLookup = edgeLookup;
+
+  function buildRouteSegments(nodeIds, nodesMap = activeNodes, lookupMap = activeLookup) {
     const segs = [];
     for (let i = 0; i < nodeIds.length; i++) {
       const fromId = nodeIds[i];
       const toId = nodeIds[(i + 1) % nodeIds.length];
-      const a = SANGAM_NODES[fromId];
-      const b = SANGAM_NODES[toId];
-      const edge = edgeLookup.get(`${fromId}->${toId}`) || { width: 16, lanes: 4, axis: 'nwse' };
-      const dx = b.x - a.x;
-      const dz = b.z - a.z;
-      const len = Math.hypot(dx, dz) || 1;
-      segs.push({
-        fromId,
-        toId,
-        ax: a.x,
-        az: a.z,
-        bx: b.x,
-        bz: b.z,
-        ux: dx / len,
-        uz: dz / len,
-        len,
-        width: edge.width,
-        lanes: edge.lanes,
-        axis: edge.axis || 'nwse',
-        toSignal: !!b.signal,
-        stopDistFromEnd: b.signal ? edge.width * 0.55 + 7.2 : 0,
-      });
+      const a = nodesMap[fromId];
+      const b = nodesMap[toId];
+      if (!a || !b) continue;
+      const edge = lookupMap.get(`${fromId}->${toId}`) || { width: 16, lanes: 4, axis: 'nwse' };
+      let pts = [[a.x, a.z], [b.x, b.z]];
+      if (Array.isArray(edge.pts) && edge.pts.length >= 2) {
+        pts = edge.from === fromId ? edge.pts : [...edge.pts].reverse();
+      }
+      for (let k = 0; k < pts.length - 1; k++) {
+        const ax = pts[k][0];
+        const az = pts[k][1];
+        const bx = pts[k + 1][0];
+        const bz = pts[k + 1][1];
+        const dx = bx - ax;
+        const dz = bz - az;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.8) continue;
+        const isLastSubSeg = k === pts.length - 2;
+        segs.push({
+          fromId,
+          toId,
+          ax,
+          az,
+          bx,
+          bz,
+          ux: dx / len,
+          uz: dz / len,
+          len,
+          width: edge.width || 16,
+          lanes: edge.lanes || 4,
+          axis: edge.axis || 'nwse',
+          toSignal: isLastSubSeg && !!b.signal,
+          stopDistFromEnd: isLastSubSeg && b.signal ? (edge.width || 16) * 0.55 + 7.2 : 0,
+        });
+      }
     }
     return segs;
   }
 
-  const routeSegTables = SANGAM_AI_ROUTES.map((r) => buildRouteSegments(r.nodes));
+  let routeSegTables = SANGAM_AI_ROUTES.map((r) => buildRouteSegments(r.nodes));
 
   for (let i = 0; i < activeCount; i++) {
     const cfg = fleetConfigs[i];
@@ -626,6 +642,41 @@ export function buildAITraffic(scene, { isMobile = false, getSignalState, getRoa
     trainWinMat.emissiveIntensity = 0.15 + nf * 1.6;
   }
 
+  function setRoadNetwork({ nodes, edges, aiRoutes }) {
+    if (!nodes || !edges || !Array.isArray(aiRoutes) || !aiRoutes.length) return;
+    const nextLookup = new Map();
+    for (const e of edges) {
+      nextLookup.set(`${e.from}->${e.to}`, e);
+      if (!e.oneWay) nextLookup.set(`${e.to}->${e.from}`, e);
+    }
+    const nextTables = aiRoutes
+      .map((r) => buildRouteSegments(r.nodes, nodes, nextLookup))
+      .filter((t) => t.length >= 3);
+    if (!nextTables.length) return;
+
+    activeNodes = nodes;
+    activeLookup = nextLookup;
+    routeSegTables = nextTables;
+
+    for (let i = 0; i < agents.length; i++) {
+      const a = agents[i];
+      const segs = routeSegTables[i % routeSegTables.length];
+      const segIdx = (i * 2) % segs.length;
+      const seg = segs[segIdx];
+      const laneOff = a.laneSlot === 1
+        ? Math.max(2.4, seg.width * 0.35)
+        : Math.max(2.0, seg.width * 0.19);
+      const rx = -seg.uz;
+      const rz = seg.ux;
+      a.segs = segs;
+      a.segIdx = segIdx;
+      a.dist = seg.len * ((i * 0.27) % 0.8 + 0.1);
+      a.x = seg.ax + seg.ux * a.dist + rx * laneOff;
+      a.z = seg.az + seg.uz * a.dist + rz * laneOff;
+      a.yaw = Math.atan2(seg.ux, seg.uz);
+    }
+  }
+
   // Place all vehicles on road at frame 0
   update(0.016, 9999, 9999);
 
@@ -635,5 +686,6 @@ export function buildAITraffic(scene, { isMobile = false, getSignalState, getRoa
     update,
     resolvePlayerCollision,
     setNightFactor,
+    setRoadNetwork,
   };
 }

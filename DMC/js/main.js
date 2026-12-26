@@ -16,6 +16,7 @@ import { createCybertruckRig, CybertruckAudio, CYBERTRUCK_WRAPS } from './cybert
 import { buildAITraffic } from './ai-traffic.js';
 import { createVehicleController } from './vehicle-physics.js';
 import { createMinimap } from './minimap-hud.js';
+import { loadLiveVWorldRoadNetwork } from './vworld-road-loader.js';
 
 const IS_MOBILE = window.matchMedia('(max-width: 820px)').matches || /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
 const PROFILE = {
@@ -411,6 +412,7 @@ async function boot() {
   if (resetBtn) resetBtn.addEventListener('click', resetToSpot);
 
   window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
     if (e.code === 'KeyC') {
       controller.cycleCamMode();
       syncCamBtn();
@@ -421,6 +423,74 @@ async function boot() {
       applyTimeOfDay(order[(order.indexOf(currentTimeMode) + 1) % order.length]);
     }
   });
+
+  // =========================================================================
+  // Live VWorld 2D Data API 2.0 Road Network Synchronization
+  // =========================================================================
+  const gisBadgeEl = document.getElementById('gisSourceBadge');
+  const vworldStatusEl = document.getElementById('vworldStatusText');
+  const vworldDomainInput = document.getElementById('vworldDomainInput');
+  const vworldKeyInput = document.getElementById('vworldKeyInput');
+  const vworldSyncBtn = document.getElementById('vworldSyncBtn');
+
+  try {
+    const savedDomain = localStorage.getItem('dmc_vworld_domain') || '';
+    if (vworldDomainInput && savedDomain) vworldDomainInput.value = savedDomain;
+  } catch {
+    // Ignore storage read errors
+  }
+
+  async function syncLiveVWorldRoads({ customKey = '', customDomain = '', skipCache = false, announce = false } = {}) {
+    const net = await loadLiveVWorldRoadNetwork({
+      customKey,
+      customDomain,
+      skipCache,
+      onStatus({ state, message }) {
+        if (vworldStatusEl) {
+          vworldStatusEl.dataset.state = state;
+          vworldStatusEl.textContent = message;
+        }
+        if (gisBadgeEl) {
+          if (state === 'connected') {
+            gisBadgeEl.dataset.state = 'connected';
+            gisBadgeEl.textContent = 'VWORLD';
+            gisBadgeEl.title = message;
+          } else {
+            gisBadgeEl.dataset.state = 'builtin';
+            gisBadgeEl.textContent = 'GIS 63';
+            gisBadgeEl.title = message;
+          }
+        }
+      },
+    });
+
+    if (net && net.edges && net.edges.length >= 6) {
+      roadWorld.setRoadNetwork(net);
+      roadWorld.setNightFactor(TIME_PRESETS[currentTimeMode].nightFactor);
+      aiTraffic.setRoadNetwork(net);
+      minimap.setRoadNetwork(net);
+      showToast(`🛰️ VWorld 실시간 도로 연동 완료 (${net.stats.mergedEdges}개 구간)`, 'info');
+      return net;
+    }
+    if (announce && vworldStatusEl) {
+      showToast(vworldStatusEl.textContent, 'warn');
+    }
+    return null;
+  }
+
+  if (vworldSyncBtn) {
+    vworldSyncBtn.addEventListener('click', () => {
+      const k = vworldKeyInput ? vworldKeyInput.value.trim() : '';
+      const d = vworldDomainInput ? vworldDomainInput.value.trim() : '';
+      try {
+        if (k) localStorage.setItem('dmc_vworld_key', k);
+        if (vworldDomainInput) localStorage.setItem('dmc_vworld_domain', d);
+      } catch {
+        // Ignore storage write errors
+      }
+      syncLiveVWorldRoads({ customKey: k, customDomain: d, skipCache: true, announce: true });
+    });
+  }
 
   // =========================================================================
   // Mobile Racing Controls (Left Thumb Steering + Right Ergonomic Pedals)
@@ -485,12 +555,17 @@ async function boot() {
     roadWorld,
     aiTraffic,
     cybertruck,
+    minimap,
     applyTimeOfDay,
+    syncLiveVWorldRoads,
     spawns: SANGAM_SPAWNS,
   };
 
   updateLoading(100, '상암 DMC 주행 준비 완료!');
   hideLoading();
+
+  // Kick off non-blocking live VWorld road sync immediately after first frame!
+  syncLiveVWorldRoads({ announce: false });
 
   // =========================================================================
   // Main 60 FPS Render Loop

@@ -50,6 +50,7 @@
     <div class="road-pill">
       <span id="speedLimitBadge" class="speed-limit-sign">50</span>
       <span id="roadNameText" class="road-name">성암로</span>
+      <span id="gisSourceBadge" class="gis-badge" data-state="builtin" title="상암 정밀 도로망">GIS</span>
     </div>
     <div id="signalHudBox" class="signal-pill">
       <div class="mini-signal-box" aria-label="전방 신호등">
@@ -85,6 +86,16 @@
         <h2>상암 DMC 드라이브</h2>
       </div>
       <button id="drawerCloseBtn" class="icon-close" type="button" aria-label="닫기">✕</button>
+    </div>
+
+    <div class="drawer-section">
+      <h3>국토교통부 VWorld 실시간 도로 데이터</h3>
+      <div id="vworldStatusText" class="vworld-status" data-state="loading">VWorld 실시간 도로 데이터 확인 중...</div>
+      <div class="vworld-form">
+        <input id="vworldDomainInput" class="vworld-input" type="text" autocomplete="off" spellcheck="false" placeholder="발급 시 등록한 서비스URL (자동 감지)" />
+        <input id="vworldKeyInput" class="vworld-input" type="password" autocomplete="off" spellcheck="false" placeholder="VWorld API 키 (Netlify 환경변수 자동 연동)" />
+        <button id="vworldSyncBtn" class="chip-btn is-active vworld-sync-btn" type="button">🔄 VWorld 도로 데이터 실시간 연동</button>
+      </div>
     </div>
 
     <div class="drawer-section">

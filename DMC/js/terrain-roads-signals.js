@@ -1,11 +1,14 @@
 /**
- * Sangam DMC Terrain + Pixel-Accurate Korean Roads + Authentic Road Markings
- * + 11 Working Korean 4-Lens Horizontal Traffic Signal Gantries + Railway + Bulgwangcheon Stream.
+ * Sangam DMC Terrain + Multi-Lane Curved Korean Roads (2/4/6/8-Lane & Median/Curb Bus Lanes & 1-Way)
+ * + VWorld Live Road Hot-Swap Engine (LT_L_MOCTLINK + LT_P_MOCTNODE + LT_C_UPISUQ151)
+ * + Authentic Korean Pavement Markings + Working 4-Lens Horizontal Traffic Signal Gantries
+ * + Gyeongui-Jungang/AREX Railway + Bulgwangcheon Stream.
  */
 import * as THREE from 'three';
-import { W_W, W_H, DEM_W, DEM_H, DEM, getElev, distToSegmentSq } from './geo-utils.js';
+import { W_W, W_H, DEM_W, DEM_H, DEM, getElev, distToSegmentSq, parsePolygon, triangulatePoly } from './geo-utils.js';
 import { SANGAM_NODES, SANGAM_EDGES, SANGAM_RAIL, SANGAM_STREAM } from '../data/sangam-roads.js';
 
+const POLY_ROAD_OFFSET_Y = 0.20;
 const ROAD_OFFSET_Y = 0.28;
 const JUNCTION_OFFSET_Y = 0.31;
 const MARKING_OFFSET_Y = 0.34;
@@ -19,33 +22,32 @@ function hash2(x, y) {
 }
 
 /**
- * Generates crisp 512x512 POT Korean road asphalt texture with:
- *  - Fine dark asphalt aggregate grain + subtle tire tracks per lane
- *  - Double yellow solid centerline
- *  - White dashed lane dividers (matching exact lane count: 4 or 6)
- *  - Optional Seoul blue bus-only lane line on outer lanes
- *  - Solid white shoulder edge lines
+ * Generates crisp 512x512 POT Korean road asphalt texture supporting:
+ *  - 2, 4, 6, 8 two-way lanes (single yellow centerline for 2-lane, double yellow for >=4-lane)
+ *  - Seoul curb blue bus-only lanes (`busLane && busLaneType !== 'median'`)
+ *  - Seoul median central blue bus-only lanes (`busLane && busLaneType === 'median'`, e.g. 수색로!)
+ *  - 1-way roads & ramps (`oneWay === true`: white edge lines + dashed white lanes, no yellow centerline)
  */
-function createKoreanRoadTexture(lanes, busLane, maxAniso) {
+function createKoreanRoadTexture({ lanes = 4, busLane = false, busLaneType = 'curb', oneWay = false }, maxAniso) {
   const S = 512;
   const c = document.createElement('canvas');
   c.width = S;
   c.height = S;
   const ctx = c.getContext('2d');
 
-  // 1. Rich dark asphalt aggregate base using fast ImageData
+  const totalLanes = Math.max(1, Math.min(8, lanes));
+
+  // 1. Rich dark charcoal asphalt aggregate base + subtle tire-track wear along lane centers
   const imgData = ctx.createImageData(S, S);
   const d = imgData.data;
-  const halfLanes = lanes / 2;
   for (let y = 0; y < S; y++) {
     for (let x = 0; x < S; x++) {
       const n1 = hash2(x, y);
       const n2 = hash2(x >> 2, y >> 2);
-      // Subtle darker tire-track wear along lane centers
       const u = x / S;
-      const lanePos = Math.abs((u * lanes) % 1 - 0.5) * 2; // 0 at lane center, 1 at line
-      const tireWear = (Math.exp(-((lanePos - 0.36) ** 2) * 22)) * 9;
-      const base = 44 + (n1 - 0.5) * 16 + (n2 - 0.5) * 10 - tireWear;
+      const lanePos = Math.abs(((u * totalLanes) % 1) - 0.5) * 2;
+      const tireWear = Math.exp(-((lanePos - 0.36) ** 2) * 22) * 9;
+      const base = 43 + (n1 - 0.5) * 16 + (n2 - 0.5) * 10 - tireWear;
       const idx = (y * S + x) * 4;
       d[idx] = Math.max(22, Math.min(82, base));
       d[idx + 1] = Math.max(24, Math.min(85, base + 2));
@@ -55,41 +57,62 @@ function createKoreanRoadTexture(lanes, busLane, maxAniso) {
   }
   ctx.putImageData(imgData, 0, 0);
 
-  // 2. Solid white outer edge lines (u = 0.03 & u = 0.97)
+  // 2. Solid white shoulder edge lines
   ctx.fillStyle = '#e5e9ef';
-  ctx.fillRect(Math.round(S * 0.022), 0, 6, S);
-  ctx.fillRect(Math.round(S * 0.978) - 6, 0, 6, S);
+  ctx.fillRect(Math.round(S * 0.024), 0, 6, S);
+  ctx.fillRect(Math.round(S * 0.976) - 6, 0, 6, S);
 
-  // 3. Double yellow solid centerline (Korean arterial standard!)
-  ctx.fillStyle = '#f5be18';
-  ctx.fillRect(S / 2 - 7, 0, 5, S);
-  ctx.fillRect(S / 2 + 2, 0, 5, S);
+  if (oneWay) {
+    const usableW = S * 0.94;
+    const x0 = S * 0.03;
+    const lw = usableW / totalLanes;
+    ctx.fillStyle = '#eef2f6';
+    for (let l = 1; l < totalLanes; l++) {
+      const lx = Math.round(x0 + l * lw);
+      ctx.fillRect(lx - 3, 28, 6, 108);
+      ctx.fillRect(lx - 3, 284, 6, 108);
+    }
+  } else if (totalLanes <= 2) {
+    // Korean 2-lane local/collector street: crisp single solid yellow centerline
+    ctx.fillStyle = '#f5be18';
+    ctx.fillRect(S / 2 - 3, 0, 6, S);
+  } else {
+    // Korean >=4-lane arterial road: double yellow solid centerline
+    ctx.fillStyle = '#f5be18';
+    ctx.fillRect(S / 2 - 7, 0, 5, S);
+    ctx.fillRect(S / 2 + 2, 0, 5, S);
 
-  // 4. Lane dividers per direction
-  const usableHalf = S * 0.455;
-  const laneW = usableHalf / halfLanes;
-  for (let side of [-1, 1]) {
-    for (let l = 1; l < halfLanes; l++) {
-      const lx = Math.round(S / 2 + side * (l * laneW + 8));
-      const isBusDivider = busLane && l === halfLanes - 1;
-      if (isBusDivider) {
-        // Seoul Blue Bus-Only Lane solid line!
-        ctx.fillStyle = '#2480eb';
-        ctx.fillRect(lx - 4, 0, 8, S);
-      } else {
-        // Crisp white dashed lane dividers (2 dashes per 16m tile -> 3m dash, 5m gap)
-        ctx.fillStyle = '#eef2f6';
-        ctx.fillRect(lx - 3, 28, 6, 108);
-        ctx.fillRect(lx - 3, 284, 6, 108);
+    const halfLanes = Math.max(2, Math.floor(totalLanes / 2));
+    const usableHalf = S * 0.452;
+    const laneW = usableHalf / halfLanes;
+    const isMedianBus = busLane && busLaneType === 'median';
+    const isCurbBus = busLane && busLaneType !== 'median';
+
+    // Subtle blue lane tint on bus-only lanes
+    if (isMedianBus) {
+      ctx.fillStyle = 'rgba(30, 122, 232, 0.16)';
+      ctx.fillRect(Math.round(S / 2 - laneW - 6), 0, Math.round(laneW - 2), S);
+      ctx.fillRect(Math.round(S / 2 + 8), 0, Math.round(laneW - 2), S);
+    } else if (isCurbBus) {
+      ctx.fillStyle = 'rgba(30, 122, 232, 0.14)';
+      ctx.fillRect(Math.round(S * 0.032), 0, Math.round(laneW - 8), S);
+      ctx.fillRect(Math.round(S * 0.968 - laneW + 8), 0, Math.round(laneW - 8), S);
+    }
+
+    for (const side of [-1, 1]) {
+      for (let l = 1; l < halfLanes; l++) {
+        const lx = Math.round(S / 2 + side * (l * laneW + 8));
+        const isBlueLine = (isMedianBus && l === 1) || (isCurbBus && l === halfLanes - 1);
+        if (isBlueLine) {
+          ctx.fillStyle = '#2480eb';
+          ctx.fillRect(lx - 4, 0, 8, S);
+        } else {
+          ctx.fillStyle = '#eef2f6';
+          ctx.fillRect(lx - 3, 28, 6, 108);
+          ctx.fillRect(lx - 3, 284, 6, 108);
+        }
       }
     }
-  }
-
-  // Subtle bus-lane blue chevron/tint strip on outermost lane if busLane
-  if (busLane) {
-    ctx.fillStyle = 'rgba(30, 122, 232, 0.14)';
-    ctx.fillRect(Math.round(S * 0.032), 0, Math.round(laneW - 8), S);
-    ctx.fillRect(Math.round(S * 0.968 - laneW + 8), 0, Math.round(laneW - 8), S);
   }
 
   const tex = new THREE.CanvasTexture(c);
@@ -136,7 +159,6 @@ function createSidewalkTexture(maxAniso) {
   const ctx = c.getContext('2d');
   ctx.fillStyle = '#aeb3ba';
   ctx.fillRect(0, 0, S, S);
-  // Crisp Korean interlocking paver grid
   ctx.strokeStyle = 'rgba(72, 78, 88, 0.42)';
   ctx.lineWidth = 2;
   for (let y = 0; y < S; y += 32) {
@@ -152,10 +174,9 @@ function createSidewalkTexture(maxAniso) {
       ctx.stroke();
     }
   }
-  // Granite curb edge highlight on left (road side) + subtle tactile strip
   ctx.fillStyle = '#d3d7dd';
   ctx.fillRect(0, 0, 18, S);
-  ctx.fillStyle = '#e5b822'; // yellow Korean tactile braille paving strip near curb
+  ctx.fillStyle = '#e5b822';
   ctx.fillRect(36, 0, 12, S);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = THREE.ClampToEdgeWrapping;
@@ -166,13 +187,9 @@ function createSidewalkTexture(maxAniso) {
 }
 
 /**
- * Generates crisp Korean Approach Pavement Decal:
- *  - Thick white stop line
- *  - Zebra crosswalk bars
- *  - Lane direction arrows (Left-turn, Straight, Straight+Right)
- *  - Speed limit pavement text ('50' or '60')
+ * Generates crisp Korean Approach Pavement Decal (zebra crosswalk + stop line + arrows + speed stencil).
  */
-function createApproachMarkingTexture(lanes, speedLimit, maxAniso) {
+function createApproachMarkingTexture(lanes, speedLimit, oneWay, maxAniso) {
   const W = 512;
   const H = 512;
   const c = document.createElement('canvas');
@@ -181,10 +198,9 @@ function createApproachMarkingTexture(lanes, speedLimit, maxAniso) {
   const ctx = c.getContext('2d');
   ctx.clearRect(0, 0, W, H);
 
-  // v=0 (top of canvas) = intersection side; v=H (bottom) = upstream approaching traffic
-  // 1. Zebra Crosswalk (y: 12..108, spanning full road width)
+  // 1. Zebra Crosswalk
   ctx.fillStyle = 'rgba(242, 245, 250, 0.94)';
-  const stripeCount = lanes >= 6 ? 11 : 8;
+  const stripeCount = lanes >= 8 ? 13 : lanes >= 6 ? 11 : lanes >= 4 ? 8 : 5;
   const marginX = 18;
   const usableW = W - marginX * 2;
   const stepX = usableW / stripeCount;
@@ -192,20 +208,16 @@ function createApproachMarkingTexture(lanes, speedLimit, maxAniso) {
     ctx.fillRect(marginX + i * stepX + stepX * 0.18, 12, stepX * 0.62, 92);
   }
 
-  // 2. White Stop Line on the RIGHT-HAND incoming half only (right half of canvas x: W/2+10..W-16)
+  // 2. White Stop Line (full width if 1-way, right incoming half if 2-way)
+  const rx0 = oneWay ? 18 : W * 0.5 + 10;
+  const rxW = oneWay ? W - 36 : W * 0.5 - 26;
   ctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
-  ctx.fillRect(W * 0.5 + 10, 138, W * 0.5 - 26, 20);
+  ctx.fillRect(rx0, 138, rxW, 20);
 
-  // 3. Lane Direction Arrows on incoming right half (facing UP toward y=0 intersection)
-  const halfLanes = Math.max(2, Math.floor(lanes / 2));
-  const rx0 = W * 0.5 + 14;
-  const rxW = W * 0.5 - 28;
-  const lw = rxW / halfLanes;
-
+  // 3. Lane Direction Arrows
+  const inLanes = oneWay ? Math.max(1, lanes) : Math.max(1, Math.floor(lanes / 2));
+  const lw = rxW / inLanes;
   ctx.fillStyle = 'rgba(240, 244, 248, 0.92)';
-  ctx.strokeStyle = 'rgba(240, 244, 248, 0.92)';
-  ctx.lineCap = 'butt';
-  ctx.lineJoin = 'miter';
 
   const drawStraightArrow = (cx, yTop) => {
     ctx.fillRect(cx - 7, yTop + 34, 14, 96);
@@ -239,41 +251,39 @@ function createApproachMarkingTexture(lanes, speedLimit, maxAniso) {
     ctx.fill();
   };
 
-  for (let l = 0; l < halfLanes; l++) {
+  for (let l = 0; l < inLanes; l++) {
     const cx = rx0 + (l + 0.5) * lw;
-    if (l === 0) drawLeftArrow(cx, 198);
-    else if (l === halfLanes - 1) drawStraightRightArrow(cx, 198);
+    if (inLanes === 1) drawStraightArrow(cx, 198);
+    else if (l === 0) drawLeftArrow(cx, 198);
+    else if (l === inLanes - 1) drawStraightRightArrow(cx, 198);
     else drawStraightArrow(cx, 198);
   }
 
-  // 4. Korean Speed Limit Pavement Stencil ('50' or '60') behind arrows
+  // 4. Korean Speed Limit Pavement Stencil ('30', '40', '50', '60')
   ctx.save();
   ctx.fillStyle = 'rgba(242, 245, 250, 0.88)';
   ctx.font = '900 72px "Pretendard", "Noto Sans KR", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const spCenterX = rx0 + (halfLanes >= 3 ? 1.5 : 0.5) * lw;
+  const spCenterX = rx0 + (inLanes >= 3 ? 1.5 : inLanes === 2 ? 1.0 : 0.5) * lw;
   ctx.translate(spCenterX, 420);
-  ctx.scale(0.85, 1.45); // elongated Korean pavement typography
+  ctx.scale(0.85, 1.45);
   ctx.fillText(String(speedLimit || 50), 0, 0);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(c);
+  tex.flipY = false;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAniso;
   tex.needsUpdate = true;
   return tex;
 }
 
-/**
- * Generates crisp overhead Korean green highway/street directional sign texture!
- */
 function createKoreanStreetSignTexture(roadName, nextLabel) {
   const c = document.createElement('canvas');
   c.width = 512;
   c.height = 128;
   const ctx = c.getContext('2d');
-  // Korean urban arterial sign: deep Seoul green (#006b4f) with crisp white border
   ctx.fillStyle = '#065f46';
   ctx.fillRect(0, 0, 512, 128);
   ctx.strokeStyle = '#ffffff';
@@ -281,14 +291,14 @@ function createKoreanStreetSignTexture(roadName, nextLabel) {
   ctx.strokeRect(7, 7, 498, 114);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '800 44px "Pretendard", "Noto Sans KR", sans-serif';
+  ctx.font = '800 40px "Pretendard", "Noto Sans KR", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(roadName, 256, 52);
+  ctx.fillText(String(roadName || '상암 DMC').slice(0, 14), 256, 52);
 
   ctx.fillStyle = '#cbd5e1';
   ctx.font = '600 22px "Pretendard", "Noto Sans KR", sans-serif';
-  ctx.fillText(nextLabel || '상암 DMC · 마포구', 256, 95);
+  ctx.fillText(String(nextLabel || '상암 DMC · 마포구').slice(0, 20), 256, 95);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -296,9 +306,6 @@ function createKoreanStreetSignTexture(roadName, nextLabel) {
   return tex;
 }
 
-/**
- * Generates glowing left-turn green arrow lens texture for Korean 4-lens traffic signal!
- */
 function createLeftArrowLensTexture() {
   const c = document.createElement('canvas');
   c.width = 64;
@@ -307,7 +314,6 @@ function createLeftArrowLensTexture() {
   ctx.fillStyle = '#06261a';
   ctx.fillRect(0, 0, 64, 64);
   ctx.fillStyle = '#22ff88';
-  // Left-pointing arrow inside green lens
   ctx.beginPath();
   ctx.moveTo(10, 32);
   ctx.lineTo(30, 14);
@@ -324,58 +330,163 @@ function createLeftArrowLensTexture() {
 }
 
 /**
- * Builds a terrain-conforming flat ribbon mesh between (ax, az) and (bx, bz).
+ * Trims a polyline by `padStart` / `padEnd` meters and subdivides spans > `maxStep` meters
+ * so terrain elevation and UVs remain smooth around bends.
  */
-function buildRoadStripGeo(ax, az, bx, bz, width, yOffset, uTileLen = 16, padStart = 0, padEnd = 0) {
-  const dx = bx - ax;
-  const dz = bz - az;
-  const totalLen = Math.hypot(dx, dz);
-  const startT = Math.min(0.45, padStart / Math.max(1, totalLen));
-  const endT = Math.max(0.55, 1 - padEnd / Math.max(1, totalLen));
-  const sx = ax + dx * startT;
-  const sz = az + dz * startT;
-  const ex = ax + dx * endT;
-  const ez = az + dz * endT;
-  const segLen = Math.hypot(ex - sx, ez - sz);
-  if (segLen < 1.0) return null;
+function prepareDensePolyline(rawPts, padStart = 0, padEnd = 0, maxStep = 9.0) {
+  if (!rawPts || rawPts.length < 2) return null;
+  const cum = [0];
+  for (let i = 1; i < rawPts.length; i++) {
+    cum.push(cum[i - 1] + Math.hypot(rawPts[i][0] - rawPts[i - 1][0], rawPts[i][1] - rawPts[i - 1][1]));
+  }
+  const totalLen = cum[cum.length - 1];
+  if (totalLen < 1.5) return null;
 
-  const ux = dx / totalLen;
-  const uz = dz / totalLen;
-  // Right vector in (+X east, +Y up, +Z south): (-uz, ux)
-  const rx = -uz;
-  const rz = ux;
+  const d0 = Math.min(totalLen * 0.42, Math.max(0, padStart));
+  const d1 = Math.max(totalLen * 0.58, totalLen - Math.max(0, padEnd));
+  if (d1 - d0 < 1.0) return null;
+
+  const sampleAt = (d) => {
+    for (let i = 0; i < rawPts.length - 1; i++) {
+      if (d <= cum[i + 1] || i === rawPts.length - 2) {
+        const segLen = cum[i + 1] - cum[i] || 1;
+        const t = Math.max(0, Math.min(1, (d - cum[i]) / segLen));
+        return [
+          rawPts[i][0] + (rawPts[i + 1][0] - rawPts[i][0]) * t,
+          rawPts[i][1] + (rawPts[i + 1][1] - rawPts[i][1]) * t,
+        ];
+      }
+    }
+    return [rawPts[rawPts.length - 1][0], rawPts[rawPts.length - 1][1]];
+  };
+
+  // Collect trimmed vertices
+  const trimmed = [sampleAt(d0)];
+  for (let i = 1; i < rawPts.length - 1; i++) {
+    if (cum[i] > d0 + 0.5 && cum[i] < d1 - 0.5) {
+      trimmed.push([rawPts[i][0], rawPts[i][1]]);
+    }
+  }
+  trimmed.push(sampleAt(d1));
+
+  // Subdivide each segment to <= maxStep
+  const dense = [trimmed[0]];
+  const dists = [0];
+  for (let i = 0; i < trimmed.length - 1; i++) {
+    const a = trimmed[i];
+    const b = trimmed[i + 1];
+    const slen = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (slen < 0.25) continue;
+    const steps = Math.max(1, Math.ceil(slen / maxStep));
+    for (let s = 1; s <= steps; s++) {
+      const t = s / steps;
+      const pt = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      const prev = dense[dense.length - 1];
+      const stepD = Math.hypot(pt[0] - prev[0], pt[1] - prev[1]);
+      if (stepD > 0.15) {
+        dense.push(pt);
+        dists.push(dists[dists.length - 1] + stepD);
+      }
+    }
+  }
+  return dense.length >= 2 ? { pts: dense, dists, totalLen: dists[dists.length - 1] } : null;
+}
+
+function computeMiterFrames(pts) {
+  const n = pts.length;
+  const frames = [];
+  for (let i = 0; i < n; i++) {
+    let tx = 0;
+    let tz = 1;
+    let rPrevX = 1;
+    let rPrevZ = 0;
+    if (i === 0) {
+      const dx = pts[1][0] - pts[0][0];
+      const dz = pts[1][1] - pts[0][1];
+      const L = Math.hypot(dx, dz) || 1;
+      tx = dx / L;
+      tz = dz / L;
+      rPrevX = -tz;
+      rPrevZ = tx;
+    } else if (i === n - 1) {
+      const dx = pts[n - 1][0] - pts[n - 2][0];
+      const dz = pts[n - 1][1] - pts[n - 2][1];
+      const L = Math.hypot(dx, dz) || 1;
+      tx = dx / L;
+      tz = dz / L;
+      rPrevX = -tz;
+      rPrevZ = tx;
+    } else {
+      const dx0 = pts[i][0] - pts[i - 1][0];
+      const dz0 = pts[i][1] - pts[i - 1][1];
+      const L0 = Math.hypot(dx0, dz0) || 1;
+      const u0x = dx0 / L0;
+      const u0z = dz0 / L0;
+
+      const dx1 = pts[i + 1][0] - pts[i][0];
+      const dz1 = pts[i + 1][1] - pts[i][1];
+      const L1 = Math.hypot(dx1, dz1) || 1;
+      const u1x = dx1 / L1;
+      const u1z = dz1 / L1;
+
+      const sx = u0x + u1x;
+      const sz = u0z + u1z;
+      const sL = Math.hypot(sx, sz);
+      if (sL > 1e-3) {
+        tx = sx / sL;
+        tz = sz / sL;
+      } else {
+        tx = u1x;
+        tz = u1z;
+      }
+      rPrevX = -u0z;
+      rPrevZ = u0x;
+    }
+    const rx = -tz;
+    const rz = tx;
+    const dot = Math.max(0.70, rx * rPrevX + rz * rPrevZ);
+    const miter = Math.min(1.42, 1.0 / dot);
+    frames.push({ rx: rx * miter, rz: rz * miter, unitRx: rx, unitRz: rz, tx, tz });
+  }
+  return frames;
+}
+
+/**
+ * Builds a smooth terrain-conforming multi-vertex curved road ribbon mesh along `rawPts`.
+ */
+function buildPolylineRoadGeo(rawPts, width, yOffset, uTileLen = 16, padStart = 0, padEnd = 0) {
+  const prep = prepareDensePolyline(rawPts, padStart, padEnd, 9.0);
+  if (!prep) return null;
+  const { pts, dists } = prep;
+  const frames = computeMiterFrames(pts);
   const halfW = width * 0.5;
-  const steps = Math.max(2, Math.ceil(segLen / 10));
 
   const positions = [];
   const normals = [];
   const uvs = [];
   const indices = [];
 
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const cx = sx + (ex - sx) * t;
-    const cz = sz + (ez - sz) * t;
+  for (let i = 0; i < pts.length; i++) {
+    const cx = pts[i][0];
+    const cz = pts[i][1];
+    const { rx, rz } = frames[i];
     const lx = cx - rx * halfW;
     const lz = cz - rz * halfW;
     const rpx = cx + rx * halfW;
     const rpz = cz + rz * halfW;
-    // Use centerline elevation + slight edge blend so road stays flat across width!
+
     const yC = getElev(cx, cz) + yOffset;
     const yL = yC * 0.72 + (getElev(lx, lz) + yOffset) * 0.28;
     const yR = yC * 0.72 + (getElev(rpx, rpz) + yOffset) * 0.28;
 
     positions.push(lx, yL, lz, rpx, yR, rpz);
     normals.push(0, 1, 0, 0, 1, 0);
-    const vCoord = (t * segLen) / uTileLen;
+    const vCoord = dists[i] / uTileLen;
     uvs.push(0, vCoord, 1, vCoord);
 
-    if (i < steps) {
+    if (i < pts.length - 1) {
       const base = i * 2;
-      // FrontSide (+Y normal): check winding in (+X, +Z)
-      // L(i) -> R(i) -> L(i+1) has cross((rx,0,rz), (ux,0,uz)) = (0, rz*ux - rx*uz, 0) = (0, ux^2+uz^2, 0) = +Y!
-      indices.push(base, base + 1, base + 2);
-      indices.push(base + 1, base + 3, base + 2);
+      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
     }
   }
 
@@ -388,68 +499,46 @@ function buildRoadStripGeo(ax, az, bx, bz, width, yOffset, uTileLen = 16, padSta
 }
 
 /**
- * Builds raised sidewalk + granite curb strip along one side of a road edge.
+ * Builds raised sidewalk + granite curb strip along one side of a curved polyline road.
  */
-function buildSidewalkStripGeo(ax, az, bx, bz, roadWidth, swWidth, sideSign, padStart, padEnd) {
-  const dx = bx - ax;
-  const dz = bz - az;
-  const totalLen = Math.hypot(dx, dz);
-  const startT = Math.min(0.45, padStart / Math.max(1, totalLen));
-  const endT = Math.max(0.55, 1 - padEnd / Math.max(1, totalLen));
-  const sx = ax + dx * startT;
-  const sz = az + dz * startT;
-  const ex = ax + dx * endT;
-  const ez = az + dz * endT;
-  const segLen = Math.hypot(ex - sx, ez - sz);
-  if (segLen < 2.0) return null;
+function buildPolylineSidewalkGeo(rawPts, roadWidth, swWidth, sideSign, padStart, padEnd) {
+  const prep = prepareDensePolyline(rawPts, padStart, padEnd, 11.0);
+  if (!prep || prep.totalLen < 4.0) return null;
+  const { pts, dists } = prep;
+  const frames = computeMiterFrames(pts);
 
-  const ux = dx / totalLen;
-  const uz = dz / totalLen;
-  const rx = -uz * sideSign;
-  const rz = ux * sideSign;
   const innerOff = roadWidth * 0.5 + 0.05;
   const outerOff = innerOff + swWidth;
-  const steps = Math.max(2, Math.ceil(segLen / 12));
 
   const positions = [];
   const normals = [];
   const uvs = [];
   const indices = [];
 
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const cx = sx + (ex - sx) * t;
-    const cz = sz + (ez - sz) * t;
+  for (let i = 0; i < pts.length; i++) {
+    const cx = pts[i][0];
+    const cz = pts[i][1];
+    const rx = frames[i].rx * sideSign;
+    const rz = frames[i].rz * sideSign;
+    const urx = frames[i].unitRx * sideSign;
+    const urz = frames[i].unitRz * sideSign;
+
     const ix = cx + rx * innerOff;
     const iz = cz + rz * innerOff;
     const ox = cx + rx * outerOff;
     const oz = cz + rz * outerOff;
     const yBase = getElev(cx, cz) + ROAD_OFFSET_Y;
     const yTop = yBase + 0.18;
-    const vCoord = (t * segLen) / 6.0;
+    const vCoord = dists[i] / 6.0;
 
-    // 3 vertices per cross-section: curb bottom, curb top (inner), sidewalk outer
-    positions.push(
-      ix, yBase - 0.12, iz,
-      ix, yTop, iz,
-      ox, yTop, oz
-    );
-    normals.push(
-      -rx, 0.2, -rz,
-      0, 1, 0,
-      0, 1, 0
-    );
-    uvs.push(
-      0, vCoord,
-      0.06, vCoord,
-      1, vCoord
-    );
+    positions.push(ix, yBase - 0.12, iz, ix, yTop, iz, ox, yTop, oz);
+    normals.push(-urx, 0.2, -urz, 0, 1, 0, 0, 1, 0);
+    uvs.push(0, vCoord, 0.06, vCoord, 1, vCoord);
 
-    if (i < steps) {
+    if (i < pts.length - 1) {
       const b0 = i * 3;
       const b1 = (i + 1) * 3;
       if (sideSign > 0) {
-        // Curb vertical face + top surface
         indices.push(b0, b0 + 1, b1, b0 + 1, b1 + 1, b1);
         indices.push(b0 + 1, b0 + 2, b1 + 1, b0 + 2, b1 + 2, b1 + 1);
       } else {
@@ -468,20 +557,81 @@ function buildSidewalkStripGeo(ax, az, bx, bz, roadWidth, swWidth, sideSign, pad
 }
 
 /**
- * Builds a terrain-conforming flat rectangular decal oriented along (ux, uz).
+ * Builds merged terrain-conforming asphalt geometry from VWorld LT_C_UPISUQ151 urban road polygons.
+ * Subdivides large triangles (>28m edge) so asphalt hugs DEM hills without terrain poke-through.
  */
+function buildUrbanRoadPolygonsGeo(roadPolys) {
+  if (!Array.isArray(roadPolys) || !roadPolys.length) return null;
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+
+  const emitTri = (ax, az, bx, bz, cx, cz, depth) => {
+    const dab = Math.hypot(bx - ax, bz - az);
+    const dbc = Math.hypot(cx - bx, cz - bz);
+    const dca = Math.hypot(ax - cx, az - cz);
+    const maxEdge = Math.max(dab, dbc, dca);
+    if (maxEdge > 28.0 && depth < 4) {
+      if (dab >= dbc && dab >= dca) {
+        const mx = (ax + bx) * 0.5;
+        const mz = (az + bz) * 0.5;
+        emitTri(ax, az, mx, mz, cx, cz, depth + 1);
+        emitTri(mx, mz, bx, bz, cx, cz, depth + 1);
+      } else if (dbc >= dab && dbc >= dca) {
+        const mx = (bx + cx) * 0.5;
+        const mz = (bz + cz) * 0.5;
+        emitTri(ax, az, bx, bz, mx, mz, depth + 1);
+        emitTri(ax, az, mx, mz, cx, cz, depth + 1);
+      } else {
+        const mx = (cx + ax) * 0.5;
+        const mz = (cz + az) * 0.5;
+        emitTri(ax, az, bx, bz, mx, mz, depth + 1);
+        emitTri(mx, mz, bx, bz, cx, cz, depth + 1);
+      }
+      return;
+    }
+    const ya = getElev(ax, az) + POLY_ROAD_OFFSET_Y;
+    const yb = getElev(bx, bz) + POLY_ROAD_OFFSET_Y;
+    const yc = getElev(cx, cz) + POLY_ROAD_OFFSET_Y;
+    // parsePolygon returns signedArea > 0 in (x, z); FrontSide (+Y) requires (a -> c -> b)
+    positions.push(ax, ya, az, cx, yc, cz, bx, yb, bz);
+    normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+    uvs.push(ax / 12, az / 12, cx / 12, cz / 12, bx / 12, bz / 12);
+  };
+
+  for (const ring of roadPolys) {
+    if (!Array.isArray(ring) || ring.length < 3 || ring.length > 260) continue;
+    const flat = [];
+    for (const p of ring) flat.push(p[0], p[1]);
+    const parsed = parsePolygon(flat);
+    if (!parsed) continue;
+    const tris = triangulatePoly(parsed.pts);
+    for (let i = 0; i < tris.length; i += 3) {
+      const a = parsed.pts[tris[i]];
+      const b = parsed.pts[tris[i + 1]];
+      const c = parsed.pts[tris[i + 2]];
+      emitTri(a[0], a[1], b[0], b[1], c[0], c[1], 0);
+    }
+  }
+
+  if (!positions.length) return null;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  return geo;
+}
+
 function buildAlignedDecalGeo(cx, cz, ux, uz, width, length, yOffset) {
   const rx = -uz;
   const rz = ux;
   const hw = width * 0.5;
   const hl = length * 0.5;
-  // Local corners: front (+u, intersection side, v=0) & back (-u, upstream, v=1)
-  // Left = -r (u=0), Right = +r (u=1)
   const pts = [
-    [cx - rx * hw + ux * hl, cz - rz * hw + uz * hl, 0, 0], // front-left
-    [cx + rx * hw + ux * hl, cz + rz * hw + uz * hl, 1, 0], // front-right
-    [cx - rx * hw - ux * hl, cz - rz * hw - uz * hl, 0, 1], // back-left
-    [cx + rx * hw - ux * hl, cz + rz * hw - uz * hl, 1, 1], // back-right
+    [cx - rx * hw + ux * hl, cz - rz * hw + uz * hl, 0, 0],
+    [cx + rx * hw + ux * hl, cz + rz * hw + uz * hl, 1, 0],
+    [cx - rx * hw - ux * hl, cz - rz * hw - uz * hl, 0, 1],
+    [cx + rx * hw - ux * hl, cz + rz * hw - uz * hl, 1, 1],
   ];
   const yCenter = getElev(cx, cz) + yOffset;
   const positions = [];
@@ -497,7 +647,6 @@ function buildAlignedDecalGeo(cx, cz, ux, uz, width, length, yOffset) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  // FrontSide (+Y normal): BL(2) -> BR(3) -> FL(0), BR(3) -> FR(1) -> FL(0)
   geo.setIndex([2, 3, 0, 3, 1, 0]);
   return geo;
 }
@@ -518,12 +667,10 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
     const x = tPos.getX(i);
     const z = tPos.getZ(i);
     tPos.setY(i, getElev(x, z));
-    // Matches satTex.flipY = false invariant: u = x/W_W + 0.5, v = z/W_H + 0.5
     tUv.setXY(i, x / W_W + 0.5, z / W_H + 0.5);
   }
   terrainGeo.computeVertexNormals();
 
-  // Instant solid urban-ground placeholder so first paint takes <10ms
   const phData = new Uint8Array([92, 98, 92, 255, 86, 94, 88, 255, 88, 96, 86, 255, 92, 98, 92, 255]);
   const phTex = new THREE.DataTexture(phData, 2, 2);
   phTex.colorSpace = THREE.SRGBColorSpace;
@@ -538,7 +685,6 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
   terrainMesh.receiveShadow = true;
   worldGroup.add(terrainMesh);
 
-  // Non-blocking satellite.jpg swap (always allocate fresh THREE.Texture!)
   const satImg = new Image();
   satImg.decoding = 'async';
   satImg.onload = () => {
@@ -555,35 +701,50 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
   satImg.src = './assets/satellite.jpg';
 
   // =========================================================================
-  // 2. Korean Road Materials & Precomputed Adjacency
+  // 2. Shared Korean Road Materials Cache (2/4/6/8-Lane + Bus Lanes + 1-Way)
   // =========================================================================
-  const roadTex6Bus = createKoreanRoadTexture(6, true, maxAniso);
-  const roadTex6 = createKoreanRoadTexture(6, false, maxAniso);
-  const roadTex4 = createKoreanRoadTexture(4, false, maxAniso);
-  const plainAsphaltTex = createPlainAsphaltTexture(maxAniso);
-  plainAsphaltTex.repeat.set(3, 3);
-  const sidewalkTex = createSidewalkTexture(maxAniso);
+  const roadMatCache = new Map();
+  const getRoadMaterial = (edge) => {
+    const lanes = Math.max(1, Math.min(8, Number(edge.lanes) || 4));
+    const oneWay = Boolean(edge.oneWay);
+    const busLane = !oneWay && Boolean(edge.busLane) && lanes >= 6;
+    const busLaneType = busLane ? edge.busLaneType || 'curb' : 'none';
+    const key = `${lanes}_${oneWay ? '1w' : '2w'}_${busLaneType}`;
+    if (roadMatCache.has(key)) return roadMatCache.get(key);
 
-  const makeRoadMat = (tex) =>
-    new THREE.MeshStandardMaterial({
+    const tex = createKoreanRoadTexture({ lanes, busLane, busLaneType, oneWay }, maxAniso);
+    const mat = new THREE.MeshStandardMaterial({
       map: tex,
       roughness: 0.78,
       metalness: 0.05,
       polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     });
+    roadMatCache.set(key, mat);
+    return mat;
+  };
 
-  const matRoad6Bus = makeRoadMat(roadTex6Bus);
-  const matRoad6 = makeRoadMat(roadTex6);
-  const matRoad4 = makeRoadMat(roadTex4);
+  const plainAsphaltTex = createPlainAsphaltTexture(maxAniso);
+  plainAsphaltTex.repeat.set(3, 3);
+  const polyAsphaltTex = createPlainAsphaltTexture(maxAniso);
+  const sidewalkTex = createSidewalkTexture(maxAniso);
+
+  const matUrbanPolyRoad = new THREE.MeshStandardMaterial({
+    map: polyAsphaltTex,
+    roughness: 0.84,
+    metalness: 0.03,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
+  });
   const matJunction = new THREE.MeshStandardMaterial({
     map: plainAsphaltTex,
     roughness: 0.80,
     metalness: 0.04,
     polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
   });
   const matSidewalk = new THREE.MeshStandardMaterial({
     map: sidewalkTex,
@@ -591,97 +752,11 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
     metalness: 0.02,
   });
 
-  // Compute node adjacency & max incident road width
-  const nodeAdj = {};
-  for (const id of Object.keys(SANGAM_NODES)) nodeAdj[id] = [];
-  for (const edge of SANGAM_EDGES) {
-    nodeAdj[edge.from].push({ to: edge.to, edge });
-    nodeAdj[edge.to].push({ to: edge.from, edge });
-  }
-
-  const nodePadRadius = {};
-  for (const [id, n] of Object.entries(SANGAM_NODES)) {
-    const inc = nodeAdj[id];
-    const maxW = inc.reduce((m, it) => Math.max(m, it.edge.width), 14);
-    nodePadRadius[id] = inc.length >= 3 ? maxW * 0.62 + 3.2 : maxW * 0.5 + 1.2;
-  }
-
-  // =========================================================================
-  // 3. Build All 40 Pixel-Accurate Sangam DMC Road Segments + Sidewalks
-  // =========================================================================
-  const roadsGroup = new THREE.Group();
-  worldGroup.add(roadsGroup);
-
-  const lampPositions = [];
-  const edgeMeta = [];
-
-  for (const edge of SANGAM_EDGES) {
-    const a = SANGAM_NODES[edge.from];
-    const b = SANGAM_NODES[edge.to];
-    const dx = b.x - a.x;
-    const dz = b.z - a.z;
-    const len = Math.hypot(dx, dz);
-    const ux = dx / len;
-    const uz = dz / len;
-    const padA = nodeAdj[edge.from].length >= 3 ? nodePadRadius[edge.from] * 0.78 : 0;
-    const padB = nodeAdj[edge.to].length >= 3 ? nodePadRadius[edge.to] * 0.78 : 0;
-
-    const roadMat = edge.lanes >= 6 ? (edge.busLane ? matRoad6Bus : matRoad6) : matRoad4;
-    const stripGeo = buildRoadStripGeo(a.x, a.z, b.x, b.z, edge.width, ROAD_OFFSET_Y, 16, padA * 0.45, padB * 0.45);
-    if (stripGeo) {
-      const m = new THREE.Mesh(stripGeo, roadMat);
-      m.receiveShadow = true;
-      roadsGroup.add(m);
-    }
-
-    // Sidewalks + granite curbs on both sides (skip short connectors < 32m)
-    if (len > 36) {
-      const swW = edge.lanes >= 6 ? 3.5 : 2.6;
-      for (const side of [-1, 1]) {
-        const swGeo = buildSidewalkStripGeo(a.x, a.z, b.x, b.z, edge.width, swW, side, padA + 2, padB + 2);
-        if (swGeo) {
-          const swMesh = new THREE.Mesh(swGeo, matSidewalk);
-          swMesh.receiveShadow = true;
-          roadsGroup.add(swMesh);
-        }
-      }
-    }
-
-    // Streetlamp placements every ~48m on major avenues (fewer on mobile)
-    const lampStep = isMobile ? 75 : 46;
-    if (len > 55 && edge.lanes >= 4) {
-      const rx = -uz;
-      const rz = ux;
-      const lampOff = edge.width * 0.5 + 1.1;
-      for (let d = padA + 18; d < len - padB - 18; d += lampStep) {
-        const lx = a.x + ux * d;
-        const lz = a.z + uz * d;
-        lampPositions.push({
-          x: lx + rx * lampOff,
-          z: lz + rz * lampOff,
-          yaw: Math.atan2(-rx, -rz),
-        });
-        if (!isMobile && edge.lanes >= 6) {
-          lampPositions.push({
-            x: lx - rx * lampOff,
-            z: lz - rz * lampOff,
-            yaw: Math.atan2(rx, rz),
-          });
-        }
-      }
-    }
-
-    edgeMeta.push({ edge, a, b, len, ux, uz });
-  }
-
-  // =========================================================================
-  // 4. Intersection Junction Pads + Korean Crosswalks + Arrows + 4-Lens Traffic Signals!
-  // =========================================================================
   const approachTexCache = new Map();
-  const getApproachMat = (lanes, speed) => {
-    const key = `${lanes}_${speed}`;
+  const getApproachMat = (lanes, speed, oneWay) => {
+    const key = `${lanes}_${speed}_${oneWay ? 1 : 0}`;
     if (approachTexCache.has(key)) return approachTexCache.get(key);
-    const tex = createApproachMarkingTexture(lanes, speed, maxAniso);
+    const tex = createApproachMarkingTexture(lanes, speed, oneWay, maxAniso);
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
       transparent: true,
@@ -689,19 +764,18 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
       metalness: 0.0,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -4,
-      polygonOffsetUnits: -4,
+      polygonOffsetFactor: -5,
+      polygonOffsetUnits: -5,
     });
     approachTexCache.set(key, mat);
     return mat;
   };
 
-  // Shared traffic gantry geometries & materials
+  // Shared traffic gantry & streetlamp geometries/materials
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x374151, metalness: 0.65, roughness: 0.35 });
   const housingMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.25, roughness: 0.72 });
   const leftArrowTex = createLeftArrowLensTexture();
 
-  // Soft additive glow sprite for lit traffic signal lenses (visible from 120m+ day & night!)
   const glowCanvas = document.createElement('canvas');
   glowCanvas.width = 64;
   glowCanvas.height = 64;
@@ -725,256 +799,32 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
   const pedLensGeo = new THREE.CircleGeometry(0.135, 12);
   const signGeo = new THREE.PlaneGeometry(3.8, 0.96);
 
-  // Store active signal controllers per intersection node
-  const signalNodes = [];
-  const signalNodeMap = new Map();
-  let sigIdx = 0;
-
-  for (const [nodeId, node] of Object.entries(SANGAM_NODES)) {
-    const inc = nodeAdj[nodeId];
-    if (inc.length < 2) continue;
-
-    // Smooth dark asphalt junction disc (conforms cleanly to ground height)
-    const padR = nodePadRadius[nodeId];
-    const discGeo = new THREE.CircleGeometry(padR, 20);
-    discGeo.rotateX(-Math.PI / 2);
-    const dPos = discGeo.attributes.position;
-    const baseY = getElev(node.x, node.z) + JUNCTION_OFFSET_Y;
-    for (let i = 0; i < dPos.count; i++) {
-      const px = node.x + dPos.getX(i);
-      const pz = node.z + dPos.getZ(i);
-      dPos.setY(i, baseY * 0.72 + (getElev(px, pz) + JUNCTION_OFFSET_Y) * 0.28);
-    }
-    discGeo.computeVertexNormals();
-    const discMesh = new THREE.Mesh(discGeo, matJunction);
-    discMesh.position.set(node.x, 0, node.z);
-    discMesh.receiveShadow = true;
-    roadsGroup.add(discMesh);
-
-    if (!node.signal) continue;
-
-    // High-contrast self-lit LED materials so traffic lights pop clearly in bright daylight AND night!
-    const makeLensMats = () => ({
-      red: new THREE.MeshBasicMaterial({ color: 0x2b0a0a }),
-      yellow: new THREE.MeshBasicMaterial({ color: 0x2b2005 }),
-      left: new THREE.MeshBasicMaterial({ map: leftArrowTex, color: 0x1a2e22 }),
-      green: new THREE.MeshBasicMaterial({ color: 0x092919 }),
-      pedRed: new THREE.MeshBasicMaterial({ color: 0x2b0a0a }),
-      pedGreen: new THREE.MeshBasicMaterial({ color: 0x092919 }),
-      haloMatR: new THREE.SpriteMaterial({ map: lensGlowTex, color: 0xff3b30, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
-      haloMatY: new THREE.SpriteMaterial({ map: lensGlowTex, color: 0xffcc00, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
-      haloMatL: new THREE.SpriteMaterial({ map: lensGlowTex, color: 0x10ff80, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
-      haloMatG: new THREE.SpriteMaterial({ map: lensGlowTex, color: 0x00ff75, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
-    });
-
-    const axisMats = {
-      nwse: makeLensMats(),
-      swne: makeLensMats(),
-    };
-
-    const approaches = [];
-
-    // Place crosswalk + stop line + arrows + speed text + 4-lens gantry on every incoming arm!
-    for (const { to, edge } of inc) {
-      const other = SANGAM_NODES[to];
-      const dx = node.x - other.x;
-      const dz = node.z - other.z;
-      const segLen = Math.hypot(dx, dz);
-      if (segLen < 24) continue;
-      const ux = dx / segLen;
-      const uz = dz / segLen;
-      const rx = -uz;
-      const rz = ux;
-      const axis = edge.axis || 'nwse';
-      const mats = axisMats[axis];
-
-      // Approach pavement markings decal placed cleanly OUTSIDE junction disc so entire Zebra Crosswalk is 100% uncovered!
-      const decalLen = 20.0;
-      const decalStartDist = padR + decalLen * 0.5 - 0.8;
-      const dcx = node.x - ux * decalStartDist;
-      const dcz = node.z - uz * decalStartDist;
-      const decalGeo = buildAlignedDecalGeo(dcx, dcz, ux, uz, edge.width - 0.5, decalLen, MARKING_OFFSET_Y + 0.03);
-      const decalMesh = new THREE.Mesh(decalGeo, getApproachMat(edge.lanes, edge.speed));
-      decalMesh.renderOrder = 4;
-      roadsGroup.add(decalMesh);
-
-      const stopLineDist = padR + 5.2;
-      approaches.push({
-        from: to,
-        axis,
-        ux,
-        uz,
-        stopLineDist,
-        roadName: edge.name,
-        speed: edge.speed,
-        width: edge.width,
-      });
-
-      // Korean 4-Lens Horizontal Cantilevered Traffic Light Gantry on FAR-RIGHT corner facing oncoming drivers
-      const gantryDistAhead = padR + 1.8;
-      const poleSideOff = edge.width * 0.5 + 1.4;
-      const px = node.x + ux * gantryDistAhead + rx * poleSideOff;
-      const pz = node.z + uz * gantryDistAhead + rz * poleSideOff;
-      const py = getElev(px, pz) + ROAD_OFFSET_Y;
-
-      const gantry = new THREE.Group();
-      gantry.position.set(px, py, pz);
-      gantry.rotation.y = Math.atan2(-ux, -uz);
-
-      const pole = new THREE.Mesh(poleGeo, poleMat);
-      pole.position.y = 3.3;
-      gantry.add(pole);
-
-      const armLen = Math.min(8.6, edge.width * 0.48 + 2.0);
-      const arm = new THREE.Mesh(armGeo, poleMat);
-      arm.scale.x = armLen / 7.6;
-      arm.position.set(-armLen * 0.5, 6.25, 0);
-      gantry.add(arm);
-
-      // Bold 4-Lens Korean Signal Housing (Red | Yellow | Left-Arrow | Green)
-      const boxX = -armLen * 0.64;
-      const box = new THREE.Mesh(housingGeo, housingMat);
-      box.position.set(boxX, 5.9, 0.20);
-      gantry.add(box);
-
-      const lensSpecs = [
-        { x: -1.02, mat: mats.red, halo: mats.haloMatR },
-        { x: -0.34, mat: mats.yellow, halo: mats.haloMatY },
-        { x:  0.34, mat: mats.left, halo: mats.haloMatL },
-        { x:  1.02, mat: mats.green, halo: mats.haloMatG },
-      ];
-      for (const ls of lensSpecs) {
-        const lens = new THREE.Mesh(lensGeo, ls.mat);
-        lens.position.set(boxX + ls.x, 5.9, 0.44);
-        gantry.add(lens);
-        const visor = new THREE.Mesh(visorGeo, housingMat);
-        visor.position.set(boxX + ls.x, 5.9, 0.52);
-        gantry.add(visor);
-        const halo = new THREE.Sprite(ls.halo);
-        halo.scale.set(1.55, 1.55, 1);
-        halo.position.set(boxX + ls.x, 5.9, 0.58);
-        gantry.add(halo);
-      }
-
-      // Korean Green Overhead Street Name Sign
-      if (!isMobile || sigIdx % 2 === 0) {
-        const signTex = createKoreanStreetSignTexture(edge.name, node.name);
-        const signMat = new THREE.MeshStandardMaterial({
-          map: signTex,
-          roughness: 0.38,
-          metalness: 0.08,
-          emissiveMap: signTex,
-          emissive: 0xffffff,
-          emissiveIntensity: 0.42,
-        });
-        const signMesh = new THREE.Mesh(signGeo, signMat);
-        signMesh.position.set(-armLen * 0.24, 6.85, 0.18);
-        gantry.add(signMesh);
-      }
-
-      // Pedestrian signal box on pole at 2.9m
-      const pedBox = new THREE.Mesh(pedBoxGeo, housingMat);
-      pedBox.position.set(-0.24, 2.95, 0.14);
-      gantry.add(pedBox);
-      const pedRed = new THREE.Mesh(pedLensGeo, mats.pedRed);
-      pedRed.position.set(-0.24, 3.16, 0.32);
-      gantry.add(pedRed);
-      const pedGreen = new THREE.Mesh(pedLensGeo, mats.pedGreen);
-      pedGreen.position.set(-0.24, 2.74, 0.32);
-      gantry.add(pedGreen);
-
-      roadsGroup.add(gantry);
-    }
-
-    const sigObj = {
-      id: nodeId,
-      name: node.name,
-      x: node.x,
-      z: node.z,
-      padR,
-      // Stagger phase slightly along avenues for realistic Seoul green-wave progression!
-      phaseOffset: (sigIdx * 4.5) % SIGNAL_CYCLE,
-      axisMats,
-      approaches,
-      state: { nwse: 'green', swne: 'red', nwseRem: 13, swneRem: 18 },
-    };
-    signalNodes.push(sigObj);
-    signalNodeMap.set(nodeId, sigObj);
-    sigIdx++;
-  }
-
-  // =========================================================================
-  // 5. Instanced Seoul Streetlamps (glowing warm LED at sunset/night)
-  // =========================================================================
-  const lampCount = lampPositions.length;
+  const lPoleGeo = new THREE.CylinderGeometry(0.08, 0.11, 7.6, 6);
+  const lArmGeo = new THREE.BoxGeometry(0.12, 0.1, 1.8);
+  const lHeadGeo = new THREE.BoxGeometry(0.32, 0.12, 0.68);
   const lampHeadMat = new THREE.MeshStandardMaterial({
     color: 0xe2e8f0,
     emissive: 0xffd58a,
     emissiveIntensity: 0.15,
     roughness: 0.3,
   });
-  if (lampCount > 0) {
-    const lPoleGeo = new THREE.CylinderGeometry(0.08, 0.11, 7.6, 6);
-    const lArmGeo = new THREE.BoxGeometry(0.12, 0.1, 1.8);
-    const lHeadGeo = new THREE.BoxGeometry(0.32, 0.12, 0.68);
-
-    const poleInst = new THREE.InstancedMesh(lPoleGeo, poleMat, lampCount);
-    const armInst = new THREE.InstancedMesh(lArmGeo, poleMat, lampCount);
-    const headInst = new THREE.InstancedMesh(lHeadGeo, lampHeadMat, lampCount);
-    const dummy = new THREE.Object3D();
-
-    for (let i = 0; i < lampCount; i++) {
-      const lp = lampPositions[i];
-      const y = getElev(lp.x, lp.z) + ROAD_OFFSET_Y;
-
-      dummy.position.set(lp.x, y + 3.8, lp.z);
-      dummy.rotation.set(0, lp.yaw, 0);
-      dummy.updateMatrix();
-      poleInst.setMatrixAt(i, dummy.matrix);
-
-      const fx = Math.sin(lp.yaw);
-      const fz = Math.cos(lp.yaw);
-      dummy.position.set(lp.x + fx * 0.85, y + 7.55, lp.z + fz * 0.85);
-      dummy.updateMatrix();
-      armInst.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(lp.x + fx * 1.65, y + 7.48, lp.z + fz * 1.65);
-      dummy.updateMatrix();
-      headInst.setMatrixAt(i, dummy.matrix);
-    }
-    poleInst.instanceMatrix.needsUpdate = true;
-    armInst.instanceMatrix.needsUpdate = true;
-    headInst.instanceMatrix.needsUpdate = true;
-    roadsGroup.add(poleInst, armInst, headInst);
-  }
 
   // =========================================================================
-  // 6. Gyeongui-Jungang / AREX Railway Corridor & Bulgwangcheon Stream
+  // 3. Permanent Gyeongui-Jungang / AREX Railway Corridor & Bulgwangcheon Stream
   // =========================================================================
-  const buildPolylineCorridor = (pts, width, mat, yOff, tileLen = 18) => {
-    for (let i = 0; i < pts.length - 1; i++) {
-      const geo = buildRoadStripGeo(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], width, yOff, tileLen, 0, 0);
-      if (geo) {
-        const m = new THREE.Mesh(geo, mat);
-        m.receiveShadow = true;
-        roadsGroup.add(m);
-      }
-    }
-  };
+  const fixedCorridorGroup = new THREE.Group();
+  worldGroup.add(fixedCorridorGroup);
 
-  // Crisp railway gravel + twin steel rails texture
   const railCanvas = document.createElement('canvas');
   railCanvas.width = 256;
   railCanvas.height = 256;
   const rCtx = railCanvas.getContext('2d');
   rCtx.fillStyle = '#5c5852';
   rCtx.fillRect(0, 0, 256, 256);
-  // Ballast & sleepers
   for (let y = 0; y < 256; y += 16) {
     rCtx.fillStyle = '#3f3a34';
     rCtx.fillRect(14, y, 228, 6);
   }
-  // 4 pairs of gleaming steel rails (AREX + Gyeongui-Jungang)
   rCtx.fillStyle = '#cbd5e1';
   for (const cx of [38, 96, 160, 218]) {
     rCtx.fillRect(cx - 12, 0, 4, 256);
@@ -985,33 +835,42 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
   railTex.wrapT = THREE.RepeatWrapping;
   railTex.colorSpace = THREE.SRGBColorSpace;
   railTex.anisotropy = maxAniso;
-  buildPolylineCorridor(
-    SANGAM_RAIL.pts,
-    SANGAM_RAIL.width,
-    new THREE.MeshStandardMaterial({ map: railTex, roughness: 0.88, metalness: 0.22 }),
-    0.22,
-    12
-  );
+  const railGeo = buildPolylineRoadGeo(SANGAM_RAIL.pts, SANGAM_RAIL.width, 0.22, 12, 0, 0);
+  if (railGeo) {
+    const rm = new THREE.Mesh(railGeo, new THREE.MeshStandardMaterial({ map: railTex, roughness: 0.88, metalness: 0.22 }));
+    rm.receiveShadow = true;
+    fixedCorridorGroup.add(rm);
+  }
 
-  // Bulgwangcheon Stream reflective water surface
   const waterMat = new THREE.MeshStandardMaterial({
     color: 0x1d6a8c,
     roughness: 0.16,
     metalness: 0.55,
     envMapIntensity: 1.4,
   });
-  buildPolylineCorridor(SANGAM_STREAM.pts, SANGAM_STREAM.width, waterMat, 0.18, 20);
+  const streamGeo = buildPolylineRoadGeo(SANGAM_STREAM.pts, SANGAM_STREAM.width, 0.18, 20, 0, 0);
+  if (streamGeo) {
+    const sm = new THREE.Mesh(streamGeo, waterMat);
+    sm.receiveShadow = true;
+    fixedCorridorGroup.add(sm);
+  }
 
   // =========================================================================
-  // 7. Live Traffic Signal Phase Simulation & Player Red-Light Violation Detector
+  // 4. Dynamic Road Network Layer (Supports Instant Hot-Swap to Live VWorld Data!)
   // =========================================================================
-  let simTime = 3.0; // start with nwse GREEN for immediate driving flow on 성암로!
+  let roadsGroup = null;
+  let disposableGeos = [];
+  let disposableMats = [];
+  const signalNodes = [];
+  const signalNodeMap = new Map();
+  let edgeMeta = [];
   const prevDistToSig = new Map();
+
+  let simTime = 3.0;
   let lastViolationAt = 0;
+  let nightBoost = 1.0;
 
   function computeAxisStates(tCycle) {
-    // 0..13: nwse GREEN | 13..15.5: nwse YELLOW | 15.5..17.5: nwse LEFT | 17.5..18.5: ALL RED
-    // 18.5..31.5: swne GREEN | 31.5..34: swne YELLOW | 34..35.5: swne LEFT | 35.5..36: ALL RED
     if (tCycle < 13.0) return { nwse: 'green', swne: 'red', nwseRem: 13.0 - tCycle, swneRem: 18.5 - tCycle };
     if (tCycle < 15.5) return { nwse: 'yellow', swne: 'red', nwseRem: 15.5 - tCycle, swneRem: 18.5 - tCycle };
     if (tCycle < 17.5) return { nwse: 'left', swne: 'red', nwseRem: 17.5 - tCycle, swneRem: 18.5 - tCycle };
@@ -1021,8 +880,6 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
     if (tCycle < 35.5) return { nwse: 'red', swne: 'left', nwseRem: 36.0 - tCycle, swneRem: 35.5 - tCycle };
     return { nwse: 'red', swne: 'red', nwseRem: 36.0 - tCycle, swneRem: 36.0 - tCycle + 18.5 };
   }
-
-  let nightBoost = 1.0;
 
   function applyLensColors(mats, phase, crossPhase) {
     const rOn = phase === 'red' || phase === 'left';
@@ -1056,8 +913,395 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
     }
   }
 
-  // Run once immediately so frame 0 has bright lit traffic signals!
-  updateSignals(0);
+  function disposeCurrentRoads() {
+    if (roadsGroup) {
+      worldGroup.remove(roadsGroup);
+      roadsGroup = null;
+    }
+    for (const g of disposableGeos) g.dispose();
+    for (const m of disposableMats) {
+      if (m.map && m.map !== leftArrowTex && m.map !== lensGlowTex) m.map.dispose();
+      m.dispose();
+    }
+    disposableGeos = [];
+    disposableMats = [];
+    signalNodes.length = 0;
+    signalNodeMap.clear();
+    edgeMeta = [];
+    prevDistToSig.clear();
+  }
+
+  /**
+   * Computes incoming tangent `(ux, uz)` approaching `targetNode` along `pts`
+   * (`forward === true` means `pts` ends at `targetNode`; `false` means `pts` starts at `targetNode`).
+   */
+  function getApproachDirection(pts, forward) {
+    if (forward) {
+      const end = pts[pts.length - 1];
+      for (let i = pts.length - 2; i >= 0; i--) {
+        const dx = end[0] - pts[i][0];
+        const dz = end[1] - pts[i][1];
+        const d = Math.hypot(dx, dz);
+        if (d >= 10.0 || i === 0) {
+          return { ux: dx / (d || 1), uz: dz / (d || 1) };
+        }
+      }
+    } else {
+      const start = pts[0];
+      for (let i = 1; i < pts.length; i++) {
+        const dx = start[0] - pts[i][0];
+        const dz = start[1] - pts[i][1];
+        const d = Math.hypot(dx, dz);
+        if (d >= 10.0 || i === pts.length - 1) {
+          return { ux: dx / (d || 1), uz: dz / (d || 1) };
+        }
+      }
+    }
+    return { ux: 0, uz: 1 };
+  }
+
+  function setRoadNetwork({ nodes = SANGAM_NODES, edges = SANGAM_EDGES, roadPolys = [] } = {}) {
+    disposeCurrentRoads();
+    roadsGroup = new THREE.Group();
+    worldGroup.add(roadsGroup);
+
+    // Optional base layer: VWorld LT_C_UPISUQ151 urban road polygons paving all alleys & corner flares
+    if (Array.isArray(roadPolys) && roadPolys.length > 0) {
+      const polyGeo = buildUrbanRoadPolygonsGeo(roadPolys);
+      if (polyGeo) {
+        disposableGeos.push(polyGeo);
+        const polyMesh = new THREE.Mesh(polyGeo, matUrbanPolyRoad);
+        polyMesh.receiveShadow = true;
+        roadsGroup.add(polyMesh);
+      }
+    }
+
+    const nodeAdj = {};
+    for (const id of Object.keys(nodes)) nodeAdj[id] = [];
+    for (const edge of edges) {
+      if (!nodes[edge.from] || !nodes[edge.to]) continue;
+      const pts =
+        Array.isArray(edge.pts) && edge.pts.length >= 2
+          ? edge.pts
+          : [
+              [nodes[edge.from].x, nodes[edge.from].z],
+              [nodes[edge.to].x, nodes[edge.to].z],
+            ];
+      nodeAdj[edge.from].push({ to: edge.to, edge, pts, forwardToNode: false });
+      nodeAdj[edge.to].push({ to: edge.from, edge, pts, forwardToNode: true });
+    }
+
+    const nodePadRadius = {};
+    for (const id of Object.keys(nodes)) {
+      const inc = nodeAdj[id] || [];
+      const maxW = inc.reduce((m, it) => Math.max(m, it.edge.width || 12), 10);
+      nodePadRadius[id] = inc.length >= 3 ? maxW * 0.58 + 2.8 : maxW * 0.48 + 0.8;
+    }
+
+    const lampPositions = [];
+
+    for (const edge of edges) {
+      const a = nodes[edge.from];
+      const b = nodes[edge.to];
+      if (!a || !b) continue;
+      const pts =
+        Array.isArray(edge.pts) && edge.pts.length >= 2
+          ? edge.pts
+          : [
+              [a.x, a.z],
+              [b.x, b.z],
+            ];
+
+      let len = 0;
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (let i = 0; i < pts.length; i++) {
+        const [px, pz] = pts[i];
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (pz < minZ) minZ = pz;
+        if (pz > maxZ) maxZ = pz;
+        if (i > 0) len += Math.hypot(px - pts[i - 1][0], pz - pts[i - 1][1]);
+      }
+      if (len < 2.0) continue;
+
+      const padA = nodeAdj[edge.from].length >= 3 ? nodePadRadius[edge.from] * 0.76 : 0;
+      const padB = nodeAdj[edge.to].length >= 3 ? nodePadRadius[edge.to] * 0.76 : 0;
+
+      const roadMat = getRoadMaterial(edge);
+      const stripGeo = buildPolylineRoadGeo(pts, edge.width, ROAD_OFFSET_Y, 16, padA * 0.42, padB * 0.42);
+      if (stripGeo) {
+        disposableGeos.push(stripGeo);
+        const m = new THREE.Mesh(stripGeo, roadMat);
+        m.receiveShadow = true;
+        roadsGroup.add(m);
+      }
+
+      // Raised Korean paver sidewalks + curbs on two-way streets > 36m
+      if (len > 36 && !edge.oneWay) {
+        const swW = edge.lanes >= 6 ? 3.4 : edge.lanes >= 4 ? 2.5 : 1.9;
+        for (const side of [-1, 1]) {
+          const swGeo = buildPolylineSidewalkGeo(pts, edge.width, swW, side, padA + 2, padB + 2);
+          if (swGeo) {
+            disposableGeos.push(swGeo);
+            const swMesh = new THREE.Mesh(swGeo, matSidewalk);
+            swMesh.receiveShadow = true;
+            roadsGroup.add(swMesh);
+          }
+        }
+      }
+
+      // Streetlamps along >=4-lane avenues
+      const lampStep = isMobile ? 76 : 48;
+      if (len > 55 && edge.lanes >= 4 && lampPositions.length < (isMobile ? 220 : 520)) {
+        const prep = prepareDensePolyline(pts, padA + 16, padB + 16, lampStep);
+        if (prep) {
+          const frames = computeMiterFrames(prep.pts);
+          const lampOff = edge.width * 0.5 + 1.1;
+          for (let i = 0; i < prep.pts.length; i++) {
+            const [lx, lz] = prep.pts[i];
+            const { unitRx: rx, unitRz: rz } = frames[i];
+            lampPositions.push({
+              x: lx + rx * lampOff,
+              z: lz + rz * lampOff,
+              yaw: Math.atan2(-rx, -rz),
+            });
+            if (!isMobile && edge.lanes >= 6) {
+              lampPositions.push({
+                x: lx - rx * lampOff,
+                z: lz - rz * lampOff,
+                yaw: Math.atan2(rx, rz),
+              });
+            }
+          }
+        }
+      }
+
+      edgeMeta.push({ edge, pts, len, minX, maxX, minZ, maxZ });
+    }
+
+    // Build intersection discs, crosswalks, stop lines, arrows, and 4-lens Korean traffic signals
+    let sigIdx = 0;
+    for (const [nodeId, node] of Object.entries(nodes)) {
+      const inc = nodeAdj[nodeId];
+      if (!inc || inc.length < 2) continue;
+
+      const padR = nodePadRadius[nodeId];
+      const discGeo = new THREE.CircleGeometry(padR, 20);
+      discGeo.rotateX(-Math.PI / 2);
+      const dPos = discGeo.attributes.position;
+      const baseY = getElev(node.x, node.z) + JUNCTION_OFFSET_Y;
+      for (let i = 0; i < dPos.count; i++) {
+        const px = node.x + dPos.getX(i);
+        const pz = node.z + dPos.getZ(i);
+        dPos.setY(i, baseY * 0.72 + (getElev(px, pz) + JUNCTION_OFFSET_Y) * 0.28);
+      }
+      discGeo.computeVertexNormals();
+      disposableGeos.push(discGeo);
+      const discMesh = new THREE.Mesh(discGeo, matJunction);
+      discMesh.position.set(node.x, 0, node.z);
+      discMesh.receiveShadow = true;
+      roadsGroup.add(discMesh);
+
+      if (!node.signal) continue;
+
+      const makeLensMats = () => {
+        const m = {
+          red: new THREE.MeshBasicMaterial({ color: 0x2b0a0a }),
+          yellow: new THREE.MeshBasicMaterial({ color: 0x2b2005 }),
+          left: new THREE.MeshBasicMaterial({ map: leftArrowTex, color: 0x1a2e22 }),
+          green: new THREE.MeshBasicMaterial({ color: 0x092919 }),
+          pedRed: new THREE.MeshBasicMaterial({ color: 0x2b0a0a }),
+          pedGreen: new THREE.MeshBasicMaterial({ color: 0x092919 }),
+          haloMatR: new THREE.SpriteMaterial({ map: lensGlowTex, color: 0xff3b30, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
+          haloMatY: new THREE.SpriteMaterial({ map: lensGlowTex, color: 0xffcc00, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
+          haloMatL: new THREE.SpriteMaterial({ map: lensGlowTex, color: 0x10ff80, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
+          haloMatG: new THREE.SpriteMaterial({ map: lensGlowTex, color: 0x00ff75, transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false }),
+        };
+        disposableMats.push(
+          m.red, m.yellow, m.left, m.green, m.pedRed, m.pedGreen,
+          m.haloMatR, m.haloMatY, m.haloMatL, m.haloMatG
+        );
+        return m;
+      };
+
+      const axisMats = {
+        nwse: makeLensMats(),
+        swne: makeLensMats(),
+      };
+
+      const approaches = [];
+      const placedDirs = [];
+
+      for (const { to, edge, pts, forwardToNode } of inc) {
+        // Skip outgoing-only arm on a 1-way street
+        if (edge.oneWay && !forwardToNode) continue;
+
+        let armLen = 0;
+        for (let k = 1; k < pts.length; k++) {
+          armLen += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+        }
+        if (armLen < 24) continue;
+
+        const { ux, uz } = getApproachDirection(pts, forwardToNode);
+        // Avoid duplicate overlapping approach decals if two parallel links meet within 18 deg
+        if (placedDirs.some((d) => d.ux * ux + d.uz * uz > 0.94)) continue;
+        placedDirs.push({ ux, uz });
+
+        const rx = -uz;
+        const rz = ux;
+        const axis = edge.axis || 'nwse';
+        const mats = axisMats[axis];
+
+        const decalLen = 20.0;
+        const decalStartDist = padR + decalLen * 0.5 - 0.8;
+        const dcx = node.x - ux * decalStartDist;
+        const dcz = node.z - uz * decalStartDist;
+        const decalGeo = buildAlignedDecalGeo(dcx, dcz, ux, uz, Math.max(6, edge.width - 0.5), decalLen, MARKING_OFFSET_Y + 0.03);
+        disposableGeos.push(decalGeo);
+        const decalMesh = new THREE.Mesh(decalGeo, getApproachMat(edge.lanes, edge.speed, edge.oneWay));
+        decalMesh.renderOrder = 4;
+        roadsGroup.add(decalMesh);
+
+        const stopLineDist = padR + 5.2;
+        approaches.push({
+          from: to,
+          axis,
+          ux,
+          uz,
+          stopLineDist,
+          roadName: edge.name,
+          speed: edge.speed,
+          width: edge.width,
+        });
+
+        // 4-Lens Korean Horizontal Cantilevered Traffic Light Gantry
+        const gantryDistAhead = padR + 1.8;
+        const poleSideOff = edge.width * 0.5 + 1.4;
+        const px = node.x + ux * gantryDistAhead + rx * poleSideOff;
+        const pz = node.z + uz * gantryDistAhead + rz * poleSideOff;
+        const py = getElev(px, pz) + ROAD_OFFSET_Y;
+
+        const gantry = new THREE.Group();
+        gantry.position.set(px, py, pz);
+        gantry.rotation.y = Math.atan2(-ux, -uz);
+
+        const pole = new THREE.Mesh(poleGeo, poleMat);
+        pole.position.y = 3.3;
+        gantry.add(pole);
+
+        const cantLen = Math.min(8.6, edge.width * 0.48 + 2.0);
+        const arm = new THREE.Mesh(armGeo, poleMat);
+        arm.scale.x = cantLen / 7.6;
+        arm.position.set(-cantLen * 0.5, 6.25, 0);
+        gantry.add(arm);
+
+        const boxX = -cantLen * 0.64;
+        const box = new THREE.Mesh(housingGeo, housingMat);
+        box.position.set(boxX, 5.9, 0.20);
+        gantry.add(box);
+
+        const lensSpecs = [
+          { x: -1.02, mat: mats.red, halo: mats.haloMatR },
+          { x: -0.34, mat: mats.yellow, halo: mats.haloMatY },
+          { x:  0.34, mat: mats.left, halo: mats.haloMatL },
+          { x:  1.02, mat: mats.green, halo: mats.haloMatG },
+        ];
+        for (const ls of lensSpecs) {
+          const lens = new THREE.Mesh(lensGeo, ls.mat);
+          lens.position.set(boxX + ls.x, 5.9, 0.44);
+          gantry.add(lens);
+          const visor = new THREE.Mesh(visorGeo, housingMat);
+          visor.position.set(boxX + ls.x, 5.9, 0.52);
+          gantry.add(visor);
+          const halo = new THREE.Sprite(ls.halo);
+          halo.scale.set(1.55, 1.55, 1);
+          halo.position.set(boxX + ls.x, 5.9, 0.58);
+          gantry.add(halo);
+        }
+
+        if (!isMobile || sigIdx % 2 === 0) {
+          const signTex = createKoreanStreetSignTexture(edge.name, node.name);
+          const signMat = new THREE.MeshStandardMaterial({
+            map: signTex,
+            roughness: 0.38,
+            metalness: 0.08,
+            emissiveMap: signTex,
+            emissive: 0xffffff,
+            emissiveIntensity: 0.42,
+          });
+          disposableMats.push(signMat);
+          const signMesh = new THREE.Mesh(signGeo, signMat);
+          signMesh.position.set(-cantLen * 0.24, 6.85, 0.18);
+          gantry.add(signMesh);
+        }
+
+        const pedBox = new THREE.Mesh(pedBoxGeo, housingMat);
+        pedBox.position.set(-0.24, 2.95, 0.14);
+        gantry.add(pedBox);
+        const pedRed = new THREE.Mesh(pedLensGeo, mats.pedRed);
+        pedRed.position.set(-0.24, 3.16, 0.32);
+        gantry.add(pedRed);
+        const pedGreen = new THREE.Mesh(pedLensGeo, mats.pedGreen);
+        pedGreen.position.set(-0.24, 2.74, 0.32);
+        gantry.add(pedGreen);
+
+        roadsGroup.add(gantry);
+      }
+
+      const sigObj = {
+        id: nodeId,
+        name: node.name,
+        x: node.x,
+        z: node.z,
+        padR,
+        phaseOffset: (sigIdx * 4.5) % SIGNAL_CYCLE,
+        axisMats,
+        approaches,
+        state: { nwse: 'green', swne: 'red', nwseRem: 13, swneRem: 18 },
+      };
+      signalNodes.push(sigObj);
+      signalNodeMap.set(nodeId, sigObj);
+      sigIdx++;
+    }
+
+    // Instanced Seoul Streetlamps
+    const lampCount = lampPositions.length;
+    if (lampCount > 0) {
+      const poleInst = new THREE.InstancedMesh(lPoleGeo, poleMat, lampCount);
+      const armInst = new THREE.InstancedMesh(lArmGeo, poleMat, lampCount);
+      const headInst = new THREE.InstancedMesh(lHeadGeo, lampHeadMat, lampCount);
+      const dummy = new THREE.Object3D();
+
+      for (let i = 0; i < lampCount; i++) {
+        const lp = lampPositions[i];
+        const y = getElev(lp.x, lp.z) + ROAD_OFFSET_Y;
+
+        dummy.position.set(lp.x, y + 3.8, lp.z);
+        dummy.rotation.set(0, lp.yaw, 0);
+        dummy.updateMatrix();
+        poleInst.setMatrixAt(i, dummy.matrix);
+
+        const fx = Math.sin(lp.yaw);
+        const fz = Math.cos(lp.yaw);
+        dummy.position.set(lp.x + fx * 0.85, y + 7.55, lp.z + fz * 0.85);
+        dummy.updateMatrix();
+        armInst.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(lp.x + fx * 1.65, y + 7.48, lp.z + fz * 1.65);
+        dummy.updateMatrix();
+        headInst.setMatrixAt(i, dummy.matrix);
+      }
+      poleInst.instanceMatrix.needsUpdate = true;
+      armInst.instanceMatrix.needsUpdate = true;
+      headInst.instanceMatrix.needsUpdate = true;
+      roadsGroup.add(poleInst, armInst, headInst);
+    }
+
+    updateSignals(0);
+  }
+
+  // Build baseline verified 63-edge Sangam DMC road network immediately (0ms wait)
+  setRoadNetwork({ nodes: SANGAM_NODES, edges: SANGAM_EDGES, roadPolys: [] });
 
   function getSignalState(nodeId, axis) {
     const sig = signalNodeMap.get(nodeId);
@@ -1068,26 +1312,32 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
     };
   }
 
-  /**
-   * Returns current road info + upcoming traffic signal + red-light violation detection for HUD.
-   */
+  function distToPolylineSq(x, z, pts) {
+    let best = Infinity;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const d = distToSegmentSq(x, z, pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+
   function getDriverNavigationInfo(x, z, yaw, speedMs) {
     const fwdX = Math.sin(yaw);
     const fwdZ = Math.cos(yaw);
 
-    // 1. Find nearest road segment
     let bestRoad = null;
     let bestDistSq = Infinity;
     for (const em of edgeMeta) {
-      const dSq = distToSegmentSq(x, z, em.a.x, em.a.z, em.b.x, em.b.z);
+      const pad = em.edge.width + 18;
+      if (x < em.minX - pad || x > em.maxX + pad || z < em.minZ - pad || z > em.maxZ + pad) continue;
+      const dSq = distToPolylineSq(x, z, em.pts);
       if (dSq < bestDistSq) {
         bestDistSq = dSq;
         bestRoad = em.edge;
       }
     }
-    const onRoad = bestRoad && bestDistSq < (bestRoad.width * 0.72) ** 2;
+    const onRoad = bestRoad && bestDistSq < (bestRoad.width * 0.75) ** 2;
 
-    // 2. Find upcoming signalized intersection ahead of the Cybertruck (within 130m, cone dot > 0.62)
     let upcoming = null;
     let bestAheadDist = 135;
     let redLightViolation = null;
@@ -1101,7 +1351,6 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
         continue;
       }
 
-      // Check which approach matches our travel heading
       let bestApp = null;
       let bestAlign = 0.65;
       for (const app of sig.approaches) {
@@ -1113,7 +1362,6 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
       }
 
       if (bestApp) {
-        // Longitudinal distance from car to stop line along approach axis
         const along = dx * bestApp.ux + dz * bestApp.uz;
         const lateral = Math.abs(-dx * bestApp.uz + dz * bestApp.ux);
         const distToStop = along - bestApp.stopLineDist;
@@ -1121,7 +1369,6 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
         const sigRem = bestApp.axis === 'nwse' ? sig.state.nwseRem : sig.state.swneRem;
 
         if (lateral < bestApp.width * 0.75) {
-          // Detect crossing stop line on RED!
           const prev = prevDistToSig.get(sig.id);
           if (
             prev !== undefined &&
@@ -1154,21 +1401,19 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
     return {
       roadName: onRoad ? bestRoad.name : '상암 DMC 구역',
       speedLimit: onRoad ? bestRoad.speed : 50,
+      lanes: onRoad ? bestRoad.lanes : 0,
       onRoad,
       upcoming,
       redLightViolation,
     };
   }
 
-  /**
-   * Returns exact ground surface height (terrain + road pad offset when on road) so Cybertruck tires sit cleanly on asphalt!
-   */
   function getRoadSurfaceElev(x, z) {
     const base = getElev(x, z);
-    // Check if inside any road segment or junction pad
     for (const em of edgeMeta) {
-      const halfW = em.edge.width * 0.52;
-      if (distToSegmentSq(x, z, em.a.x, em.a.z, em.b.x, em.b.z) <= halfW * halfW) {
+      const halfW = em.edge.width * 0.54;
+      if (x < em.minX - halfW || x > em.maxX + halfW || z < em.minZ - halfW || z > em.maxZ + halfW) continue;
+      if (distToPolylineSq(x, z, em.pts) <= halfW * halfW) {
         return base + ROAD_OFFSET_Y + 0.02;
       }
     }
@@ -1184,6 +1429,7 @@ export function buildTerrainRoadsAndSignals(scene, renderer, { isMobile = false,
   return {
     group: worldGroup,
     signalNodes,
+    setRoadNetwork,
     updateSignals,
     getSignalState,
     getDriverNavigationInfo,

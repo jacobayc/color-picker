@@ -1,6 +1,6 @@
 /**
  * Live Sangam DMC Hybrid Navigation Minimap
- * Renders satellite aerial + verified Sangam roads + live traffic signal states + AI buses/cars + Cybertruck heading.
+ * Renders satellite aerial + curved multi-lane Sangam/VWorld roads + live traffic signal states + AI buses/cars + Cybertruck heading.
  */
 import { W_W, W_H } from './geo-utils.js';
 import { SANGAM_NODES, SANGAM_EDGES } from '../data/sangam-roads.js';
@@ -15,9 +15,11 @@ export function createMinimap(canvas, { isMobile = false, onTeleport } = {}) {
   canvas.style.height = `${size}px`;
 
   let satImage = null;
+  let activeNodes = SANGAM_NODES;
+  let activeEdges = SANGAM_EDGES;
   let lastDrawAt = 0;
   const minInterval = isMobile ? 95 : 55;
-  const viewHalfMeters = 330; // local zoomed nav radar centered on Cybertruck!
+  const viewHalfMeters = 330;
 
   function worldToMap(wx, wz, cx, cz) {
     const scale = (size * 0.5) / viewHalfMeters;
@@ -26,6 +28,9 @@ export function createMinimap(canvas, { isMobile = false, onTeleport } = {}) {
       size * 0.5 + (wz - cz) * scale,
     ];
   }
+
+  let lastCenterX = null;
+  let lastCenterZ = null;
 
   canvas.addEventListener('click', (e) => {
     if (!onTeleport || lastCenterX === null) return;
@@ -38,9 +43,6 @@ export function createMinimap(canvas, { isMobile = false, onTeleport } = {}) {
     onTeleport(tx, tz);
   });
 
-  let lastCenterX = null;
-  let lastCenterZ = null;
-
   function draw({ x, z, yaw, signalNodes, aiAgents }) {
     const now = performance.now();
     if (now - lastDrawAt < minInterval) return;
@@ -52,11 +54,9 @@ export function createMinimap(canvas, { isMobile = false, onTeleport } = {}) {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, size, size);
 
-    // Dark map base
     ctx.fillStyle = '#0b1220';
     ctx.fillRect(0, 0, size, size);
 
-    // Draw zoomed satellite aerial cropped around Cybertruck
     if (satImage && satImage.complete && satImage.naturalWidth > 0) {
       const iw = satImage.naturalWidth;
       const ih = satImage.naturalHeight;
@@ -64,27 +64,37 @@ export function createMinimap(canvas, { isMobile = false, onTeleport } = {}) {
       const sy = ((z - viewHalfMeters) / W_H + 0.5) * ih;
       const sw = ((viewHalfMeters * 2) / W_W) * iw;
       const sh = ((viewHalfMeters * 2) / W_H) * ih;
-      ctx.globalAlpha = 0.52;
+      ctx.globalAlpha = 0.50;
       ctx.drawImage(satImage, sx, sy, sw, sh, 0, 0, size, size);
       ctx.globalAlpha = 1.0;
     }
 
-    // Crisp verified Sangam DMC road lines
+    // Crisp curved multi-lane Sangam / VWorld road polylines
     ctx.lineCap = 'round';
-    for (const e of SANGAM_EDGES) {
-      const a = SANGAM_NODES[e.from];
-      const b = SANGAM_NODES[e.to];
-      const [x1, y1] = worldToMap(a.x, a.z, x, z);
-      const [x2, y2] = worldToMap(b.x, b.z, x, z);
-      ctx.strokeStyle = e.lanes >= 6 ? 'rgba(56, 189, 248, 0.72)' : 'rgba(148, 163, 184, 0.6)';
-      ctx.lineWidth = e.lanes >= 6 ? 4.2 : 2.6;
+    ctx.lineJoin = 'round';
+    for (const e of activeEdges) {
+      const a = activeNodes[e.from];
+      const b = activeNodes[e.to];
+      if (!a || !b) continue;
+      const pts = Array.isArray(e.pts) && e.pts.length >= 2 ? e.pts : [[a.x, a.z], [b.x, b.z]];
+      ctx.strokeStyle =
+        e.lanes >= 8
+          ? 'rgba(56, 189, 248, 0.86)'
+          : e.lanes >= 6
+          ? 'rgba(56, 189, 248, 0.74)'
+          : e.lanes >= 4
+          ? 'rgba(148, 163, 184, 0.68)'
+          : 'rgba(148, 163, 184, 0.45)';
+      ctx.lineWidth = e.lanes >= 8 ? 4.8 : e.lanes >= 6 ? 4.0 : e.lanes >= 4 ? 2.6 : 1.7;
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x2, y2);
+      for (let i = 0; i < pts.length; i++) {
+        const [mx, my] = worldToMap(pts[i][0], pts[i][1], x, z);
+        if (i === 0) ctx.moveTo(mx, my);
+        else ctx.lineTo(mx, my);
+      }
       ctx.stroke();
     }
 
-    // Live traffic signal dots at intersections
     if (signalNodes) {
       for (const sig of signalNodes) {
         const [sx, sy] = worldToMap(sig.x, sig.z, x, z);
@@ -100,7 +110,6 @@ export function createMinimap(canvas, { isMobile = false, onTeleport } = {}) {
       }
     }
 
-    // Moving Seoul buses & cars
     if (aiAgents) {
       for (const a of aiAgents) {
         const [ax, ay] = worldToMap(a.x, a.z, x, z);
@@ -112,7 +121,6 @@ export function createMinimap(canvas, { isMobile = false, onTeleport } = {}) {
       }
     }
 
-    // Landmark pins (MBC, SBS, YTN, CJ, DMC역, TRUTEC)
     const pins = [
       { l: 'MBC', x: 66, z: -2 },
       { l: 'SBS', x: 235, z: 141 },
@@ -132,13 +140,10 @@ export function createMinimap(canvas, { isMobile = false, onTeleport } = {}) {
       ctx.fillText(p.l, px, py + 3);
     }
 
-    // Player Cybertruck heading chevron (at exact map center)
     const cx = size * 0.5;
     const cy = size * 0.5;
     ctx.save();
     ctx.translate(cx, cy);
-    // In world coords: forward = (sin(yaw), cos(yaw)), canvas +X = east, +Y = south!
-    // Heading angle in canvas where 0 is up (-Y): atan2(sin(yaw), -cos(yaw)) = PI - yaw
     ctx.rotate(Math.PI - yaw);
     ctx.fillStyle = '#38bdf8';
     ctx.shadowColor = '#38bdf8';
@@ -152,7 +157,6 @@ export function createMinimap(canvas, { isMobile = false, onTeleport } = {}) {
     ctx.fill();
     ctx.restore();
 
-    // Subtle North indicator
     ctx.fillStyle = 'rgba(248, 250, 252, 0.85)';
     ctx.font = '800 10px sans-serif';
     ctx.textAlign = 'left';
@@ -164,6 +168,12 @@ export function createMinimap(canvas, { isMobile = false, onTeleport } = {}) {
   return {
     setSatelliteImage(img) {
       satImage = img;
+    },
+    setRoadNetwork({ nodes, edges }) {
+      if (nodes && edges) {
+        activeNodes = nodes;
+        activeEdges = edges;
+      }
     },
     draw,
   };
