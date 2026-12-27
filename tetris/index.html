@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>TE-84 테트리스 — Tactile Arcade Block Puzzle</title>
+  <meta name="description" content="SRS 회전·7-Bag·T-Spin·오버드라이브를 갖춘 4가지 모드(마라톤·40L 스프린트·2분 블리츠·치즈 땅파기) 아케이드 테트리스 게임" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Slim Hardware Header -->
+    <header class="console-header">
+      <div class="header-left">
+        <a id="hub-back-link" class="hub-link" href="../" title="Workspace Hub로 돌아가기">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 18l-6-6 6-6"></path>
+          </svg>
+          <span>HUB</span>
+        </a>
+        <div class="brand-plate">
+          <span class="brand-led" aria-hidden="true"></span>
+          <h1 class="brand-title">TE-84 · TETRIS</h1>
+          <span class="brand-sub">TACTILE BLOCKS</span>
+        </div>
+      </div>
+
+      <nav class="mode-strip" aria-label="게임 모드 선택">
+        <button id="mode-marathon" class="mode-btn is-active" type="button" data-mode="marathon">MARATHON</button>
+        <button id="mode-sprint" class="mode-btn" type="button" data-mode="sprint">SPRINT 40L</button>
+        <button id="mode-blitz" class="mode-btn" type="button" data-mode="blitz">BLITZ 2:00</button>
+        <button id="mode-cheese" class="mode-btn" type="button" data-mode="cheese">CHEESE DIG</button>
+      </nav>
+
+      <div class="header-controls">
+        <button id="btn-bgm" class="hw-toggle is-on" type="button" aria-pressed="true" title="배경음악 켜기/끄기">
+          <span class="hw-led" aria-hidden="true"></span>
+          <span>BGM</span>
+        </button>
+        <button id="btn-sfx" class="hw-toggle is-on" type="button" aria-pressed="true" title="효과음 켜기/끄기">
+          <span class="hw-led" aria-hidden="true"></span>
+          <span>SFX</span>
+        </button>
+        <button id="btn-settings" class="hw-toggle" type="button" title="조작 및 화면 설정" aria-haspopup="dialog">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
+          </svg>
+          <span class="hw-toggle-label">SET</span>
+        </button>
+        <button id="btn-theme" class="hw-toggle" type="button" title="라이트/다크 섀시 전환">
+          <span id="theme-label">LIGHT</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Console Deck -->
+    <main class="console-deck">
+      <!-- Desktop Left Module -->
+      <aside class="side-col" aria-label="홀드 및 진행 정보">
+        <section class="module-box">
+          <div class="module-head">
+            <span class="module-label">HOLD</span>
+            <span class="module-tag">C / SHIFT</span>
+          </div>
+          <div id="hold-bay" class="oled-bay oled-bay--hold">
+            <canvas id="hold-canvas" aria-label="보관된 블록"></canvas>
+          </div>
+        </section>
+
+        <section id="overdrive-module" class="module-box overdrive-module">
+          <div class="module-head">
+            <span class="module-label">OVERDRIVE</span>
+            <span id="overdrive-badge" class="module-tag">READY</span>
+          </div>
+          <div id="overdrive-segments" class="overdrive-segments" aria-label="오버드라이브 게이지"></div>
+          <div class="overdrive-meta">
+            <span id="overdrive-status" class="overdrive-status">×1.0</span>
+            <span id="overdrive-pct">0%</span>
+          </div>
+        </section>
+
+        <section class="module-box">
+          <div class="module-head">
+            <span class="module-label">TELEMETRY</span>
+            <span id="mode-indicator" class="module-tag">MARATHON</span>
+          </div>
+          <div class="telemetry-grid">
+            <div class="tel-cell">
+              <span class="tel-label">LEVEL</span>
+              <span id="stat-level" class="tel-val">1</span>
+            </div>
+            <div class="tel-cell">
+              <span id="stat-lines-label" class="tel-label">LINES</span>
+              <span id="stat-lines" class="tel-val tel-val--accent">0</span>
+            </div>
+            <div class="tel-cell tel-cell--wide">
+              <span id="stat-time-label" class="tel-label">TIME</span>
+              <span id="stat-time" class="tel-val">00:00.0</span>
+            </div>
+            <div class="tel-cell">
+              <span class="tel-label">PPS</span>
+              <span id="stat-pps" class="tel-val">0.00</span>
+            </div>
+            <div class="tel-cell">
+              <span id="stat-extra-label" class="tel-label">BEST</span>
+              <span id="stat-extra" class="tel-val tel-val--warn">0</span>
+            </div>
+          </div>
+          <div class="status-leds">
+            <div id="led-combo" class="led-pill">
+              <span>COMBO</span>
+              <strong id="stat-combo">-</strong>
+            </div>
+            <div id="led-b2b" class="led-pill">
+              <span>B2B</span>
+              <strong id="stat-b2b">OFF</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="module-box" style="margin-top: auto;">
+          <div class="module-head">
+            <span class="module-label">BEST RECORD</span>
+            <span id="best-mode-tag" class="module-tag">MARATHON</span>
+          </div>
+          <div class="tel-cell tel-cell--wide">
+            <span id="best-label" class="tel-label">HIGH SCORE</span>
+            <span id="best-value" class="tel-val tel-val--warn">0</span>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Mobile Compact Top HUD -->
+      <div class="mobile-top-hud" aria-label="모바일 상태 표시">
+        <div id="mobile-hold-bay" class="m-slot">
+          <span class="m-slot-label">HOLD</span>
+          <canvas id="mobile-hold-canvas" aria-label="홀드 블록"></canvas>
+        </div>
+        <div class="m-stats">
+          <div class="m-stat">
+            <span class="m-stat-label">SCORE</span>
+            <span id="m-score" class="m-stat-val">0</span>
+          </div>
+          <div class="m-stat">
+            <span id="m-lines-label" class="m-stat-label">LINES</span>
+            <span id="m-lines" class="m-stat-val">0</span>
+          </div>
+          <div class="m-stat">
+            <span id="m-time-label" class="m-stat-label">TIME</span>
+            <span id="m-time" class="m-stat-val">00:00</span>
+          </div>
+        </div>
+        <div class="m-slot">
+          <span class="m-slot-label">NEXT</span>
+          <canvas id="mobile-next-canvas" aria-label="다음 블록"></canvas>
+        </div>
+      </div>
+
+      <!-- Center Playfield Stage -->
+      <section class="playfield-stage" aria-label="테트리스 플레이 보드">
+        <div id="playfield-bezel" class="playfield-bezel">
+          <div id="garbage-rail" class="garbage-rail" aria-hidden="true">
+            <div id="garbage-fill" class="garbage-fill"></div>
+          </div>
+
+          <div class="board-frame">
+            <canvas id="board-canvas" aria-label="테트리스 게임 화면"></canvas>
+            <div id="callout-layer" class="callout-layer" aria-live="polite"></div>
+
+            <!-- In-Bezel Overlay (Title / Pause / Result) -->
+            <div id="board-overlay" class="board-overlay">
+              <div id="overlay-kicker" class="overlay-kicker">TE-84 · MARATHON</div>
+              <h2 id="overlay-title" class="overlay-title">TACTILE BLOCKS</h2>
+              <p id="overlay-desc" class="overlay-desc">
+                10줄마다 레벨이 상승합니다. 콤보와 T-Spin으로 오버드라이브를 발동해 점수 2배와 바닥 1줄 소거 찬스를 잡으세요!
+              </p>
+              <div id="overlay-stats" class="overlay-stats" hidden></div>
+              <div class="overlay-actions">
+                <button id="btn-start-game" class="overlay-btn" type="button">PLAY</button>
+                <button id="btn-overlay-secondary" class="overlay-btn overlay-btn--ghost" type="button" hidden>RESTART</button>
+              </div>
+              <div id="overlay-hint" class="overlay-hint">Enter 또는 Space로 즉시 시작</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Desktop Right Module -->
+      <aside class="side-col" aria-label="다음 블록 및 조작 안내">
+        <section class="module-box" style="flex: 1; min-height: 0;">
+          <div class="module-head">
+            <span class="module-label">NEXT</span>
+            <span class="module-tag">5 QUEUE</span>
+          </div>
+          <div class="oled-bay oled-bay--next">
+            <canvas id="next-canvas" aria-label="다음 블록 5개 미리보기"></canvas>
+          </div>
+        </section>
+
+        <section class="module-box">
+          <div class="oled-score">
+            <div class="score-caption">
+              <span>SCORE</span>
+              <span id="score-mult" class="score-mult">×2 OVERDRIVE</span>
+            </div>
+            <div id="stat-score" class="score-value">0</div>
+          </div>
+          <div class="mini-stats">
+            <div class="mini-stat">
+              <span class="mini-stat-label">TETRIS</span>
+              <span id="stat-tetris" class="mini-stat-val">0</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">T-SPIN</span>
+              <span id="stat-tspins" class="mini-stat-val">0</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-stat-label">MAX CMB</span>
+              <span id="stat-max-combo" class="mini-stat-val">0</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="module-box">
+          <div class="module-head">
+            <span class="module-label">CONTROLS</span>
+            <span class="module-tag">SRS / 7-BAG</span>
+          </div>
+          <div class="keybind-list">
+            <div class="keybind-row"><span>이동</span><kbd>← →</kbd></div>
+            <div class="keybind-row"><span>소프트</span><kbd>↓</kbd></div>
+            <div class="keybind-row"><span>하드드롭</span><kbd>SPACE</kbd></div>
+            <div class="keybind-row"><span>시계회전</span><kbd>↑ / X</kbd></div>
+            <div class="keybind-row"><span>반시계</span><kbd>Z</kbd></div>
+            <div class="keybind-row"><span>180°</span><kbd>A</kbd></div>
+            <div class="keybind-row"><span>홀드</span><kbd>C / SHIFT</kbd></div>
+            <div class="keybind-row"><span>일시정지</span><kbd>P / ESC</kbd></div>
+          </div>
+          <div class="action-pair">
+            <button id="btn-pause" class="tactile-btn" type="button">PAUSE (P)</button>
+            <button id="btn-restart" class="tactile-btn tactile-btn--primary" type="button">RESET (R)</button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Mobile Tactile Arcade Pad -->
+      <div class="mobile-pad" aria-label="터치 게임 패드">
+        <div class="pad-cluster pad-cluster--left">
+          <button id="touch-hard" class="pad-btn pad-btn--hard" type="button">⤓ HARD DROP</button>
+          <button id="touch-left" class="pad-btn" type="button" aria-label="왼쪽 이동">◀</button>
+          <button id="touch-soft" class="pad-btn" type="button" aria-label="아래로 내리기">▼</button>
+          <button id="touch-right" class="pad-btn" type="button" aria-label="오른쪽 이동">▶</button>
+        </div>
+
+        <div class="pad-cluster pad-cluster--center">
+          <button id="touch-pause" class="pad-btn pad-btn--mini" type="button" aria-label="일시정지">II</button>
+          <button id="touch-hold" class="pad-btn pad-btn--mini" type="button">HOLD</button>
+        </div>
+
+        <div class="pad-cluster pad-cluster--right">
+          <button id="touch-180" class="pad-btn pad-btn--right-top" type="button">180°</button>
+          <button id="touch-restart" class="pad-btn pad-btn--right-top" type="button">RESET</button>
+          <button id="touch-ccw" class="pad-btn pad-btn--rot" type="button" aria-label="반시계 회전">↺</button>
+          <button id="touch-cw" class="pad-btn pad-btn--rot" type="button" aria-label="시계 회전">↻</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h2 id="settings-title" class="modal-title">CONSOLE SETTINGS</h2>
+        <button id="btn-close-settings" class="modal-close" type="button" aria-label="설정 닫기">×</button>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">HANDLING (DAS / ARR)</span>
+        <div class="seg-group" id="handling-group">
+          <button type="button" class="seg-btn is-active" data-handling="standard">표준<span>135 / 28ms</span></button>
+          <button type="button" class="seg-btn" data-handling="fast">고속<span>95 / 14ms</span></button>
+          <button type="button" class="seg-btn" data-handling="pro">프로<span>75 / 0ms</span></button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">MARATHON START LEVEL</span>
+        <div class="seg-group" id="start-level-group">
+          <button type="button" class="seg-btn is-active" data-level="1">Lv. 1<span>입문 속도</span></button>
+          <button type="button" class="seg-btn" data-level="5">Lv. 5<span>표준 속도</span></button>
+          <button type="button" class="seg-btn" data-level="10">Lv. 10<span>고속 도전</span></button>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">DISPLAY &amp; FEEDBACK</span>
+        <div class="toggle-list">
+          <label class="toggle-row" for="opt-ghost">
+            <span>고스트 블록 (착지 위치 미리보기)</span>
+            <input id="opt-ghost" type="checkbox" checked />
+          </label>
+          <label class="toggle-row" for="opt-shake">
+            <span>화면 흔들림 / 타격 반동</span>
+            <input id="opt-shake" type="checkbox" checked />
+          </label>
+          <label class="toggle-row" for="opt-pips">
+            <span>색각 보정 마커 (Shape Pips)</span>
+            <input id="opt-pips" type="checkbox" />
+          </label>
+          <label class="toggle-row" for="opt-gestures">
+            <span>보드 직접 터치 제스처 (스와이프/탭)</span>
+            <input id="opt-gestures" type="checkbox" checked />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

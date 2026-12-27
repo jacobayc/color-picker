@@ -7,6 +7,18 @@
   node_bundler = "esbuild"
 
 [[redirects]]
+  from = "/Tetris"
+  to = "/tetris/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/Tetris/*"
+  to = "/tetris/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/.agents"
   to = "/404"
   status = 404
