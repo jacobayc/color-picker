@@ -272,6 +272,8 @@ function defaultStore() {
     bgmEnabled: true,
     handling: 'standard',
     startLevel: 1,
+    mobileLayout: 'arcade',
+    hapticsEnabled: true,
     ghostEnabled: true,
     shakeEnabled: true,
     shapePips: false,
@@ -376,7 +378,16 @@ class TetrisApp {
       themeLabel: document.getElementById('theme-label'),
       btnSettings: document.getElementById('btn-settings'),
       btnPause: document.getElementById('btn-pause'),
+      btnMobilePause: document.getElementById('btn-mobile-pause'),
       btnRestart: document.getElementById('btn-restart'),
+
+      mobilePad: document.getElementById('mobile-pad'),
+      leftMoveZone: document.getElementById('left-move-zone'),
+      gestureLegend: document.getElementById('gesture-legend'),
+      touchLeft: document.getElementById('touch-left'),
+      touchRight: document.getElementById('touch-right'),
+      touchSoft: document.getElementById('touch-soft'),
+      dpadHard: document.getElementById('dpad-hard'),
 
       overdriveModule: document.getElementById('overdrive-module'),
       overdriveBadge: document.getElementById('overdrive-badge'),
@@ -414,10 +425,12 @@ class TetrisApp {
 
       settingsModal: document.getElementById('settings-modal'),
       btnCloseSettings: document.getElementById('btn-close-settings'),
+      mobileLayoutBtns: Array.from(document.querySelectorAll('#mobile-layout-group .seg-btn')),
       handlingBtns: Array.from(document.querySelectorAll('#handling-group .seg-btn')),
       startLevelBtns: Array.from(document.querySelectorAll('#start-level-group .seg-btn')),
       optGhost: document.getElementById('opt-ghost'),
       optShake: document.getElementById('opt-shake'),
+      optHaptics: document.getElementById('opt-haptics'),
       optPips: document.getElementById('opt-pips'),
       optGestures: document.getElementById('opt-gestures'),
     };
@@ -529,15 +542,40 @@ class TetrisApp {
   // --------------------------------------------------------------------------
   // Preferences & UI Binding
   // --------------------------------------------------------------------------
+  _haptic(pattern = 6) {
+    if (!this.store.hapticsEnabled) return;
+    try {
+      if (navigator.vibrate) navigator.vibrate(pattern);
+    } catch {
+      // Ignore unsupported/blocked vibration API
+    }
+  }
+
   _applyPreferencesToUI() {
     this.dom.root.setAttribute('data-theme', this.store.theme);
-    this.dom.themeLabel.textContent = this.store.theme === 'dark' ? 'LIGHT' : 'DARK';
+    if (this.dom.themeLabel) {
+      this.dom.themeLabel.textContent = this.store.theme === 'dark' ? 'LIGHT' : 'DARK';
+    }
 
     this.dom.btnBgm.classList.toggle('is-on', this.store.bgmEnabled);
     this.dom.btnBgm.setAttribute('aria-pressed', String(this.store.bgmEnabled));
 
     this.dom.btnSfx.classList.toggle('is-on', this.store.sfxEnabled);
     this.dom.btnSfx.setAttribute('aria-pressed', String(this.store.sfxEnabled));
+
+    const layout = ['arcade', 'dpad', 'gesture'].includes(this.store.mobileLayout)
+      ? this.store.mobileLayout
+      : 'arcade';
+    this.store.mobileLayout = layout;
+    if (this.dom.mobilePad) {
+      this.dom.mobilePad.setAttribute('data-pad-layout', layout);
+    }
+    if (this.dom.gestureLegend) {
+      this.dom.gestureLegend.hidden = layout !== 'gesture';
+    }
+    this.dom.mobileLayoutBtns.forEach((b) => {
+      b.classList.toggle('is-active', b.dataset.layout === layout);
+    });
 
     this.dom.handlingBtns.forEach((b) => {
       b.classList.toggle('is-active', b.dataset.handling === this.store.handling);
@@ -548,6 +586,9 @@ class TetrisApp {
 
     this.dom.optGhost.checked = this.store.ghostEnabled;
     this.dom.optShake.checked = this.store.shakeEnabled;
+    if (this.dom.optHaptics) {
+      this.dom.optHaptics.checked = this.store.hapticsEnabled;
+    }
     this.dom.optPips.checked = this.store.shapePips;
     this.dom.optGestures.checked = this.store.touchGestures;
   }
@@ -596,6 +637,14 @@ class TetrisApp {
       this._renderPreviews();
     });
 
+    if (this.dom.btnMobilePause) {
+      this.dom.btnMobilePause.addEventListener('click', () => {
+        this.audio.unlock();
+        this._haptic(6);
+        this.togglePause();
+      });
+    }
+
     // Settings modal
     this.dom.btnSettings.addEventListener('click', () => {
       if (this.phase === 'playing') this.togglePause(true);
@@ -604,6 +653,15 @@ class TetrisApp {
     this.dom.btnCloseSettings.addEventListener('click', () => this._closeSettings());
     this.dom.settingsModal.addEventListener('click', (e) => {
       if (e.target === this.dom.settingsModal) this._closeSettings();
+    });
+
+    this.dom.mobileLayoutBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.store.mobileLayout = btn.dataset.layout;
+        saveStore(this.store);
+        this._applyPreferencesToUI();
+        this._resizeCanvases();
+      });
     });
 
     this.dom.handlingBtns.forEach((btn) => {
@@ -634,6 +692,13 @@ class TetrisApp {
       this.store.shakeEnabled = this.dom.optShake.checked;
       saveStore(this.store);
     });
+    if (this.dom.optHaptics) {
+      this.dom.optHaptics.addEventListener('change', () => {
+        this.store.hapticsEnabled = this.dom.optHaptics.checked;
+        saveStore(this.store);
+        if (this.store.hapticsEnabled) this._haptic(8);
+      });
+    }
     this.dom.optPips.addEventListener('change', () => {
       this.store.shapePips = this.dom.optPips.checked;
       saveStore(this.store);
@@ -643,6 +708,24 @@ class TetrisApp {
       this.store.touchGestures = this.dom.optGestures.checked;
       saveStore(this.store);
     });
+
+    // Tap/Click-to-Hold on HUD Hold slots
+    const triggerHoldFromSlot = (e) => {
+      if (this.phase !== 'playing') return;
+      e.preventDefault();
+      this.audio.unlock();
+      this._haptic(6);
+      this.holdPiece();
+    };
+    if (this.dom.holdBay) {
+      this.dom.holdBay.addEventListener('pointerdown', triggerHoldFromSlot);
+    }
+    if (this.dom.mHoldBay) {
+      this.dom.mHoldBay.addEventListener('pointerdown', triggerHoldFromSlot);
+      this.dom.mHoldBay.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') triggerHoldFromSlot(e);
+      });
+    }
 
     // Overlay & console buttons
     this.dom.btnStart.addEventListener('click', () => {
@@ -668,23 +751,13 @@ class TetrisApp {
     window.addEventListener('keyup', (e) => this._onKeyUp(e));
     window.addEventListener('blur', () => this._resetHeldInputs());
 
-    // Mobile Arcade Pad
-    this._bindHoldButton('touch-left', 'left', () => this._pressDir(-1));
-    this._bindHoldButton('touch-right', 'right', () => this._pressDir(1));
-    this._bindHoldButton('touch-soft', 'down', () => {
-      this.held.down = true;
-      this.softArrTimer = 0;
-      if (this.phase === 'playing' && !this.clearingRows) {
-        this._stepSoftDrop();
-      }
-    });
-    this._bindTapButton('touch-hard', () => this.hardDrop());
-    this._bindTapButton('touch-cw', () => this.rotate(1));
-    this._bindTapButton('touch-ccw', () => this.rotate(-1));
-    this._bindTapButton('touch-180', () => this.rotate(2));
-    this._bindTapButton('touch-hold', () => this.holdPiece());
-    this._bindTapButton('touch-pause', () => this.togglePause());
-    this._bindTapButton('touch-restart', () => this.startGame());
+    // Mobile Ergonomic Controller: slide-capable left cradle + crisp right buttons
+    this._bindLeftMoveZone();
+    this._bindTapButton('touch-hard', () => this.hardDrop(), 0);
+    this._bindTapButton('touch-cw', () => this.rotate(1), 6);
+    this._bindTapButton('touch-ccw', () => this.rotate(-1), 6);
+    this._bindTapButton('touch-180', () => this.rotate(2), 6);
+    this._bindTapButton('touch-hold', () => this.holdPiece(), 6);
 
     // Optional direct board touch gestures
     this._bindBoardGestures();
@@ -694,14 +767,15 @@ class TetrisApp {
     this.dom.settingsModal.classList.add('is-hidden');
   }
 
-  _bindTapButton(id, action) {
+  _bindTapButton(id, action, hapticMs = 6) {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.audio.unlock();
       el.classList.add('is-pressed');
-      if (this.phase === 'playing' || id === 'touch-pause' || id === 'touch-restart') {
+      if (this.phase === 'playing') {
+        if (hapticMs > 0) this._haptic(hapticMs);
         action();
       }
     });
@@ -711,24 +785,110 @@ class TetrisApp {
     el.addEventListener('pointerleave', clear);
   }
 
-  _bindHoldButton(id, key, onPress) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const release = () => {
-      el.classList.remove('is-pressed');
-      if (key === 'left') this._releaseDir(-1);
-      else if (key === 'right') this._releaseDir(1);
-      else if (key === 'down') this.held.down = false;
+  _bindLeftMoveZone() {
+    const zone = this.dom.leftMoveZone;
+    if (!zone) return;
+
+    const btnMap = {
+      left: this.dom.touchLeft,
+      right: this.dom.touchRight,
+      soft: this.dom.touchSoft,
     };
-    el.addEventListener('pointerdown', (e) => {
+    const activePointers = new Map(); // pointerId -> { action: 'left'|'right'|'soft'|'hard'|null }
+
+    const resolveMoveAction = (x, y) => {
+      const hit = document.elementFromPoint(x, y);
+      const btn = hit && hit.closest('[data-move-action]');
+      return btn && zone.contains(btn) ? btn.dataset.moveAction : null;
+    };
+
+    const setPressedVisual = (action, pressed) => {
+      const el = btnMap[action];
+      if (el) el.classList.toggle('is-pressed', pressed);
+    };
+
+    const applyActionTransition = (prev, next) => {
+      if (prev === next) return;
+      if (prev === 'left') {
+        setPressedVisual('left', false);
+        this._releaseDir(-1);
+      } else if (prev === 'right') {
+        setPressedVisual('right', false);
+        this._releaseDir(1);
+      } else if (prev === 'soft') {
+        setPressedVisual('soft', false);
+        this.held.down = false;
+      }
+
+      if (next === 'left') {
+        setPressedVisual('left', true);
+        if (this.phase === 'playing') this._haptic(6);
+        this._pressDir(-1);
+      } else if (next === 'right') {
+        setPressedVisual('right', true);
+        if (this.phase === 'playing') this._haptic(6);
+        this._pressDir(1);
+      } else if (next === 'soft') {
+        setPressedVisual('soft', true);
+        if (this.phase === 'playing') this._haptic(5);
+        this.held.down = true;
+        this.softArrTimer = 0;
+        if (this.phase === 'playing' && !this.clearingRows) {
+          this._stepSoftDrop();
+        }
+      }
+    };
+
+    zone.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       this.audio.unlock();
-      el.classList.add('is-pressed');
-      onPress();
+      try {
+        zone.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore if pointer capture is unavailable in synthetic tests
+      }
+
+      // Direct tap on classic cross D-pad UP arm triggers hardDrop once (never on slide-over)
+      const directBtn = e.target.closest('[data-direct-action]');
+      if (directBtn && directBtn.dataset.directAction === 'hard') {
+        directBtn.classList.add('is-pressed');
+        activePointers.set(e.pointerId, { action: 'hard', el: directBtn });
+        if (this.phase === 'playing') {
+          this.hardDrop();
+        }
+        return;
+      }
+
+      const moveBtn = e.target.closest('[data-move-action]');
+      const action = moveBtn ? moveBtn.dataset.moveAction : resolveMoveAction(e.clientX, e.clientY);
+      activePointers.set(e.pointerId, { action });
+      if (action) applyActionTransition(null, action);
     });
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointercancel', release);
-    el.addEventListener('pointerleave', release);
+
+    zone.addEventListener('pointermove', (e) => {
+      const state = activePointers.get(e.pointerId);
+      if (!state || state.action === 'hard') return;
+      const next = resolveMoveAction(e.clientX, e.clientY);
+      if (next && next !== state.action) {
+        applyActionTransition(state.action, next);
+        state.action = next;
+      }
+    });
+
+    const endPointer = (e) => {
+      const state = activePointers.get(e.pointerId);
+      if (!state) return;
+      activePointers.delete(e.pointerId);
+      if (state.action === 'hard') {
+        if (state.el) state.el.classList.remove('is-pressed');
+        return;
+      }
+      applyActionTransition(state.action, null);
+    };
+
+    zone.addEventListener('pointerup', endPointer);
+    zone.addEventListener('pointercancel', endPointer);
+    zone.addEventListener('lostpointercapture', endPointer);
   }
 
   _bindBoardGestures() {
@@ -737,14 +897,23 @@ class TetrisApp {
       if (!this.store.touchGestures || this.phase !== 'playing') return;
       if (e.pointerType === 'mouse') return;
       this.audio.unlock();
-      canvas.setPointerCapture(e.pointerId);
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignore unsupported capture
+      }
+      const now = performance.now();
       this.gesture = {
         id: e.pointerId,
         startX: e.clientX,
         startY: e.clientY,
         lastX: e.clientX,
         lastY: e.clientY,
-        startAt: performance.now(),
+        recentX: e.clientX,
+        recentY: e.clientY,
+        recentAt: now,
+        startAt: now,
+        maxTravel: 0,
         movedCells: 0,
         droppedRows: 0,
       };
@@ -753,8 +922,18 @@ class TetrisApp {
     canvas.addEventListener('pointermove', (e) => {
       if (!this.gesture || e.pointerId !== this.gesture.id) return;
       if (this.phase !== 'playing' || this.clearingRows) return;
+      const now = performance.now();
       const dx = e.clientX - this.gesture.startX;
       const dy = e.clientY - this.gesture.startY;
+      this.gesture.maxTravel = Math.max(this.gesture.maxTravel, Math.hypot(dx, dy));
+
+      // Keep rolling ~85ms anchor for accurate flick velocity detection
+      if (now - this.gesture.recentAt > 85) {
+        this.gesture.recentX = this.gesture.lastX;
+        this.gesture.recentY = this.gesture.lastY;
+        this.gesture.recentAt = now - 16;
+      }
+
       const stepX = Math.max(18, this.cellSize * 0.85);
       const targetCells = Math.trunc(dx / stepX);
       while (this.gesture.movedCells < targetCells) {
@@ -780,17 +959,28 @@ class TetrisApp {
 
     const endGesture = (e) => {
       if (!this.gesture || e.pointerId !== this.gesture.id) return;
-      const dt = performance.now() - this.gesture.startAt;
-      const dx = e.clientX - this.gesture.startX;
-      const dy = e.clientY - this.gesture.startY;
+      const now = performance.now();
+      const dt = now - this.gesture.startAt;
+      const flickDt = Math.max(16, now - this.gesture.recentAt);
+      const flickDx = e.clientX - this.gesture.recentX;
+      const flickDy = e.clientY - this.gesture.recentY;
+      const flickVy = flickDy / flickDt; // px/ms
+
       if (this.phase === 'playing' && !this.clearingRows) {
-        if (dy > 48 && dt < 240 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+        if (flickVy > 0.72 && flickDy > 34 && Math.abs(flickDy) > Math.abs(flickDx) * 1.6) {
           this.hardDrop();
-        } else if (dy < -44 && dt < 260 && Math.abs(dy) > Math.abs(dx) * 1.4) {
+        } else if (
+          flickVy < -0.65 &&
+          flickDy < -34 &&
+          Math.abs(flickDy) > Math.abs(flickDx) * 1.5 &&
+          this.gesture.droppedRows === 0
+        ) {
+          this._haptic(6);
           this.holdPiece();
-        } else if (Math.hypot(dx, dy) < 12 && dt < 230) {
+        } else if (this.gesture.maxTravel < 13 && dt < 230) {
           const rect = canvas.getBoundingClientRect();
           const relX = (e.clientX - rect.left) / rect.width;
+          this._haptic(5);
           this.rotate(relX < 0.35 ? -1 : 1);
         }
       }
@@ -1407,6 +1597,7 @@ class TetrisApp {
     }
 
     this.audio.hardDrop(dist);
+    this._haptic(12);
     this.recoilVel += Math.min(220, 65 + dist * 10);
     if (this.store.shakeEnabled && dist >= 4) {
       this._addShake(Math.min(4.5, 1.5 + dist * 0.16));

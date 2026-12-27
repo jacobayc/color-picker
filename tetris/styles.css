@@ -395,6 +395,7 @@ button:focus-visible {
 
 .oled-bay--hold {
   height: 82px;
+  cursor: pointer;
 }
 
 .oled-bay--next {
@@ -1033,7 +1034,9 @@ button:focus-visible {
 
 /* Mobile-only strips & arcade pad (hidden on desktop) */
 .mobile-top-hud,
-.mobile-pad {
+.mobile-pad,
+.gesture-legend,
+.hw-toggle--mobile-only {
   display: none;
 }
 
@@ -1220,11 +1223,15 @@ button:focus-visible {
   }
 
   .console-header {
-    padding: 5px 8px;
+    padding: 6px 8px;
     min-height: 40px;
-    border-radius: 8px;
+    border-radius: 9px;
     flex-wrap: wrap;
     gap: 6px;
+  }
+
+  .header-left {
+    gap: 7px;
   }
 
   .brand-sub {
@@ -1233,10 +1240,11 @@ button:focus-visible {
 
   .brand-title {
     font-size: 13px;
+    letter-spacing: 0.06em;
   }
 
   .hub-link {
-    padding: 4px 7px;
+    padding: 5px 7px;
     font-size: 10px;
   }
 
@@ -1248,19 +1256,30 @@ button:focus-visible {
 
   .mode-btn {
     flex: 1;
-    padding: 4px 4px;
+    padding: 5px 3px;
     font-size: 10px;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.02em;
     text-align: center;
   }
 
+  .header-controls {
+    gap: 4px;
+  }
+
   .hw-toggle {
-    padding: 4px 6px;
-    font-size: 9px;
+    padding: 5px 7px;
+    font-size: 9.5px;
+    min-height: 26px;
   }
 
   .hw-toggle-label {
     display: none;
+  }
+
+  .hw-toggle--mobile-only {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   /* Compact single-column deck on mobile */
@@ -1269,8 +1288,8 @@ button:focus-visible {
     flex-direction: column;
     align-items: stretch;
     gap: 6px;
-    padding: 6px;
-    border-radius: 10px;
+    padding: 7px 6px 8px;
+    border-radius: 11px;
     width: 100%;
     flex: 1;
     min-height: 0;
@@ -1292,13 +1311,24 @@ button:focus-visible {
   .m-slot {
     background: var(--module-inset);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 7px;
     height: 48px;
     position: relative;
     overflow: hidden;
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+
+  .m-slot--action {
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: border-color 0.12s ease, transform 0.06s ease;
+  }
+
+  .m-slot--action:active {
+    transform: scale(0.95);
+    border-color: var(--accent-cyan);
   }
 
   .m-slot-label {
@@ -1328,7 +1358,7 @@ button:focus-visible {
   .m-stat {
     background: var(--module-inset);
     border: 1px solid var(--border);
-    border-radius: 6px;
+    border-radius: 7px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1361,122 +1391,377 @@ button:focus-visible {
 
   .playfield-bezel {
     padding: 5px;
-    border-radius: 8px;
+    border-radius: 9px;
   }
 
-  /* Tactile Mobile Arcade Pad */
+  /* --------------------------------------------------------------------------
+     Shared Mobile Button Base
+     -------------------------------------------------------------------------- */
   .mobile-pad {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    grid-template-columns: 1fr 1fr;
     align-items: end;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
     flex-shrink: 0;
-    padding: 2px 0 0;
+    padding: 4px 1px 2px;
+    touch-action: none;
   }
 
-  .pad-cluster {
-    display: grid;
-    gap: 6px;
-  }
-
-  .pad-cluster--left {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .pad-cluster--center {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .pad-cluster--right {
-    grid-template-columns: repeat(2, 1fr);
+  .pad-cradle {
+    background: var(--module);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 1px 0 rgba(0, 0, 0, 0.3);
   }
 
   .pad-btn {
-    height: 48px;
-    min-width: 44px;
-    border-radius: 8px;
+    border-radius: 10px;
     background: var(--key-bg);
-    border: 1px solid var(--border);
-    box-shadow: 0 3px 0 var(--key-lip);
+    border: 1px solid var(--border-hi);
+    box-shadow: 0 3px 0 var(--key-lip), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     font-family: var(--font-display);
-    font-size: 16px;
     font-weight: 700;
     color: var(--key-ink);
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 4px;
     line-height: 1;
     touch-action: none;
     user-select: none;
-    transition: transform 0.05s ease, box-shadow 0.05s ease;
-  }
-
-  .pad-btn small {
-    margin-top: 2px;
-    font-family: var(--font-mono);
-    font-size: 8px;
-    font-weight: 600;
-    letter-spacing: 0.04em;
-    color: var(--ink-muted);
+    -webkit-user-select: none;
+    transition: transform 0.05s ease, box-shadow 0.05s ease, background-color 0.08s ease;
   }
 
   .pad-btn:active,
   .pad-btn.is-pressed {
     transform: translateY(3px);
-    box-shadow: 0 0 0 var(--key-lip);
+    box-shadow: 0 0 0 var(--key-lip), inset 0 1px 2px rgba(0, 0, 0, 0.3);
     background: var(--key-bg-hi);
   }
 
-  .pad-btn--hard {
-    grid-column: 1 / -1;
-    height: 40px;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    background: var(--accent-orange);
-    border-color: #D26012;
-    box-shadow: 0 3px 0 var(--accent-orange-deep);
-    color: #111316;
+  /* --------------------------------------------------------------------------
+     Layout 1: Dual-Thumb Arcade Pad (DEFAULT — Slide-capable ◀ ▶ ▼)
+     -------------------------------------------------------------------------- */
+  .mobile-pad[data-pad-layout="arcade"] .pad-cradle--move {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 58px 38px;
+    gap: 6px;
+    touch-action: none;
   }
 
-  .pad-btn--hard:active,
-  .pad-btn--hard.is-pressed {
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--dpad-hard,
+  .mobile-pad[data-pad-layout="arcade"] .dpad-center {
+    display: none;
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--right {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--soft {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    color: var(--ink-secondary);
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-label-inline {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-cradle--action {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-aux-row {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr 1fr;
+    gap: 5px;
+    height: 38px;
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--aux {
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+    border-radius: 8px;
+    color: var(--ink-secondary);
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--hold span {
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    font-weight: 600;
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-primary-row {
+    display: grid;
+    grid-template-columns: 1fr 1.24fr;
+    gap: 6px;
+    height: 58px;
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--hard {
+    flex-direction: column;
+    gap: 2px;
+    background: var(--accent-orange);
+    border-color: #D26012;
+    box-shadow: 0 3px 0 var(--accent-orange-deep), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    color: #111316;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--hard:active,
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--hard.is-pressed {
     background: #FF872F;
   }
 
-  .pad-btn--mini {
-    height: 40px;
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--cw {
+    background: #2D3542;
+    border-color: #465166;
+    color: #F4F6F9;
+  }
+
+  html[data-theme="light"] .mobile-pad[data-pad-layout="arcade"] .pad-btn--cw {
+    background: #FFFFFF;
+    border-color: #9C9586;
+    color: #191B20;
+  }
+
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--cw:active,
+  .mobile-pad[data-pad-layout="arcade"] .pad-btn--cw.is-pressed {
+    background: #3A4455;
+  }
+
+  html[data-theme="light"] .mobile-pad[data-pad-layout="arcade"] .pad-btn--cw:active,
+  html[data-theme="light"] .mobile-pad[data-pad-layout="arcade"] .pad-btn--cw.is-pressed {
+    background: #EDE9E0;
+  }
+
+  /* --------------------------------------------------------------------------
+     Layout 2: Classic Handheld Cross D-Pad + Staggered Round Buttons
+     -------------------------------------------------------------------------- */
+  .mobile-pad[data-pad-layout="dpad"] {
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-cradle--move {
+    display: grid;
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 42px);
+    gap: 3px;
+    padding: 8px;
+    border-radius: 18px;
+    touch-action: none;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-label-inline {
+    display: none;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--dpad-hard {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    border-radius: 9px 9px 4px 4px;
+    background: var(--accent-orange);
+    border-color: #D26012;
+    box-shadow: 0 2px 0 var(--accent-orange-deep);
+    color: #111316;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--left {
+    grid-column: 1;
+    grid-row: 2;
+    border-radius: 9px 4px 4px 9px;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .dpad-center {
+    display: block;
+    grid-column: 2;
+    grid-row: 2;
+    border-radius: 6px;
+    background: var(--module-inset);
+    border: 1px solid var(--border);
+    position: relative;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .dpad-center::after {
+    content: '';
+    position: absolute;
+    inset: 12px;
+    border-radius: 50%;
+    background: var(--key-bg);
+    border: 1px solid var(--border-hi);
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--right {
+    grid-column: 3;
+    grid-row: 2;
+    border-radius: 4px 9px 9px 4px;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--soft {
+    grid-column: 2;
+    grid-row: 3;
+    border-radius: 4px 4px 9px 9px;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-cradle--action {
+    display: grid;
+    grid-template-rows: 34px 1fr;
+    gap: 8px;
+    min-height: 148px;
+    padding: 8px 10px 10px;
+    border-radius: 18px;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-aux-row {
+    display: contents;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-primary-row {
+    display: contents;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--hard {
+    display: none;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--hold {
+    grid-column: 1;
+    grid-row: 1;
+    height: 30px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
     padding: 0 10px;
+    color: var(--ink-secondary);
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--180 {
+    grid-column: 2;
+    grid-row: 1;
+    height: 30px;
+    border-radius: 999px;
+    font-family: var(--font-mono);
     font-size: 10px;
-    letter-spacing: 0.06em;
+    padding: 0 10px;
+    color: var(--ink-secondary);
   }
 
-  .pad-btn--right-top {
-    height: 40px;
-    font-size: 11px;
-    letter-spacing: 0.05em;
+  .mobile-pad[data-pad-layout="dpad"] .pad-cradle--action {
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    justify-items: center;
   }
 
-  .pad-btn--rot {
-    height: 48px;
-    font-size: 18px;
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--ccw {
+    grid-column: 1;
+    grid-row: 2;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    align-self: end;
+    margin-bottom: 4px;
+  }
+
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--cw {
+    grid-column: 2;
+    grid-row: 2;
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    align-self: start;
+    margin-top: 4px;
+    background: var(--accent-orange);
+    border-color: #D26012;
+    box-shadow: 0 4px 0 var(--accent-orange-deep);
+    color: #111316;
+  }
+
+  /* --------------------------------------------------------------------------
+     Layout 3: Full-Screen Swipe Gesture Mode (Pad Hidden)
+     -------------------------------------------------------------------------- */
+  .mobile-pad[data-pad-layout="gesture"] {
+    display: none;
+  }
+
+  .gesture-legend {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+    padding: 5px 8px;
+    border-radius: 7px;
+    background: var(--module-inset);
+    border: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    color: var(--oled-muted);
+    flex-shrink: 0;
+  }
+
+  .gesture-legend[hidden] {
+    display: none;
   }
 }
 
-@media (max-width: 400px) {
-  .pad-btn {
-    height: 44px;
-    min-width: 38px;
+@media (max-width: 440px) {
+  .brand-title-ext {
+    display: none;
   }
-  .pad-btn--hard,
-  .pad-btn--mini,
-  .pad-btn--right-top {
+  .hub-link {
+    padding: 5px 6px;
+    font-size: 9.5px;
+  }
+}
+
+@media (max-width: 390px) {
+  .mobile-pad[data-pad-layout="arcade"] .pad-cradle {
+    padding: 6px;
+  }
+  .mobile-pad[data-pad-layout="arcade"] .pad-cradle--move {
+    grid-template-rows: 54px 36px;
+    gap: 5px;
+  }
+  .mobile-pad[data-pad-layout="arcade"] .pad-aux-row {
     height: 36px;
   }
-  .pad-btn--rot {
-    height: 44px;
+  .mobile-pad[data-pad-layout="arcade"] .pad-primary-row {
+    height: 54px;
+  }
+  .mobile-pad[data-pad-layout="dpad"] .pad-cradle--move {
+    grid-template-columns: repeat(3, 42px);
+    grid-template-rows: repeat(3, 38px);
+  }
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--ccw {
+    width: 50px;
+    height: 50px;
+  }
+  .mobile-pad[data-pad-layout="dpad"] .pad-btn--cw {
+    width: 60px;
+    height: 60px;
   }
 }

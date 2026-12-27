@@ -26,7 +26,7 @@
         </a>
         <div class="brand-plate">
           <span class="brand-led" aria-hidden="true"></span>
-          <h1 class="brand-title">TE-84 · TETRIS</h1>
+          <h1 class="brand-title">TE-84<span class="brand-title-ext"> · TETRIS</span></h1>
           <span class="brand-sub">TACTILE BLOCKS</span>
         </div>
       </div>
@@ -48,14 +48,24 @@
           <span>SFX</span>
         </button>
         <button id="btn-settings" class="hw-toggle" type="button" title="조작 및 화면 설정" aria-haspopup="dialog">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="12" cy="12" r="3"></circle>
             <path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 11-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 11-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 11-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 110-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 112.83-2.83l.06.06a1.65 1.65 0 001.82.33H9a1.65 1.65 0 001-1.51V3a2 2 0 114 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 112.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 110 4h-.09a1.65 1.65 0 00-1.51 1z"></path>
           </svg>
           <span class="hw-toggle-label">SET</span>
         </button>
-        <button id="btn-theme" class="hw-toggle" type="button" title="라이트/다크 섀시 전환">
-          <span id="theme-label">LIGHT</span>
+        <button id="btn-theme" class="hw-toggle" type="button" title="라이트/다크 섀시 전환" aria-label="테마 전환">
+          <svg id="theme-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <span id="theme-label" class="hw-toggle-label">LIGHT</span>
+        </button>
+        <button id="btn-mobile-pause" class="hw-toggle hw-toggle--mobile-only" type="button" title="일시정지" aria-label="일시정지">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <rect x="6" y="5" width="4" height="14" rx="1"></rect>
+            <rect x="14" y="5" width="4" height="14" rx="1"></rect>
+          </svg>
         </button>
       </div>
     </header>
@@ -139,9 +149,9 @@
 
       <!-- Mobile Compact Top HUD -->
       <div class="mobile-top-hud" aria-label="모바일 상태 표시">
-        <div id="mobile-hold-bay" class="m-slot">
+        <div id="mobile-hold-bay" class="m-slot m-slot--action" role="button" tabindex="0" title="탭해서 홀드" aria-label="홀드 블록 교체">
           <span class="m-slot-label">HOLD</span>
-          <canvas id="mobile-hold-canvas" aria-label="홀드 블록"></canvas>
+          <canvas id="mobile-hold-canvas" aria-hidden="true"></canvas>
         </div>
         <div class="m-stats">
           <div class="m-stat">
@@ -250,26 +260,83 @@
         </section>
       </aside>
 
-      <!-- Mobile Tactile Arcade Pad -->
-      <div class="mobile-pad" aria-label="터치 게임 패드">
-        <div class="pad-cluster pad-cluster--left">
-          <button id="touch-hard" class="pad-btn pad-btn--hard" type="button">⤓ HARD DROP</button>
-          <button id="touch-left" class="pad-btn" type="button" aria-label="왼쪽 이동">◀</button>
-          <button id="touch-soft" class="pad-btn" type="button" aria-label="아래로 내리기">▼</button>
-          <button id="touch-right" class="pad-btn" type="button" aria-label="오른쪽 이동">▶</button>
+      <!-- Mobile Ergonomic Tactile Controller (arcade / dpad / gesture) -->
+      <div id="mobile-pad" class="mobile-pad" data-pad-layout="arcade" aria-label="터치 게임 패드">
+        <!-- Left Cradle: Movement (Slide-capable ◀ ▶ ▼ + dpad-only top ⤓) -->
+        <div id="left-move-zone" class="pad-cradle pad-cradle--move" aria-label="이동 패드">
+          <button id="dpad-hard" class="pad-btn pad-btn--dpad-hard" type="button" data-direct-action="hard" aria-label="하드드롭">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 4v11"></path>
+              <path d="M7.5 11.5L12 16l4.5-4.5"></path>
+              <path d="M5 20h14"></path>
+            </svg>
+          </button>
+          <button id="touch-left" class="pad-btn pad-btn--move pad-btn--left" type="button" data-move-action="left" aria-label="왼쪽 이동">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M15.8 5.2a1 1 0 0 1 1.7.7v12.2a1 1 0 0 1-1.7.7L8.5 12.7a1 1 0 0 1 0-1.4l7.3-6.1z"></path>
+            </svg>
+          </button>
+          <span class="dpad-center" aria-hidden="true"></span>
+          <button id="touch-right" class="pad-btn pad-btn--move pad-btn--right" type="button" data-move-action="right" aria-label="오른쪽 이동">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M8.2 5.2a1 1 0 0 0-1.7.7v12.2a1 1 0 0 0 1.7.7l7.3-6.1a1 1 0 0 0 0-1.4L8.2 5.2z"></path>
+            </svg>
+          </button>
+          <button id="touch-soft" class="pad-btn pad-btn--move pad-btn--soft" type="button" data-move-action="soft" aria-label="소프트 드롭">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M5.2 8.2a1 1 0 0 1 .7-1.7h12.2a1 1 0 0 1 .7 1.7l-6.1 7.3a1 1 0 0 1-1.4 0L5.2 8.2z"></path>
+            </svg>
+            <span class="pad-label-inline">SOFT</span>
+          </button>
         </div>
 
-        <div class="pad-cluster pad-cluster--center">
-          <button id="touch-pause" class="pad-btn pad-btn--mini" type="button" aria-label="일시정지">II</button>
-          <button id="touch-hold" class="pad-btn pad-btn--mini" type="button">HOLD</button>
+        <!-- Right Cradle: Utility Arc + Primary Drop & Rotate -->
+        <div id="right-action-zone" class="pad-cradle pad-cradle--action" aria-label="회전 및 드롭 버튼">
+          <div class="pad-aux-row">
+            <button id="touch-hold" class="pad-btn pad-btn--aux pad-btn--hold" type="button" aria-label="홀드">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 7h10l-2-2"></path>
+                <path d="M17 17H7l2 2"></path>
+                <path d="M17 7v4"></path>
+                <path d="M7 17v-4"></path>
+              </svg>
+              <span>HOLD</span>
+            </button>
+            <button id="touch-ccw" class="pad-btn pad-btn--aux pad-btn--ccw" type="button" aria-label="반시계 회전">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+                <path d="M3 3v5h5"></path>
+              </svg>
+            </button>
+            <button id="touch-180" class="pad-btn pad-btn--aux pad-btn--180" type="button" aria-label="180도 회전">
+              <span>180°</span>
+            </button>
+          </div>
+          <div class="pad-primary-row">
+            <button id="touch-hard" class="pad-btn pad-btn--primary pad-btn--hard" type="button" aria-label="하드 드롭">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 4v11"></path>
+                <path d="M7.5 11.5L12 16l4.5-4.5"></path>
+                <path d="M5 20h14"></path>
+              </svg>
+              <span>DROP</span>
+            </button>
+            <button id="touch-cw" class="pad-btn pad-btn--primary pad-btn--cw" type="button" aria-label="시계 회전">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path>
+                <path d="M21 3v5h-5"></path>
+              </svg>
+            </button>
+          </div>
         </div>
+      </div>
 
-        <div class="pad-cluster pad-cluster--right">
-          <button id="touch-180" class="pad-btn pad-btn--right-top" type="button">180°</button>
-          <button id="touch-restart" class="pad-btn pad-btn--right-top" type="button">RESET</button>
-          <button id="touch-ccw" class="pad-btn pad-btn--rot" type="button" aria-label="반시계 회전">↺</button>
-          <button id="touch-cw" class="pad-btn pad-btn--rot" type="button" aria-label="시계 회전">↻</button>
-        </div>
+      <!-- Full-screen Gesture Mode Hint Bar -->
+      <div id="gesture-legend" class="gesture-legend" hidden>
+        <span>↔ 드래그: 이동</span>
+        <span>탭: 회전</span>
+        <span>↓ 플릭: 드롭</span>
+        <span>↑ 플릭/HOLD탭: 홀드</span>
       </div>
     </main>
   </div>
@@ -280,6 +347,15 @@
       <div class="modal-head">
         <h2 id="settings-title" class="modal-title">CONSOLE SETTINGS</h2>
         <button id="btn-close-settings" class="modal-close" type="button" aria-label="설정 닫기">×</button>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">MOBILE CONTROLS</span>
+        <div class="seg-group" id="mobile-layout-group">
+          <button type="button" class="seg-btn is-active" data-layout="arcade">듀얼 패드<span>추천 · 슬라이드</span></button>
+          <button type="button" class="seg-btn" data-layout="dpad">십자 패드<span>클래식 감성</span></button>
+          <button type="button" class="seg-btn" data-layout="gesture">풀화면 터치<span>스와이프 전용</span></button>
+        </div>
       </div>
 
       <div class="setting-group">
@@ -310,6 +386,10 @@
           <label class="toggle-row" for="opt-shake">
             <span>화면 흔들림 / 타격 반동</span>
             <input id="opt-shake" type="checkbox" checked />
+          </label>
+          <label class="toggle-row" for="opt-haptics">
+            <span>터치 진동 피드백 (Haptics)</span>
+            <input id="opt-haptics" type="checkbox" checked />
           </label>
           <label class="toggle-row" for="opt-pips">
             <span>색각 보정 마커 (Shape Pips)</span>
