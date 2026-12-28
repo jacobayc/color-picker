@@ -1,5 +1,5 @@
 /* scenes.js — Nový rok 2027 대한민국 10대 명소 연하장 레지스트리 (200x86 프리베이크 & 지연 베이크)
- *  01: bosingak      — 서울 · 보신각 (제야의 종, 팔작지붕, 초롱불, 황금 종소리 파동)
+ *  01: hangang       — 서울 · 한강 야경 (롯데월드타워, 잠실철교 빛 궤적, 한강 수면 반영, 새해 불꽃)
  *  02: namsan        — 서울 · 남산타워 (N서울타워, 야경 스카이라인, 한강, 불꽃놀이)
  *  03: gyeongbokgung — 서울 · 경복궁 (설경 근정전, 월대, 북악산, 별똥별)
  *  04: jeongdongjin  — 강원 · 정동진 (동해 해돋이, 해안 소나무, 바닷가 기차역, 윤슬)
@@ -415,143 +415,154 @@
   }
 
   // =========================================================================
-  // 01. 서울 · 보신각 (Bosingak Bell Pavilion)
+  // 01. 서울 · 한강 야경 (Han River Nightscape — Lotte World Tower & Jamsil Bridge)
   // =========================================================================
-  function createBosingakScene() {
+  function createHangangScene() {
     let data = null;
-    const rings = [];
-    let nextAutoBell = 1.4;
-
-    function ringBell(tTotal) {
-      rings.push({ t0: tTotal, dur: 2.8 });
-      if (rings.length > 5) rings.shift();
-    }
+    const fw = createFireworkSystem(0.64, true);
 
     function buildAndBake() {
       const rand = makeRng(20270001);
       const albedoRGB = new Float32Array(N_PIX * 3);
-      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=snowground, 2=sky, 3=warmGlow
-      const groundY = 0.775;
+      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=water, 2=sky, 3=emissive
+      const waterY = 0.648;
+      const towerCX = 0.432;
+      const towerTop = 0.135;
+      const towerBot = 0.628;
 
+      // 잠실/강변 스카이라인 빌딩 데이터 생성
+      const buildings = [];
+      const presets = [
+        // 좌측 도심
+        [0.00, 0.045, 0.535, 'cool'], [0.048, 0.042, 0.505, 'warm'], [0.095, 0.036, 0.528, 'cool'],
+        [0.136, 0.040, 0.548, 'cool'], [0.180, 0.034, 0.500, 'cool'], [0.218, 0.040, 0.482, 'cool'],
+        [0.264, 0.044, 0.486, 'warm'], [0.315, 0.038, 0.545, 'cool'], [0.356, 0.028, 0.520, 'cool'],
+        // 롯데월드타워 좌/우 메인 타워군 (시원한 시안/블루 오피스)
+        [0.382, 0.034, 0.488, 'cyan'], [0.464, 0.046, 0.484, 'cyan'], [0.514, 0.038, 0.488, 'cyan'],
+        [0.556, 0.034, 0.500, 'cyan'], [0.594, 0.028, 0.548, 'warm'],
+        // 우측 주거/아파트 단지
+        [0.645, 0.042, 0.578, 'cool'], [0.692, 0.048, 0.562, 'cool'], [0.744, 0.040, 0.558, 'cool'],
+        [0.788, 0.042, 0.572, 'cool'], [0.832, 0.068, 0.498, 'amber'], [0.905, 0.042, 0.558, 'cool'],
+        [0.950, 0.052, 0.542, 'cool'],
+      ];
+      for (const [x0, bw, topV, style] of presets) {
+        buildings.push({ x0, x1: x0 + bw, topV, style, seed: Math.floor(rand() * 9999) });
+      }
+
+      // 1단계: 하늘 + 원경 산능선 + 스카이라인 + 롯데월드타워 + 강변 도로불빛
       for (let y = 0; y < H; y++) {
         const v = y / (H - 1);
+        if (v >= waterY) break;
         for (let x = 0; x < W; x++) {
           const u = x / (W - 1);
           const idx = y * W + x;
           let mat = 2;
           let r = 0, g = 0, b = 0;
 
-          // 깊은 겨울밤 하늘
-          const st = clamp01(v / groundY);
-          r = 8 + 18 * st; g = 13 + 22 * st; b = 34 + 52 * st;
+          // 깊은 청록빛 서울 밤하늘 + 구름 결 + 지평선 노을 잔광
+          const st = clamp01(v / waterY);
+          const cloud = noise2(u * 5.2 + 1.3, v * 10.5) * 0.55 + noise2(u * 11.0, v * 19.0) * 0.45;
+          r = 9 + 20 * st + cloud * 12;
+          g = 28 + 38 * st + cloud * 18;
+          b = 44 + 48 * st + cloud * 22;
 
-          // 종로 뒤편 인왕산·북악산 희미한 능선
-          const mH = 0.565 + 0.032 * Math.sin(u * 6.4 + 0.6) + 0.016 * Math.cos(u * 17);
-          if (v >= mH && v < groundY) {
-            mat = 0; r = 20; g = 25; b = 42;
-          }
+          // 지평선 은은한 로즈/마젠타 잔광 (오른쪽·중앙)
+          const horizonGlow = Math.exp(-Math.pow((v - 0.56) / 0.10, 2)) * (0.45 + 0.55 * clamp01((u - 0.25) / 0.7));
+          r += horizonGlow * 42;
+          g += horizonGlow * 14;
+          b += horizonGlow * 26;
 
-          // 눈 쌓인 광장 바닥
-          if (v >= groundY) {
-            mat = 1;
-            const d = clamp01((v - groundY) / (1 - groundY));
-            const grain = noise2(u * 40, v * 50) * 14;
-            r = 128 - d * 42 + grain;
-            g = 140 - d * 42 + grain;
-            b = 172 - d * 36 + grain;
-          }
-
-          // 보신각 석축 기단
-          if (u >= 0.23 && u <= 0.77 && v >= 0.695 && v <= groundY) {
+          // 우측 원경 남한산성/청계산 능선
+          const mH = 0.555 + 0.022 * Math.sin(u * 9.5 + 1.2) + 0.012 * Math.cos(u * 21);
+          if (u > 0.60 && v >= mH) {
             mat = 0;
-            const seam = Math.abs(Math.sin(u * 95)) < 0.08 || Math.abs(Math.sin(v * 65)) < 0.12;
-            r = seam ? 48 : 88; g = seam ? 48 : 86; b = seam ? 56 : 94;
-            if (v < 0.712) { r = 196; g = 210; b = 232; } // 기단 위 눈
+            r = 16; g = 34; b = 52;
           }
 
-          // 1층 기둥 & 난간
-          if (u >= 0.26 && u <= 0.74 && v >= 0.56 && v <= 0.695) {
-            // 내부 어두운 그림자
-            if (u >= 0.29 && u <= 0.71 && v >= 0.56 && v <= 0.695) {
-              mat = 0; r = 34; g = 20; b = 18;
-            }
-            // 주황/붉은 둥근 기둥 4개
-            for (const px of [0.28, 0.41, 0.59, 0.72]) {
-              if (Math.abs(u - px) <= 0.014) {
-                mat = 0; r = 138; g = 46; b = 36;
-              }
-            }
-            // 하단 계단 난간
-            if (v >= 0.652 && v <= 0.668 && u >= 0.25 && u <= 0.75) {
-              mat = 0; r = 122; g = 44; b = 34;
-            }
-          }
-
-          // 2층 내부 & 보신각 종(중앙 황동 종)
-          if (u >= 0.30 && u <= 0.70 && v >= 0.39 && v <= 0.56) {
-            mat = 0; r = 28; g = 18; b = 16;
-            for (const px of [0.315, 0.425, 0.575, 0.685]) {
-              if (Math.abs(u - px) <= 0.012) { r = 148; g = 48; b = 38; }
-            }
-            // 단청 띠 (청록 + 주홍)
-            if (v >= 0.39 && v <= 0.412) { r = 46; g = 112; b = 96; }
-            if (v >= 0.412 && v <= 0.426) { r = 178; g = 58; b = 42; }
-            // 보신각 대종 실루엣 (사다리꼴/종형)
-            const bellP = clamp01((v - 0.435) / 0.175);
-            const bellW = 0.032 + Math.pow(bellP, 1.35) * 0.030;
-            if (v >= 0.435 && v <= 0.625 && Math.abs(u - 0.500) <= bellW) {
-              const bx = (u - 0.500) / Math.max(0.01, bellW);
-              const shade = 0.70 + 0.35 * (1 - bx * bx);
-              r = 212 * shade; g = 168 * shade; b = 82 * shade;
-              if (Math.abs(v - 0.595) < 0.008 || Math.abs(v - 0.475) < 0.007) {
-                r = 248; g = 214; b = 124;
-              }
-            }
-          }
-          // 1층까지 살짝 내려오는 보신각 종 하단
-          if (v > 0.56 && v <= 0.628) {
-            const bellP = clamp01((v - 0.435) / 0.193);
-            const bellW = 0.032 + Math.pow(bellP, 1.35) * 0.030;
-            if (Math.abs(u - 0.500) <= bellW) {
+          // 스카이라인 빌딩
+          for (let bi = 0; bi < buildings.length; bi++) {
+            const bd = buildings[bi];
+            if (u >= bd.x0 && u <= bd.x1 && v >= bd.topV && v < waterY - 0.018) {
               mat = 0;
-              const bx = (u - 0.500) / Math.max(0.01, bellW);
-              const shade = 0.72 + 0.32 * (1 - bx * bx);
-              r = 220 * shade; g = 176 * shade; b = 88 * shade;
+              const bx = (u - bd.x0) / Math.max(0.005, bd.x1 - bd.x0);
+              const by = (v - bd.topV) / Math.max(0.02, waterY - 0.018 - bd.topV);
+              const winX = Math.floor(bx * 7);
+              const winY = Math.floor(by * 12);
+              const winHash = hash2(winX + bd.seed, winY * 3.1 + bi);
+              const isWin = (bx * 7 - winX > 0.24 && bx * 7 - winX < 0.78) && (by * 12 - winY > 0.28 && by * 12 - winY < 0.76) && winHash > 0.36;
+
+              if (bd.style === 'cyan') {
+                r = 24; g = 58; b = 78;
+                if (isWin) { mat = 3; r = 132; g = 214; b = 238; }
+              } else if (bd.style === 'amber') {
+                r = 44; g = 32; b = 34;
+                if (isWin) { mat = 3; r = 246; g = 178; b = 104; }
+              } else if (bd.style === 'warm') {
+                r = 30; g = 38; b = 52;
+                if (isWin) {
+                  mat = 3;
+                  r = winHash > 0.72 ? 250 : 154;
+                  g = winHash > 0.72 ? 174 : 210;
+                  b = winHash > 0.72 ? 104 : 228;
+                }
+              } else {
+                r = 22; g = 42; b = 58;
+                if (isWin) {
+                  mat = 3;
+                  r = winHash > 0.78 ? 242 : 124;
+                  g = winHash > 0.78 ? 198 : 196;
+                  b = winHash > 0.78 ? 132 : 218;
+                }
+              }
+              // 옥상 붉은 항공장애등 포인트
+              if (by < 0.06 && bx > 0.42 && bx < 0.58 && (bi === 6 || bi === 10 || bi === 19)) {
+                mat = 3; r = 255; g = 88; b = 72;
+              }
+              break;
             }
           }
 
-          // 현판 '普信閣' (2층 처마 아래 금빛 테두리)
-          if (u >= 0.445 && u <= 0.555 && v >= 0.365 && v <= 0.402) {
-            mat = 3; r = 244; g = 198; b = 104;
-            if (u >= 0.455 && u <= 0.545 && v >= 0.373 && v <= 0.394) {
-              mat = 0; r = 26; g = 26; b = 34;
+          // 롯데월드타워 (중앙 좌측 아이코닉 실루엣)
+          if (v >= towerTop && v <= towerBot) {
+            const tp = clamp01((v - towerTop) / (towerBot - towerTop));
+            const halfW = 0.0042 + Math.pow(tp, 0.84) * 0.0235;
+            const du = Math.abs(u - towerCX);
+            if (du <= halfW) {
+              mat = 0;
+              const nx = (u - towerCX) / Math.max(0.003, halfW);
+              const edgeShade = 0.72 + 0.34 * (1 - nx * nx);
+              const floorBand = Math.sin(tp * 76) > 0.15;
+              const centerSeam = Math.abs(nx) < 0.16;
+
+              if (tp < 0.12) {
+                // 최상단 에메랄드/시안 크라운 랜턴
+                mat = 3;
+                r = 76 * edgeShade; g = 248 * edgeShade; b = 204 * edgeShade;
+              } else if (tp < 0.29) {
+                // 상부 붉은빛/주황 포인트 조명
+                mat = 3;
+                r = (floorBand ? 248 : 185) * edgeShade;
+                g = (floorBand ? 118 : 76) * edgeShade;
+                b = (floorBand ? 84 : 68) * edgeShade;
+              } else {
+                // 중단~하단 샴페인 골드 & 쿨 스틸블루 층별 유리창
+                const warmFloor = floorBand || centerSeam;
+                mat = warmFloor ? 3 : 0;
+                r = (warmFloor ? 214 : 62) * edgeShade;
+                g = (warmFloor ? 178 : 96) * edgeShade;
+                b = (warmFloor ? 128 : 124) * edgeShade;
+              }
             }
           }
 
-          // 1층 처마 지붕 (기와 + 흰 눈)
-          if (inCurvedRoof(u, v, 0.500, 0.478, 0.560, 0.195, 0.285, 0.045) && Math.abs(u - 0.500) > 0.115) {
+          // 강변 제방 & 올림픽대로 따뜻한 황금빛 가로등 띠
+          if (v >= waterY - 0.024 && v < waterY) {
             mat = 0;
-            const tile = 0.8 + 0.2 * Math.sin(u * 210);
-            const snowTop = v < 0.502;
-            r = snowTop ? 204 : 52 * tile; g = snowTop ? 216 : 56 * tile; b = snowTop ? 236 : 72 * tile;
-          }
-          // 2층 팔작지붕 (상부 메인 기와지붕 + 흰 눈)
-          if (inCurvedRoof(u, v, 0.500, 0.235, 0.382, 0.120, 0.268, 0.055)) {
-            mat = 0;
-            const tile = 0.78 + 0.22 * Math.sin(u * 220);
-            const snowLayer = v < 0.292 + 0.006 * Math.sin(u * 35);
-            if (snowLayer) { r = 208; g = 220; b = 238; }
-            else { r = 46 * tile; g = 52 * tile; b = 68 * tile; }
-            // 용마루 금장식
-            if (v < 0.248 && Math.abs(u - 0.500) < 0.135) {
-              r = 228; g = 192; b = 114;
-            }
-          }
-
-          // 좌/우 처마 밑 초롱불
-          for (const lx of [0.295, 0.705]) {
-            if (Math.hypot((u - lx) / 0.012, (v - 0.595) / 0.025) <= 1.0) {
-              mat = 3; r = 255; g = 186; b = 96;
+            const lamp = Math.sin(u * 230) > 0.35;
+            if (lamp && v < waterY - 0.008) {
+              mat = 3; r = 252; g = 180; b = 92;
+            } else {
+              r = 24; g = 34; b = 46;
             }
           }
 
@@ -561,78 +572,196 @@
         }
       }
 
-      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 132);
-      const stars = makeStars(rand, 52, 0.48, matBuf);
-      const snow = makeSnow(rand, 64);
-      data = { albedoRGB, matBuf, edgeGlyph, stars, snow };
+      // 2단계: 한강 수면 거울 반영 (하늘 + 롯데월드타워 + 스카이라인)
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        if (v < waterY) continue;
+        const dv = (v - waterY) / (1 - waterY);
+        const refV = waterY - (v - waterY) * 0.90;
+        const ry = Math.max(0, Math.min(H - 1, Math.round(refV * (H - 1))));
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          const ro = (ry * W + x) * 3;
+          const ripple = 0.72 + 0.20 * Math.sin(y * 2.6 + u * 24) + 0.08 * noise2(u * 26, v * 32);
+          const o = idx * 3;
+          albedoRGB[o]     = albedoRGB[ro]     * 0.56 * ripple + 6  * (1 - dv * 0.3);
+          albedoRGB[o + 1] = albedoRGB[ro + 1] * 0.64 * ripple + 26 * (1 - dv * 0.3);
+          albedoRGB[o + 2] = albedoRGB[ro + 2] * 0.72 * ripple + 42 * (1 - dv * 0.25);
+          matBuf[idx] = 1;
+        }
+      }
+
+      // 3단계: 대각선 잠실철교 (좌중간 u=0.19, v=0.645 -> 우하단 u=1.00, v=0.918)
+      const bridgeDeckV = (u) => 0.644 + clamp01((u - 0.185) / 0.815) * 0.278;
+      const piers = [];
+      for (let i = 0; i < 14; i++) {
+        const t = 0.03 + (i / 13) * 0.92;
+        const pu = 0.19 + t * 0.80;
+        const topV = bridgeDeckV(pu) + 0.012 + t * 0.014;
+        const h = 0.042 + t * 0.082;
+        const pw = 0.004 + t * 0.009;
+        piers.push({ pu, topV, botV: Math.min(0.995, topV + h), pw, t });
+      }
+
+      // 교각 + 수면 아래 황금빛 교각 반사 먼저 그리기
+      for (const p of piers) {
+        const x0 = Math.max(0, Math.floor((p.pu - p.pw) * (W - 1)));
+        const x1 = Math.min(W - 1, Math.ceil((p.pu + p.pw) * (W - 1)));
+        const y0 = Math.max(0, Math.floor(p.topV * (H - 1)));
+        const y1 = Math.min(H - 1, Math.ceil(p.botV * (H - 1)));
+        for (let y = y0; y <= y1; y++) {
+          for (let x = x0; x <= x1; x++) {
+            const idx = y * W + x;
+            const o = idx * 3;
+            const nx = (x / (W - 1) - p.pu) / Math.max(0.002, p.pw);
+            const lit = nx < 0.25 ? 1.0 : 0.62;
+            albedoRGB[o] = 205 * lit;
+            albedoRGB[o + 1] = 166 * lit;
+            albedoRGB[o + 2] = 116 * lit;
+            matBuf[idx] = 0;
+          }
+        }
+        // 교각 아래 물빛 반사
+        const refEnd = Math.min(H - 1, y1 + Math.round((y1 - y0) * 0.75));
+        for (let y = y1 + 1; y <= refEnd; y++) {
+          const fade = 1 - (y - y1) / Math.max(1, refEnd - y1);
+          for (let x = x0; x <= x1; x++) {
+            const o = (y * W + x) * 3;
+            albedoRGB[o] += 110 * fade;
+            albedoRGB[o + 1] += 84 * fade;
+            albedoRGB[o + 2] += 48 * fade;
+          }
+        }
+      }
+
+      // 교량 상판 + 붉은/황금 차량 빛 궤적 + 시안 하부 거더
+      for (let x = Math.floor(W * 0.185); x < W; x++) {
+        const u = x / (W - 1);
+        const t = clamp01((u - 0.185) / 0.815);
+        const dv = bridgeDeckV(u);
+        const thick = 0.014 + t * 0.022;
+        const y0 = Math.max(0, Math.floor((dv - thick * 0.5) * (H - 1)));
+        const y1 = Math.min(H - 1, Math.ceil((dv + thick * 0.7) * (H - 1)));
+        for (let y = y0; y <= y1; y++) {
+          const v = y / (H - 1);
+          const rel = (v - (dv - thick * 0.5)) / Math.max(0.005, thick * 1.2);
+          const idx = y * W + x;
+          const o = idx * 3;
+          if (rel < 0.30) {
+            // 상부 주황/골드 차량 빛 궤적
+            albedoRGB[o] = 250; albedoRGB[o + 1] = 158; albedoRGB[o + 2] = 84;
+            matBuf[idx] = 3;
+          } else if (rel < 0.62) {
+            // 중앙 흰/시안 철교 난간·조명
+            albedoRGB[o] = 172; albedoRGB[o + 1] = 218; albedoRGB[o + 2] = 236;
+            matBuf[idx] = 0;
+          } else {
+            // 하부 어두운 강철 거더
+            albedoRGB[o] = 44; albedoRGB[o + 1] = 68; albedoRGB[o + 2] = 88;
+            matBuf[idx] = 0;
+          }
+        }
+      }
+
+      // 교량 가로등(스타버스트 포인트) 위치 저장
+      const bridgeLamps = [];
+      for (let i = 0; i < 11; i++) {
+        const t = 0.06 + (i / 10) * 0.86;
+        const lu = 0.19 + t * 0.80;
+        const lv = bridgeDeckV(lu) - (0.012 + t * 0.014);
+        bridgeLamps.push({
+          x: Math.round(lu * (W - 1)),
+          y: Math.round(lv * (H - 1)),
+          scale: 0.55 + t * 0.75,
+          phase: i * 0.85,
+        });
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 134);
+      const stars = makeStars(rand, 46, 0.44, matBuf);
+      data = { albedoRGB, matBuf, edgeGlyph, stars, bridgeLamps, waterY, towerCX, towerTop, bridgeDeckV };
     }
 
     return {
-      id: 'bosingak',
+      id: 'hangang',
       num: '01/10',
       region: '서울',
-      title: '서울 · 보신각',
+      title: '서울 · 한강 야경',
       titles: {
-        ko: '서울 · 보신각',
-        en: 'Seoul · Bosingak Bell',
-        es: 'Seúl · Bosingak',
-        cs: 'Soul · Bosingak',
+        ko: '서울 · 한강 야경',
+        en: 'Seoul · Han River Night',
+        es: 'Seúl · Río Han de Noche',
+        cs: 'Soul · Řeka Han v noci',
       },
-      subtitle: '01/10 · 서울 · 보신각',
-      ambience: 'quiet',
-      tapSound: 'bell',
-      defaultMessage: '서른세 번의 제야의 종소리와 함께 한 해를 보냅니다.\n묵은 걱정은 모두 내려놓고, 평안하고 힘찬 새해를 맞이하시길 바랍니다.',
+      subtitle: '01/10 · 서울 · 한강 야경',
+      ambience: 'breeze',
+      tapSound: 'firework',
+      defaultMessage: '불빛이 강물 위로 잔잔히 흐르는 한강의 겨울밤입니다.\n지나온 날들에 감사하며, 빛나고 평안한 2027년을 맞이하시길 바랍니다.',
       messages: {
-        ko: '서른세 번의 제야의 종소리와 함께 한 해를 보냅니다.\n묵은 걱정은 모두 내려놓고, 평안하고 힘찬 새해를 맞이하시길 바랍니다.',
-        en: 'As Bosingak rings thirty-three times to bid farewell to the year,\nmay you leave worries behind and welcome a peaceful, bright 2027.',
-        es: 'Con las treinta y tres campanadas de Bosingak despedimos el año.\nDeja atrás las preocupaciones y recibe un 2027 lleno de paz y fuerza.',
-        cs: 'Třiatřicet úderů zvonu Bosingak provází konec starého roku.\nOdložte všechny starosti a vykročte do klidného a radostného roku 2027.',
+        ko: '불빛이 강물 위로 잔잔히 흐르는 한강의 겨울밤입니다.\n지나온 날들에 감사하며, 빛나고 평안한 2027년을 맞이하시길 바랍니다.',
+        en: 'City lights shimmer softly across the Han River on a winter night.\nWith gratitude for the year gone by, wishing you a luminous and peaceful 2027.',
+        es: 'Las luces de Seúl brillan sobre el río Han en esta noche de invierno.\nCon gratitud por el año que termina, te deseo un 2027 lleno de luz y paz.',
+        cs: 'Světla Soulu se třpytí na klidné hladině řeky Han.\nS vděčností za uplynulý rok vám přejeme jasný a pokojný rok 2027.',
       },
       ensureReady() { if (!data) buildAndBake(); return data; },
-      onTap(_u, _v, tTotal) {
-        ringBell(tTotal);
+      onTap(u, v, tTotal) {
+        fw.burst(clamp01(u), Math.min(0.42, Math.max(0.10, v)), tTotal);
         return true;
       },
       renderDynamic(frameRGB, st) {
         const d = data || buildAndBake() || data;
         const { tTotal } = st;
-        if (tTotal >= nextAutoBell) {
-          ringBell(tTotal);
-          nextAutoBell = tTotal + 4.8;
-        }
 
         frameRGB.set(d.albedoRGB);
         drawStars(frameRGB, d.stars, tTotal);
 
-        const flick = 0.88 + 0.12 * Math.sin(tTotal * 5.2);
-        addGlow(frameRGB, Math.round(W * 0.295), Math.round(H * 0.595), 255 * flick, 178 * flick, 82 * flick, 6, 0.85);
-        addGlow(frameRGB, Math.round(W * 0.705), Math.round(H * 0.595), 255 * flick, 178 * flick, 82 * flick, 6, 0.85);
-        addGlow(frameRGB, Math.round(W * 0.500), Math.round(H * 0.540), 210 * flick, 166 * flick, 78 * flick, 9, 0.6);
+        // 롯데월드타워 최상단 에메랄드/골드 숨쉬는 광채 + 상부 붉은빛
+        const pulse = 0.82 + 0.18 * Math.sin(tTotal * 2.2);
+        addGlow(frameRGB, Math.round(W * d.towerCX), Math.round(H * (d.towerTop + 0.015)), 78 * pulse, 255 * pulse, 208 * pulse, 5, 1.15);
+        addGlow(frameRGB, Math.round(W * d.towerCX), Math.round(H * (d.towerTop + 0.085)), 240 * pulse, 108 * pulse, 76 * pulse, 4, 0.7);
 
-        // 보신각 종소리 황금빛 동심원 파동
-        const cx = Math.round(W * 0.500);
-        const cy = Math.round(H * 0.535);
-        for (let i = rings.length - 1; i >= 0; i--) {
-          const rg = rings[i];
-          const p = (tTotal - rg.t0) / rg.dur;
-          if (p > 1) { rings.splice(i, 1); continue; }
-          if (p < 0) continue;
-          const rad = 0.05 + p * 0.44;
-          const alpha = Math.pow(1 - p, 1.45) * 195;
-          for (let a = 0; a < 64; a++) {
-            const ang = (a / 64) * Math.PI * 2;
-            const px = cx + Math.round(Math.cos(ang) * rad * W);
-            const py = cy + Math.round(Math.sin(ang) * rad * H * 0.64);
-            if (px >= 0 && px < W && py >= 0 && py < H) {
-              const o = (py * W + px) * 3;
-              frameRGB[o] += alpha;
-              frameRGB[o + 1] += alpha * 0.82;
-              frameRGB[o + 2] += alpha * 0.40;
+        // 잠실철교 스타버스트 가로등 반짝임
+        for (let i = 0; i < d.bridgeLamps.length; i++) {
+          const lp = d.bridgeLamps[i];
+          const tw = 0.82 + 0.18 * Math.sin(tTotal * 3.2 + lp.phase);
+          const rad = Math.max(2, Math.round(2.5 + lp.scale * 2.2));
+          addGlow(frameRGB, lp.x, lp.y, 195 * tw * lp.scale, 232 * tw * lp.scale, 255 * tw * lp.scale, rad, 1.35);
+        }
+
+        // 대각선 철교 위 흐르는 차량 불빛 (전조등 백색 / 후미등 주황·적색)
+        for (let c = 0; c < 4; c++) {
+          const p1 = (tTotal * 0.14 + c * 0.25) % 1.0;
+          const u1 = 0.19 + p1 * 0.80;
+          const v1 = d.bridgeDeckV(u1) - 0.002;
+          addGlow(frameRGB, Math.round(u1 * (W - 1)), Math.round(v1 * (H - 1)), 255, 148, 72, 2, 0.85);
+
+          const p2 = 1.0 - ((tTotal * 0.11 + c * 0.25 + 0.12) % 1.0);
+          const u2 = 0.19 + p2 * 0.80;
+          const v2 = d.bridgeDeckV(u2) + 0.003;
+          addGlow(frameRGB, Math.round(u2 * (W - 1)), Math.round(v2 * (H - 1)), 220, 240, 255, 2, 0.7);
+        }
+
+        // 한강 수면 잔잔한 윤슬/물결 반짝임
+        const startRow = Math.floor(d.waterY * (H - 1));
+        for (let y = startRow + 1; y < H; y += 2) {
+          const wave = Math.sin(tTotal * 2.3 + y * 0.65);
+          for (let x = 2; x < W - 2; x += 3) {
+            const idx = y * W + x;
+            if (d.matBuf[idx] !== 1) continue;
+            const sh = Math.sin(x * 0.16 + tTotal * 1.9 + wave * 1.4);
+            if (sh > 0.82) {
+              const o = idx * 3;
+              const k = (sh - 0.82) * 140;
+              frameRGB[o] += k * 0.75;
+              frameRGB[o + 1] += k * 0.92;
+              frameRGB[o + 2] += k * 1.05;
             }
           }
         }
 
-        drawSnow(frameRGB, d.snow, tTotal, d.matBuf, false);
+        // 탭 시(및 가끔 자동) 한강 밤하늘 불꽃놀이 + 수면 반영
+        fw.updateAndDraw(frameRGB, tTotal, d.matBuf, 4.6);
       },
     };
   }
@@ -1940,7 +2069,7 @@
 
   function createScenes() {
     return [
-      createBosingakScene(),
+      createHangangScene(),
       createNamsanScene(),
       createGyeongbokgungScene(),
       createJeongdongjinScene(),
