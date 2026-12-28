@@ -975,7 +975,7 @@
   <article class="postcard" id="postcard">
     <header class="card-header">
       <div class="brand">
-        <span class="brand-title">✦ 2026→2027<span class="brand-extra"> · NOVÝ ROK</span></span>
+        <span class="brand-title">✦ 2026→2027<span class="brand-extra" id="brandExtra"> · 새해 복 많이 받으세요</span></span>
         <span class="brand-sub" id="sceneSubtitle">01/10 · 서울 · 한강 야경</span>
       </div>
       <div class="header-actions">
@@ -1896,6 +1896,7 @@
       const I18N = {
         ko: {
           code: 'KO',
+          brandExtra: ' · 새해 복 많이 받으세요',
           langTitle: '언어 선택',
           dotsAria: '장면 선택',
           sendLabel: '보내기',
@@ -1940,6 +1941,7 @@
         },
         en: {
           code: 'EN',
+          brandExtra: ' · HAPPY NEW YEAR',
           langTitle: 'Select language',
           dotsAria: 'Select scene',
           sendLabel: 'Send',
@@ -1984,6 +1986,7 @@
         },
         es: {
           code: 'ES',
+          brandExtra: ' · ¡FELIZ AÑO NUEVO!',
           langTitle: 'Seleccionar idioma',
           dotsAria: 'Elegir escena',
           sendLabel: 'Enviar',
@@ -2028,6 +2031,7 @@
         },
         cs: {
           code: 'CS',
+          brandExtra: ' · NOVÝ ROK',
           langTitle: 'Vybrat jazyk',
           dotsAria: 'Vybrat scénu',
           sendLabel: 'Poslat',
@@ -2205,6 +2209,8 @@
       function applyLanguageUI() {
         const L = I18N[currentLang] || I18N.en;
         document.documentElement.lang = currentLang;
+        const brandExtraEl = document.getElementById('brandExtra');
+        if (brandExtraEl && L.brandExtra) brandExtraEl.textContent = L.brandExtra;
         btnLang.textContent = L.code;
         btnLang.title = L.langTitle;
         btnLang.setAttribute('aria-label', L.langTitle);
