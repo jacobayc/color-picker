@@ -357,6 +357,15 @@
       opacity: 0.85;
     }
 
+    /* 카드 본문 래퍼 (스테이지 + 푸터 + 오프닝 오버레이) */
+    .card-body {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
     /* 메인 ASCII 캔버스 영역 */
     .stage {
       position: relative;
@@ -605,6 +614,65 @@
     .msg-greeting {
       color: var(--gold-dim);
       letter-spacing: 0.04em;
+    }
+
+    /* 모바일 세로 전용 장면 헤더 + 이전/다음 버튼 (PC/가로에서는 숨김) */
+    .portrait-scene-bar {
+      display: none;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1.5px dashed rgba(25, 40, 68, 0.25);
+    }
+
+    .portrait-scene-label {
+      font-size: 12px;
+      color: var(--indigo);
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .portrait-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .portrait-nav-btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 11px;
+      line-height: 1;
+      width: 28px;
+      height: 26px;
+      background: var(--paper-dim);
+      color: var(--indigo);
+      border: 1.5px solid var(--ink);
+      box-shadow: 2px 2px 0 var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.08s steps(2), box-shadow 0.08s steps(2), background-color 0.12s ease;
+    }
+
+    .portrait-nav-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    .footer-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
     }
 
     /* 우측 체코 우편 소인 장식 */
@@ -1076,6 +1144,81 @@
         font-size: 12px;
       }
     }
+
+    /* 모바일 세로 모드: 검은 위아래 여백 제거 + 엽서 본문 영역을 넉넉하고 일정한 높이로 확장 */
+    @media (orientation: portrait) and (max-width: 720px) {
+      .stage {
+        flex: 0 0 auto;
+        width: 100%;
+        aspect-ratio: 1200 / 774;
+      }
+
+      canvas#screen {
+        object-fit: cover;
+      }
+
+      .card-footer {
+        flex: 1;
+        min-height: 0;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: space-between;
+        padding: 16px 18px 18px;
+        gap: 12px;
+        background-image:
+          repeating-linear-gradient(
+            to bottom,
+            transparent 0px,
+            transparent 31px,
+            rgba(201, 139, 91, 0.17) 32px
+          );
+      }
+
+      .portrait-scene-bar {
+        display: flex;
+      }
+
+      .footer-main {
+        flex: 1;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .message-block {
+        flex: 1;
+        justify-content: center;
+        gap: 12px;
+        padding: 4px 2px;
+      }
+
+      .msg-to {
+        font-size: 15px;
+      }
+
+      .msg-body {
+        font-size: clamp(16px, 4.4vw, 19px);
+        line-height: 1.82;
+        max-height: none;
+      }
+
+      .msg-meta {
+        font-size: 12.5px;
+        margin-top: 4px;
+      }
+
+      .postmark {
+        align-self: flex-end;
+        width: 62px;
+        height: 62px;
+        font-size: 9px;
+      }
+
+      .postmark strong {
+        font-size: 12.5px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1115,10 +1258,37 @@
       </div>
     </header>
 
-    <main class="stage" id="stage">
-      <canvas id="screen" aria-label="Nový rok 2027 ASCII New Year Postcard"></canvas>
-      <div class="scene-toast" id="sceneToast" aria-live="polite"></div>
-      <div class="stage-hint" id="stageHint">좌우 스와이프 · 화면 탭</div>
+    <div class="card-body">
+      <main class="stage" id="stage">
+        <canvas id="screen" aria-label="Nový rok 2027 ASCII New Year Postcard"></canvas>
+        <div class="scene-toast" id="sceneToast" aria-live="polite"></div>
+        <div class="stage-hint" id="stageHint">좌우 스와이프 · 화면 탭</div>
+      </main>
+
+      <footer class="card-footer">
+        <div class="portrait-scene-bar">
+          <span class="portrait-scene-label" id="portraitSceneLabel">01/10 · 서울 · 한강 야경</span>
+          <div class="portrait-nav">
+            <button type="button" id="btnPrevScene" class="portrait-nav-btn" aria-label="이전 장면">◀</button>
+            <button type="button" id="btnNextScene" class="portrait-nav-btn" aria-label="다음 장면">▶</button>
+          </div>
+        </div>
+        <div class="footer-main">
+          <div class="message-block">
+            <div class="msg-to hidden" id="msgTo"></div>
+            <p class="msg-body" id="msgBody"></p>
+            <div class="msg-meta">
+              <span class="msg-from hidden" id="msgFrom"></span>
+              <span class="msg-greeting" id="msgGreeting">새해 복 많이 받으세요 · 2027 ✦</span>
+            </div>
+          </div>
+          <div class="postmark" aria-hidden="true">
+            <span>KOREA</span>
+            <strong>2027</strong>
+            <span>01·01</span>
+          </div>
+        </div>
+      </footer>
 
       <div class="overlay-start" id="overlayStart">
         <div class="seal-card">
@@ -1131,23 +1301,7 @@
           <button type="button" class="seal-btn" id="btnOpenCard">▶ 새해 카드 열기</button>
         </div>
       </div>
-    </main>
-
-    <footer class="card-footer">
-      <div class="message-block">
-        <div class="msg-to hidden" id="msgTo"></div>
-        <p class="msg-body" id="msgBody"></p>
-        <div class="msg-meta">
-          <span class="msg-from hidden" id="msgFrom"></span>
-          <span class="msg-greeting" id="msgGreeting">새해 복 많이 받으세요 · 2027 ✦</span>
-        </div>
-      </div>
-      <div class="postmark" aria-hidden="true">
-        <span>KOREA</span>
-        <strong>2027</strong>
-        <span>01·01</span>
-      </div>
-    </footer>
+    </div>
   </article>
 
   <!-- 커스텀 연하장 공유 모달 -->
@@ -2218,6 +2372,9 @@
       const sealTitle = document.getElementById('sealTitle');
       const sealSub = document.getElementById('sealSub');
       const sceneSubtitle = document.getElementById('sceneSubtitle');
+      const portraitSceneLabel = document.getElementById('portraitSceneLabel');
+      const btnPrevScene = document.getElementById('btnPrevScene');
+      const btnNextScene = document.getElementById('btnNextScene');
       const sceneToast = document.getElementById('sceneToast');
       const stageHint = document.getElementById('stageHint');
       const sceneDotsNav = document.getElementById('sceneDots');
@@ -2335,7 +2492,9 @@
       function applyCardText() {
         const L = I18N[currentLang] || I18N.en;
         const sc = scenes[activeIdx];
-        sceneSubtitle.textContent = `${sc.num} · ${getSceneTitle(sc)}`;
+        const subtitleText = `${sc.num} · ${getSceneTitle(sc)}`;
+        sceneSubtitle.textContent = subtitleText;
+        if (portraitSceneLabel) portraitSceneLabel.textContent = subtitleText;
 
         // 받는 사람
         if (customState.to) {
@@ -2494,6 +2653,23 @@
           switchToScene(idx, true);
         });
       });
+
+      if (btnPrevScene) {
+        btnPrevScene.addEventListener('click', () => {
+          if (!overlayStart.classList.contains('hidden')) {
+            overlayStart.classList.add('hidden');
+          }
+          switchToScene(activeIdx - 1, true);
+        });
+      }
+      if (btnNextScene) {
+        btnNextScene.addEventListener('click', () => {
+          if (!overlayStart.classList.contains('hidden')) {
+            overlayStart.classList.add('hidden');
+          }
+          switchToScene(activeIdx + 1, true);
+        });
+      }
 
       // 스와이프(좌우 전환)와 탭(캔버스 반응) 정밀 구분
       let ptrId = null;
