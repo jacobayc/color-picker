@@ -1016,7 +1016,7 @@
       <div class="overlay-start" id="overlayStart">
         <div class="seal-card">
           <div class="seal-eyebrow" id="sealEyebrow">2026 → 2027 · DIGITAL POSTCARD</div>
-          <div class="seal-title" id="sealTitle">✦ 2026 → 2027 · NOVÝ ROK ✦</div>
+          <div class="seal-title" id="sealTitle">✦ 2026 → 2027 · 새해 복 많이 받으세요 ✦</div>
           <div class="seal-sub" id="sealSub">서울 3곳과 대한민국 방방곡곡 명소 7곳의 겨울·새해 풍경
 음악과 함께 움직이는 연하장을 열어보세요.</div>
           <button type="button" class="seal-btn" id="btnOpenCard">▶ 새해 카드 열기</button>
@@ -1898,6 +1898,7 @@
           code: 'KO',
           brandExtra: ' · 새해 복 많이 받으세요',
           msgGreeting: '새해 복 많이 받으세요 · 2027 ✦',
+          sealTitle: '✦ 2026 → 2027 · 새해 복 많이 받으세요 ✦',
           langTitle: '언어 선택',
           dotsAria: '장면 선택',
           sendLabel: '보내기',
@@ -1944,6 +1945,7 @@
           code: 'EN',
           brandExtra: ' · HAPPY NEW YEAR',
           msgGreeting: 'Happy New Year · 2027 ✦',
+          sealTitle: '✦ 2026 → 2027 · HAPPY NEW YEAR ✦',
           langTitle: 'Select language',
           dotsAria: 'Select scene',
           sendLabel: 'Send',
@@ -1990,6 +1992,7 @@
           code: 'ES',
           brandExtra: ' · ¡FELIZ AÑO NUEVO!',
           msgGreeting: '¡Feliz Año Nuevo · 2027! ✦',
+          sealTitle: '✦ 2026 → 2027 · ¡FELIZ AÑO NUEVO! ✦',
           langTitle: 'Seleccionar idioma',
           dotsAria: 'Elegir escena',
           sendLabel: 'Enviar',
@@ -2036,6 +2039,7 @@
           code: 'CS',
           brandExtra: ' · NOVÝ ROK',
           msgGreeting: 'Šťastný nový rok · 2027 ✦',
+          sealTitle: '✦ 2026 → 2027 · NOVÝ ROK ✦',
           langTitle: 'Vybrat jazyk',
           dotsAria: 'Vybrat scénu',
           sendLabel: 'Poslat',
@@ -2306,13 +2310,13 @@
           sealEyebrow.textContent = customState.from
             ? L.personalEyebrow(customState.from)
             : L.personalEyebrowAnon;
-          sealTitle.textContent = customState.to ? `To. ${customState.to}` : '✦ 2026 → 2027 · NOVÝ ROK ✦';
+          sealTitle.textContent = customState.to ? `To. ${customState.to}` : L.sealTitle;
           sealSub.textContent = L.personalSub;
           btnOpenCard.textContent = L.openPersonalBtn;
           document.title = customState.to ? L.docTitlePersonal(customState.to) : L.docTitleDefault;
         } else {
           sealEyebrow.textContent = L.defaultEyebrow;
-          sealTitle.textContent = '✦ 2026 → 2027 · NOVÝ ROK ✦';
+          sealTitle.textContent = L.sealTitle;
           sealSub.textContent = L.defaultSub;
           btnOpenCard.textContent = L.openCardBtn;
           document.title = L.docTitleDefault;
