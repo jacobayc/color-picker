@@ -1030,7 +1030,7 @@
         <p class="msg-body" id="msgBody"></p>
         <div class="msg-meta">
           <span class="msg-from hidden" id="msgFrom"></span>
-          <span class="msg-greeting">Šťastný nový rok · 2027 ✦ &nbsp;·&nbsp; ¡Feliz Año Nuevo!</span>
+          <span class="msg-greeting" id="msgGreeting">새해 복 많이 받으세요 · 2027 ✦</span>
         </div>
       </div>
       <div class="postmark" aria-hidden="true">
@@ -1897,6 +1897,7 @@
         ko: {
           code: 'KO',
           brandExtra: ' · 새해 복 많이 받으세요',
+          msgGreeting: '새해 복 많이 받으세요 · 2027 ✦',
           langTitle: '언어 선택',
           dotsAria: '장면 선택',
           sendLabel: '보내기',
@@ -1942,6 +1943,7 @@
         en: {
           code: 'EN',
           brandExtra: ' · HAPPY NEW YEAR',
+          msgGreeting: 'Happy New Year · 2027 ✦',
           langTitle: 'Select language',
           dotsAria: 'Select scene',
           sendLabel: 'Send',
@@ -1987,6 +1989,7 @@
         es: {
           code: 'ES',
           brandExtra: ' · ¡FELIZ AÑO NUEVO!',
+          msgGreeting: '¡Feliz Año Nuevo · 2027! ✦',
           langTitle: 'Seleccionar idioma',
           dotsAria: 'Elegir escena',
           sendLabel: 'Enviar',
@@ -2032,6 +2035,7 @@
         cs: {
           code: 'CS',
           brandExtra: ' · NOVÝ ROK',
+          msgGreeting: 'Šťastný nový rok · 2027 ✦',
           langTitle: 'Vybrat jazyk',
           dotsAria: 'Vybrat scénu',
           sendLabel: 'Poslat',
@@ -2211,6 +2215,8 @@
         document.documentElement.lang = currentLang;
         const brandExtraEl = document.getElementById('brandExtra');
         if (brandExtraEl && L.brandExtra) brandExtraEl.textContent = L.brandExtra;
+        const msgGreetingEl = document.getElementById('msgGreeting');
+        if (msgGreetingEl && L.msgGreeting) msgGreetingEl.textContent = L.msgGreeting;
         btnLang.textContent = L.code;
         btnLang.title = L.langTitle;
         btnLang.setAttribute('aria-label', L.langTitle);
