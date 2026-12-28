@@ -19,6 +19,18 @@
   force = true
 
 [[redirects]]
+  from = "/Novyrok"
+  to = "/novyrok/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/Novyrok/*"
+  to = "/novyrok/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/.agents"
   to = "/404"
   status = 404

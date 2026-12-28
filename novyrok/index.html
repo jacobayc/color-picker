@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>✦ 2026 → 2027 · Nový rok — 새해 연하장</title>
+  <meta name="description" content="올 한 해를 따뜻하게 마무리하고 새해를 맞이하는 움직이는 아날로그 아스키(ASCII) 연하장. 받는 사람과 메시지를 담아 링크로 전하세요." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="✦ 2026 → 2027 · Nový rok — 새해 연하장" />
+  <meta property="og:description" content="한 해를 정리하는 밤 · 자정의 프라하 불꽃놀이 · 새해 첫 아침. 나만의 새해 카드를 만들어 링크로 보내보세요." />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="✦ 2026 → 2027 · Nový rok — 새해 연하장" />
+  <meta name="twitter:description" content="움직이는 아날로그 아스키 연하장 — Šťastný nový rok · 2027" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23192844'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='20' fill='%23F2C15A'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
+  <style>
+    @font-face {
+      font-family: 'DungGeunMo';
+      src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.woff') format('woff');
+      font-weight: normal;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --paper: #F4EFE4;
+      --paper-dim: #ECE4D4;
+      --grid: #C98B5B;
+      --indigo: #192844;
+      --indigo-hi: #2E4773;
+      --indigo-lo: #0F1A2E;
+      --vermilion: #C94632;
+      --vermilion-hi: #E66C58;
+      --vermilion-lo: #8E2A1B;
+      --gold: #F2C15A;
+      --gold-dim: #C99B3E;
+      --ink: #211E20;
+      --muted: #5A5255;
+      --tape: rgba(216, 209, 194, 0.84);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to right, rgba(201, 139, 91, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(201, 139, 91, 0.22) 1px, transparent 1px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      font-family: 'DungGeunMo', ui-monospace, "JetBrains Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(8px, 2vw, 18px);
+      position: relative;
+    }
+
+    /* 미세한 아날로그 종이 노이즈 레이어 */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.045;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 120 120' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* 메인 연하장 엽서 프레임 */
+    .postcard {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 1080px;
+      height: 100%;
+      max-height: 880px;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+    }
+
+    /* 상단 좌우 마스킹 테이프 장식 */
+    .postcard::before,
+    .postcard::after {
+      content: "";
+      position: absolute;
+      width: 48px;
+      height: 13px;
+      background: var(--tape);
+      border: 1px solid rgba(33, 30, 32, 0.28);
+      top: -8px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .postcard::before { left: 22px; transform: rotate(-4deg); }
+    .postcard::after { right: 22px; transform: rotate(3.5deg); }
+
+    /* 슬림 헤더 — 최소한의 요소만 배치 */
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--indigo);
+      color: var(--paper);
+      border-bottom: 3px solid var(--ink);
+      box-shadow:
+        inset 0 2px 0 var(--indigo-hi),
+        inset 0 -2px 0 var(--indigo-lo);
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .brand-title {
+      font-size: clamp(12px, 1.5vw, 14px);
+      letter-spacing: 0.06em;
+      color: var(--gold);
+      white-space: nowrap;
+      text-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .brand-sub {
+      font-size: clamp(11px, 1.3vw, 12px);
+      color: rgba(244, 239, 228, 0.82);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-left: 10px;
+      border-left: 1px solid rgba(244, 239, 228, 0.28);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* 장면 도트 인디케이터 */
+    .scene-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 2px 4px;
+    }
+
+    .scene-dot {
+      appearance: none;
+      border: 1.5px solid var(--paper);
+      background: transparent;
+      width: 9px;
+      height: 9px;
+      border-radius: 0;
+      cursor: pointer;
+      opacity: 0.65;
+      transition: width 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
+    }
+
+    .scene-dot:hover {
+      opacity: 1;
+    }
+
+    .scene-dot.active {
+      width: 22px;
+      background: var(--gold);
+      border-color: var(--gold);
+      opacity: 1;
+    }
+
+    /* 최소화된 헤더 버튼 (오디오 + 우표 스타일 공유) */
+    .icon-btn,
+    .stamp-btn {
+      appearance: none;
+      font-family: inherit;
+      cursor: pointer;
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      font-size: 12px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: transform 0.08s steps(2), box-shadow 0.08s steps(2), background-color 0.12s ease;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 28px;
+      background: var(--indigo-lo);
+      color: var(--paper);
+      box-shadow: inset 1px 1px 0 var(--indigo-hi), 2px 2px 0 var(--ink);
+    }
+
+    .icon-btn.playing {
+      color: var(--gold);
+      background: #13223a;
+    }
+
+    .icon-btn:hover,
+    .stamp-btn:hover {
+      transform: translate(-1px, -1px);
+    }
+
+    .icon-btn:active,
+    .stamp-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    .stamp-btn {
+      height: 28px;
+      padding: 0 10px;
+      background: var(--paper);
+      color: var(--ink);
+      outline: 1.5px dashed rgba(33, 30, 32, 0.55);
+      outline-offset: -4px;
+      box-shadow: 2px 2px 0 var(--ink);
+      white-space: nowrap;
+    }
+
+    .stamp-btn:hover {
+      background: var(--gold);
+    }
+
+    .stamp-text {
+      display: inline;
+    }
+
+    /* 메인 ASCII 캔버스 영역 */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      background: #090b14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: pan-y;
+      cursor: pointer;
+    }
+
+    canvas#screen {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    /* 장면 전환 토스트 & 은은한 인터랙션 힌트 */
+    .scene-toast {
+      position: absolute;
+      left: 50%;
+      top: 12px;
+      transform: translateX(-50%) translateY(-6px);
+      background: rgba(25, 40, 68, 0.92);
+      color: var(--gold);
+      border: 2px solid var(--ink);
+      padding: 5px 14px;
+      font-size: clamp(11px, 1.5vw, 13px);
+      letter-spacing: 0.04em;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 4;
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.55);
+      white-space: nowrap;
+    }
+
+    .scene-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .stage-hint {
+      position: absolute;
+      right: 12px;
+      bottom: 10px;
+      font-size: 11px;
+      color: rgba(244, 239, 228, 0.55);
+      text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+      z-index: 3;
+      transition: opacity 0.8s ease;
+    }
+
+    .stage-hint.fade {
+      opacity: 0;
+    }
+
+    /* 시작 실링/오프닝 오버레이 */
+    .overlay-start {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 22, 36, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 8;
+      cursor: pointer;
+      transition: opacity 0.45s ease;
+    }
+
+    .overlay-start.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .seal-card {
+      position: relative;
+      background: var(--paper);
+      background-image:
+        linear-gradient(to right, rgba(201, 139, 91, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(201, 139, 91, 0.16) 1px, transparent 1px);
+      background-size: 16px 16px;
+      border: 3px solid var(--ink);
+      box-shadow: 6px 6px 0 var(--ink);
+      padding: 24px 30px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .seal-card::before,
+    .seal-card::after {
+      content: "";
+      position: absolute;
+      width: 38px;
+      height: 11px;
+      background: var(--tape);
+      border: 1px solid rgba(33, 30, 32, 0.28);
+      top: -6px;
+    }
+    .seal-card::before { left: 18px; transform: rotate(-5deg); }
+    .seal-card::after { right: 18px; transform: rotate(4deg); }
+
+    .seal-eyebrow {
+      font-size: 12px;
+      color: var(--vermilion);
+      letter-spacing: 0.08em;
+    }
+
+    .seal-title {
+      font-size: clamp(16px, 2.8vw, 21px);
+      line-height: 1.4;
+      color: var(--paper);
+      background: var(--indigo);
+      border: 2px solid var(--ink);
+      padding: 7px 16px;
+      letter-spacing: 0.04em;
+      word-break: keep-all;
+    }
+
+    .seal-sub {
+      font-size: clamp(12px, 1.8vw, 13px);
+      color: var(--muted);
+      line-height: 1.65;
+      white-space: pre-line;
+      word-break: keep-all;
+    }
+
+    .seal-btn {
+      appearance: none;
+      margin-top: 2px;
+      background: var(--vermilion);
+      color: var(--paper);
+      border: 2px solid var(--ink);
+      font-family: inherit;
+      font-size: clamp(13px, 2vw, 15px);
+      padding: 11px 24px;
+      cursor: pointer;
+      letter-spacing: 0.04em;
+      box-shadow:
+        inset 2px 2px 0 var(--vermilion-hi),
+        inset -2px -2px 0 var(--vermilion-lo),
+        4px 4px 0 var(--ink);
+      transition: transform 0.08s steps(2), box-shadow 0.08s steps(2), background-color 0.12s ease;
+    }
+
+    .seal-btn:hover {
+      background: var(--indigo);
+      color: var(--gold);
+      box-shadow:
+        inset 2px 2px 0 var(--indigo-hi),
+        inset -2px -2px 0 var(--indigo-lo),
+        4px 4px 0 var(--ink);
+    }
+
+    .seal-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    /* 하단 엽서 인사말 영역 */
+    .card-footer {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 14px 20px;
+      background: var(--paper);
+      border-top: 3px solid var(--ink);
+      background-image:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 27px,
+          rgba(201, 139, 91, 0.16) 28px
+        );
+    }
+
+    .message-block {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .msg-to {
+      font-size: clamp(12px, 1.5vw, 13px);
+      color: var(--vermilion);
+      letter-spacing: 0.04em;
+    }
+
+    .msg-to.hidden {
+      display: none;
+    }
+
+    .msg-body {
+      font-size: clamp(13px, 1.75vw, 15px);
+      line-height: 1.6;
+      color: var(--ink);
+      white-space: pre-line;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+      max-height: 5.2em;
+      overflow-y: auto;
+    }
+
+    .msg-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      font-size: clamp(11px, 1.4vw, 12px);
+      color: var(--muted);
+    }
+
+    .msg-from {
+      color: var(--indigo);
+    }
+
+    .msg-from.hidden {
+      display: none;
+    }
+
+    .msg-greeting {
+      color: var(--gold-dim);
+      letter-spacing: 0.04em;
+    }
+
+    /* 우측 체코 우편 소인 장식 */
+    .postmark {
+      flex-shrink: 0;
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      border: 2px solid rgba(25, 40, 68, 0.42);
+      outline: 1px dashed rgba(25, 40, 68, 0.28);
+      outline-offset: -6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      color: rgba(25, 40, 68, 0.62);
+      transform: rotate(-11deg);
+      user-select: none;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+    }
+
+    .postmark strong {
+      font-size: 13px;
+      color: rgba(201, 70, 50, 0.72);
+    }
+
+    /* 커스텀 공유 모달 */
+    .share-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(15, 22, 36, 0.74);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .share-modal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      max-height: 92vh;
+      overflow-y: auto;
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      box-shadow: 7px 7px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--indigo);
+      color: var(--gold);
+      border-bottom: 3px solid var(--ink);
+      font-size: 14px;
+      letter-spacing: 0.04em;
+    }
+
+    .modal-close {
+      appearance: none;
+      background: transparent;
+      border: 1.5px solid rgba(244, 239, 228, 0.6);
+      color: var(--paper);
+      font-family: inherit;
+      font-size: 13px;
+      width: 26px;
+      height: 26px;
+      cursor: pointer;
+    }
+
+    .modal-close:hover {
+      background: var(--vermilion);
+      border-color: var(--ink);
+    }
+
+    .modal-body {
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label,
+    .field .field-label {
+      font-size: 12px;
+      color: var(--indigo);
+    }
+
+    .field input[type="text"],
+    .field textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      background: #fffdf8;
+      border: 2px solid var(--ink);
+      padding: 8px 10px;
+      border-radius: 0;
+      outline: none;
+    }
+
+    .field input[type="text"]:focus,
+    .field textarea:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 2px rgba(242, 193, 90, 0.45);
+    }
+
+    .field textarea {
+      resize: vertical;
+      min-height: 76px;
+      line-height: 1.5;
+    }
+
+    .preset-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-chip {
+      appearance: none;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 4px 8px;
+      background: var(--paper-dim);
+      color: var(--ink);
+      border: 1.5px solid var(--ink);
+      cursor: pointer;
+    }
+
+    .preset-chip:hover {
+      background: var(--gold);
+    }
+
+    .scene-picker {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .scene-opt {
+      appearance: none;
+      font-family: inherit;
+      font-size: 12px;
+      padding: 7px 6px;
+      background: #fffdf8;
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .scene-opt.active {
+      background: var(--indigo);
+      color: var(--gold);
+    }
+
+    .url-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .url-box label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .url-output {
+      width: 100%;
+      font-family: ui-monospace, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--paper-dim);
+      border: 1.5px dashed rgba(33, 30, 32, 0.5);
+      padding: 7px 8px;
+    }
+
+    .modal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .reset-link {
+      appearance: none;
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    .reset-link.hidden {
+      visibility: hidden;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 8px 14px;
+      border: 2px solid var(--ink);
+      cursor: pointer;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.08s steps(2), box-shadow 0.08s steps(2);
+    }
+
+    .modal-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .modal-btn.secondary {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .modal-btn.primary {
+      background: var(--vermilion);
+      color: var(--paper);
+    }
+
+    .modal-btn.copied {
+      background: var(--indigo);
+      color: var(--gold);
+    }
+
+    /* 모바일 반응형 */
+    @media (max-width: 640px) {
+      html, body {
+        padding: 6px;
+      }
+
+      .postcard {
+        border-width: 2px;
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+
+      .card-header {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+
+      .brand-sub {
+        display: none;
+      }
+
+      .stamp-text {
+        display: none;
+      }
+
+      .stamp-btn {
+        width: 30px;
+        padding: 0;
+      }
+
+      .card-footer {
+        padding: 11px 12px;
+        gap: 10px;
+      }
+
+      .postmark {
+        width: 52px;
+        height: 52px;
+        font-size: 8px;
+      }
+
+      .postmark strong {
+        font-size: 11px;
+      }
+
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+
+      .scene-picker {
+        font-size: 11px;
+      }
+
+      .modal-actions {
+        flex-wrap: wrap;
+      }
+    }
+  </style>
+</head>
+<body>
+  <article class="postcard" id="postcard">
+    <header class="card-header">
+      <div class="brand">
+        <span class="brand-title">✦ 2026 → 2027 · NOVÝ ROK</span>
+        <span class="brand-sub" id="sceneSubtitle">Adieu 2026 · Dec 31</span>
+      </div>
+      <div class="header-actions">
+        <nav class="scene-dots" id="sceneDots" aria-label="장면 선택">
+          <button type="button" class="scene-dot active" data-scene="0" aria-label="한 해를 정리하는 밤"></button>
+          <button type="button" class="scene-dot" data-scene="1" aria-label="자정의 프라하"></button>
+          <button type="button" class="scene-dot" data-scene="2" aria-label="새해 첫 아침"></button>
+        </nav>
+        <button type="button" id="btnAudio" class="icon-btn" title="소리 켜기/끄기" aria-label="소리 켜기">♪</button>
+        <button type="button" id="btnShare" class="stamp-btn" title="연하장 만들어 보내기" aria-label="연하장 만들어 보내기">
+          <span aria-hidden="true">✉</span>
+          <span class="stamp-text">보내기</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="stage" id="stage">
+      <canvas id="screen" aria-label="Nový rok 2027 ASCII New Year Postcard"></canvas>
+      <div class="scene-toast" id="sceneToast" aria-live="polite"></div>
+      <div class="stage-hint" id="stageHint">좌우 스와이프 · 화면 탭</div>
+
+      <div class="overlay-start" id="overlayStart">
+        <div class="seal-card">
+          <div class="seal-eyebrow" id="sealEyebrow">2026 → 2027 · DIGITAL POSTCARD</div>
+          <div class="seal-title" id="sealTitle">✦ 2026 → 2027 · NOVÝ ROK ✦</div>
+          <div class="seal-sub" id="sealSub">
+            한 해를 정리하는 밤 · 자정의 프라하 · 새해 첫 아침<br />
+            음악과 함께 움직이는 연하장을 열어보세요.
+          </div>
+          <button type="button" class="seal-btn" id="btnOpenCard">▶ 새해 카드 열기</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="card-footer">
+      <div class="message-block">
+        <div class="msg-to hidden" id="msgTo"></div>
+        <p class="msg-body" id="msgBody"></p>
+        <div class="msg-meta">
+          <span class="msg-from hidden" id="msgFrom"></span>
+          <span class="msg-greeting">Šťastný nový rok · 2027 ✦</span>
+        </div>
+      </div>
+      <div class="postmark" aria-hidden="true">
+        <span>PRAHA</span>
+        <strong>2027</strong>
+        <span>01·01</span>
+      </div>
+    </footer>
+  </article>
+
+  <!-- 커스텀 연하장 공유 모달 -->
+  <div class="share-modal" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="shareModalTitle">✉ 나만의 새해 카드 보내기</span>
+        <button type="button" class="modal-close" id="btnCloseModal" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field-row">
+          <div class="field">
+            <label for="inputTo">받는 사람 (To)</label>
+            <input type="text" id="inputTo" maxlength="24" placeholder="예: 민수에게" />
+          </div>
+          <div class="field">
+            <label for="inputFrom">보내는 사람 (From)</label>
+            <input type="text" id="inputFrom" maxlength="24" placeholder="예: 재윤" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inputMsg">새해 인사말</label>
+          <textarea id="inputMsg" maxlength="240" placeholder="비워두면 장면에 어울리는 기본 인사말이 표시됩니다."></textarea>
+          <div class="preset-row">
+            <button type="button" class="preset-chip" data-preset="yearEnd">송년 감사</button>
+            <button type="button" class="preset-chip" data-preset="newYear">새해 인사</button>
+            <button type="button" class="preset-chip" data-preset="prague">프라하 축복</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">시작 장면</span>
+          <div class="scene-picker" id="scenePicker" role="group" aria-label="시작 장면 선택">
+            <button type="button" class="scene-opt" data-s="0">한 해 마무리</button>
+            <button type="button" class="scene-opt" data-s="1">프라하 자정</button>
+            <button type="button" class="scene-opt" data-s="2">새해 일출</button>
+          </div>
+        </div>
+
+        <div class="url-box">
+          <label for="shareUrlOutput">공유 링크 (서버 저장 없이 URL에 담겨 전달됩니다)</label>
+          <input type="text" id="shareUrlOutput" class="url-output" readonly />
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="btnResetCustom" class="reset-link hidden">기본값으로</button>
+          <div class="action-group">
+            <button type="button" id="btnPreview" class="modal-btn secondary">카드에 미리보기</button>
+            <button type="button" id="btnCopyUrl" class="modal-btn primary">링크 복사</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="scenes.js"></script>
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. 2곡 신년 어쿠스틱 메들리 악보: Auld Lang Syne (올드 랭 사인) -> Ode to Joy (환희의 송가)
+      // =========================================================================
+      const PITCH = {
+        C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3,
+        E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8,
+        Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11,
+      };
+
+      function toMidi(name) {
+        if (!name || name === 'R') return 0;
+        const acc = name.length >= 2 && (name[1] === '#' || name[1] === 'b');
+        const p = acc ? name.slice(0, 2) : name[0];
+        const o = parseInt(acc ? name.slice(2) : name.slice(1), 10);
+        return (o + 1) * 12 + PITCH[p];
+      }
+
+      function m2f(midi) {
+        return midi > 0 ? 440 * Math.pow(2, (midi - 69) / 12) : 0;
+      }
+
+      const MELODY_EV = [];
+      const CHORD_EV = [];
+
+      function buildNewYearScore() {
+        let curT = 0.0;
+
+        // [INTRO] 부드러운 하프 화음 1마디
+        CHORD_EV.push({
+          t: curT,
+          dur: 2.2,
+          freqs: ['C3', 'G3', 'C4', 'E4'].map((n) => m2f(toMidi(n))),
+          bass: m2f(toMidi('C2')),
+          part: 'intro',
+        });
+        curT += 2.2;
+
+        // [PART 1] Auld Lang Syne (C Major, 4/4, ~88 BPM)
+        const alsBeat = 60.0 / 88.0;
+        const alsM = [
+          // Verse
+          ['G4', 1], ['C5', 1.5], ['C5', 0.5], ['C5', 1], ['E5', 1],
+          ['D5', 1.5], ['C5', 0.5], ['D5', 1], ['E5', 1],
+          ['C5', 1.5], ['C5', 0.5], ['E5', 1], ['G5', 1],
+          ['A5', 3], ['A5', 1],
+          ['G5', 1.5], ['E5', 0.5], ['E5', 1], ['C5', 1],
+          ['D5', 1.5], ['C5', 0.5], ['D5', 1], ['E5', 0.5], ['D5', 0.5],
+          ['C5', 1.5], ['A4', 0.5], ['A4', 1], ['G4', 1],
+          ['C5', 3], ['R', 1],
+          // Chorus
+          ['A5', 1], ['G5', 1.5], ['E5', 0.5], ['E5', 1], ['C5', 1],
+          ['D5', 1.5], ['C5', 0.5], ['D5', 1], ['A5', 1],
+          ['G5', 1.5], ['E5', 0.5], ['E5', 1], ['G5', 1],
+          ['A5', 3], ['A5', 1],
+          ['G5', 1.5], ['E5', 0.5], ['E5', 1], ['C5', 1],
+          ['D5', 1.5], ['C5', 0.5], ['D5', 1], ['E5', 0.5], ['D5', 0.5],
+          ['C5', 1.5], ['A4', 0.5], ['A4', 1], ['G4', 1],
+          ['C5', 3.5], ['R', 0.5],
+        ];
+        const alsC = [
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 1],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['F3', 'A3', 'C4', 'F4'], 'F2', 4],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+          [['A3', 'C4', 'E4', 'G4'], 'A2', 2], [['F3', 'A3', 'C4', 'F4'], 'F2', 2],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['F3', 'A3', 'C4', 'F4'], 'F2', 4],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+          [['A3', 'C4', 'E4', 'G4'], 'A2', 2], [['F3', 'A3', 'C4', 'F4'], 'F2', 2],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+        ];
+
+        let mt = curT;
+        for (const [n, b] of alsM) {
+          const d = b * alsBeat;
+          const m = toMidi(n);
+          if (m > 0) {
+            MELODY_EV.push({ t: mt, dur: d, freq: m2f(m), part: 'als', vel: 0.85 });
+          }
+          mt += d;
+        }
+        let ct = curT;
+        for (const [notes, bass, b] of alsC) {
+          const d = b * alsBeat;
+          CHORD_EV.push({
+            t: ct, dur: d,
+            freqs: notes.map((x) => m2f(toMidi(x))),
+            bass: m2f(toMidi(bass)),
+            part: 'als',
+          });
+          ct += d;
+        }
+        curT = Math.max(mt, ct) + 0.8;
+
+        // [PART 2] Ode to Joy (C Major, 4/4, ~104 BPM)
+        const odBeat = 60.0 / 104.0;
+        const odM = [
+          ['E5', 1], ['E5', 1], ['F5', 1], ['G5', 1],
+          ['G5', 1], ['F5', 1], ['E5', 1], ['D5', 1],
+          ['C5', 1], ['C5', 1], ['D5', 1], ['E5', 1],
+          ['E5', 1.5], ['D5', 0.5], ['D5', 2],
+
+          ['E5', 1], ['E5', 1], ['F5', 1], ['G5', 1],
+          ['G5', 1], ['F5', 1], ['E5', 1], ['D5', 1],
+          ['C5', 1], ['C5', 1], ['D5', 1], ['E5', 1],
+          ['D5', 1.5], ['C5', 0.5], ['C5', 2],
+
+          ['D5', 1], ['D5', 1], ['E5', 1], ['C5', 1],
+          ['D5', 1], ['E5', 0.5], ['F5', 0.5], ['E5', 1], ['C5', 1],
+          ['D5', 1], ['E5', 0.5], ['F5', 0.5], ['E5', 1], ['D5', 1],
+          ['C5', 1], ['D5', 1], ['G4', 2],
+
+          ['E5', 1], ['E5', 1], ['F5', 1], ['G5', 1],
+          ['G5', 1], ['F5', 1], ['E5', 1], ['D5', 1],
+          ['C5', 1], ['C5', 1], ['D5', 1], ['E5', 1],
+          ['D5', 1.5], ['C5', 0.5], ['C5', 3], ['R', 1],
+        ];
+        const odC = [
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 2], [['C3', 'G3', 'C4', 'E4'], 'C2', 2],
+
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 4], [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
+          [['G3', 'B3', 'D4', 'F4'], 'G2', 4], [['C3', 'G3', 'C4', 'E4'], 'C2', 2], [['G3', 'B3', 'D4', 'G4'], 'G2', 2],
+
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
+          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 2], [['C3', 'G3', 'C4', 'E4'], 'C2', 2],
+        ];
+
+        mt = curT;
+        for (const [n, b] of odM) {
+          const d = b * odBeat;
+          const m = toMidi(n);
+          if (m > 0) {
+            MELODY_EV.push({ t: mt, dur: d, freq: m2f(m), part: 'ode', vel: 0.90 });
+          }
+          mt += d;
+        }
+        ct = curT;
+        for (const [notes, bass, b] of odC) {
+          const d = b * odBeat;
+          CHORD_EV.push({
+            t: ct, dur: d,
+            freqs: notes.map((x) => m2f(toMidi(x))),
+            bass: m2f(toMidi(bass)),
+            part: 'ode',
+          });
+          ct += d;
+        }
+
+        return Math.max(mt, ct) + 1.6;
+      }
+
+      const DURATION = buildNewYearScore();
+
+      // =========================================================================
+      // 2. Web Audio 어쿠스틱 엔진 (하프 + 셀레스타 + 스트링 패드 + 장면별 잔잔한 환경음)
+      // =========================================================================
+      class NewYearAcousticEngine {
+        constructor() {
+          this.ctx = null;
+          this.master = null;
+          this.dryBus = null;
+          this.wetBus = null;
+          this.ambGains = { warm: null, breeze: null };
+          this.currentSceneId = 'desk';
+          this.harpCache = new Map();
+          this.playing = false;
+          this.schedulerId = null;
+          this.audioStartCtx = 0;
+          this.melodyLoop = 0;
+          this.chordLoop = 0;
+          this.nextM = 0;
+          this.nextC = 0;
+        }
+
+        _buildConcertIR(ctx) {
+          const sr = ctx.sampleRate;
+          const len = Math.floor(sr * 2.8);
+          const ir = ctx.createBuffer(2, len, sr);
+          const early = [0.015, 0.026, 0.041, 0.058];
+          for (let ch = 0; ch < 2; ch++) {
+            const d = ir.getChannelData(ch);
+            for (const tap of early) {
+              const idx = Math.floor((tap + ch * 0.003) * sr);
+              if (idx < len) d[idx] += 0.25 * (1 - tap * 5);
+            }
+            let lp = 0;
+            for (let i = 0; i < len; i++) {
+              const env = Math.pow(1 - i / len, 2.5);
+              lp = lp * 0.74 + (Math.random() * 2 - 1) * 0.26;
+              d[i] += lp * env * 0.65;
+            }
+          }
+          return ir;
+        }
+
+        _getHarpBuffer(freq) {
+          const key = Math.round(freq * 10);
+          if (this.harpCache.has(key)) return this.harpCache.get(key);
+          const sr = this.ctx.sampleRate;
+          const len = Math.floor(sr * 1.6);
+          const buf = this.ctx.createBuffer(1, len, sr);
+          const out = buf.getChannelData(0);
+          const period = Math.max(8, Math.round(sr / freq));
+          const ring = new Float32Array(period);
+          let prev = 0;
+          for (let i = 0; i < period; i++) {
+            prev = prev * 0.45 + (Math.random() * 2 - 1) * 0.44;
+            ring[i] = prev;
+          }
+          let ptr = 0;
+          for (let i = 0; i < len; i++) {
+            const nxt = (ptr + 1) % period;
+            const val = 0.4985 * (ring[ptr] + ring[nxt]);
+            ring[ptr] = val;
+            out[i] = val * Math.min(1, i / 110);
+            ptr = nxt;
+          }
+          this.harpCache.set(key, buf);
+          return buf;
+        }
+
+        _setupAmbience(ctx) {
+          const sr = ctx.sampleRate;
+          // 따뜻한 실내 촛불/정적 톤
+          {
+            const buf = ctx.createBuffer(2, sr * 4, sr);
+            for (let ch = 0; ch < 2; ch++) {
+              const d = buf.getChannelData(ch);
+              let b0 = 0;
+              for (let i = 0; i < d.length; i++) {
+                b0 = 0.996 * b0 + (Math.random() * 2 - 1) * 0.03;
+                d[i] = b0 * 0.25;
+              }
+            }
+            const src = ctx.createBufferSource();
+            src.buffer = buf; src.loop = true;
+            const lp = ctx.createBiquadFilter();
+            lp.type = 'lowpass'; lp.frequency.value = 520;
+            const g = ctx.createGain(); g.gain.value = 0;
+            src.connect(lp); lp.connect(g); g.connect(this.master); src.start();
+            this.ambGains.warm = g;
+          }
+          // 야외 새벽/강변의 은은한 바람 소리
+          {
+            const buf = ctx.createBuffer(2, sr * 5, sr);
+            for (let ch = 0; ch < 2; ch++) {
+              const d = buf.getChannelData(ch);
+              let lp = 0;
+              for (let i = 0; i < d.length; i++) {
+                lp = lp * 0.986 + (Math.random() * 2 - 1) * 0.014;
+                d[i] = lp * (0.65 + 0.35 * Math.sin((i / sr) * Math.PI * 2 * 0.18 + ch)) * 1.9;
+              }
+            }
+            const src = ctx.createBufferSource();
+            src.buffer = buf; src.loop = true;
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.85;
+            const g = ctx.createGain(); g.gain.value = 0;
+            src.connect(bp); bp.connect(g); g.connect(this.master); src.start();
+            this.ambGains.breeze = g;
+          }
+        }
+
+        setAmbience(sceneId, rampSec = 1.2) {
+          this.currentSceneId = sceneId;
+          if (!this.ctx || !this.playing) return;
+          const t = this.ctx.currentTime;
+          const tc = Math.max(0.1, rampSec * 0.35);
+          const warmTgt = sceneId === 'desk' ? 0.14 : 0.03;
+          const breezeTgt = sceneId === 'sunrise' ? 0.14 : sceneId === 'prague' ? 0.08 : 0.02;
+          if (this.ambGains.warm) this.ambGains.warm.gain.setTargetAtTime(warmTgt, t, tc);
+          if (this.ambGains.breeze) this.ambGains.breeze.gain.setTargetAtTime(breezeTgt, t, tc);
+        }
+
+        ensure() {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            const ctx = new AC();
+            this.ctx = ctx;
+
+            const comp = ctx.createDynamicsCompressor();
+            comp.threshold.value = -14;
+            comp.ratio.value = 3.0;
+
+            const lowWarm = ctx.createBiquadFilter();
+            lowWarm.type = 'lowshelf';
+            lowWarm.frequency.value = 220;
+            lowWarm.gain.value = 2.8;
+
+            this.master = ctx.createGain();
+            this.master.gain.value = 0.72;
+
+            this.dryBus = ctx.createGain();
+            this.dryBus.gain.value = 0.74;
+
+            const conv = ctx.createConvolver();
+            conv.buffer = this._buildConcertIR(ctx);
+            this.wetBus = ctx.createGain();
+            this.wetBus.gain.value = 0.50;
+
+            this.dryBus.connect(lowWarm);
+            this.wetBus.connect(conv);
+            conv.connect(lowWarm);
+            lowWarm.connect(comp);
+            comp.connect(this.master);
+            this.master.connect(ctx.destination);
+
+            this._setupAmbience(ctx);
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        playCelesta(freq, when, dur, vel = 0.85) {
+          const ctx = this.ctx;
+          const t0 = Math.max(ctx.currentTime, when + (Math.random() - 0.5) * 0.008);
+          const tail = Math.min(2.5, dur * 1.9 + 0.75);
+
+          const out = ctx.createGain();
+          out.gain.setValueAtTime(0.0001, t0);
+          out.gain.linearRampToValueAtTime(0.22 * vel, t0 + 0.008);
+          out.gain.exponentialRampToValueAtTime(0.06 * vel, t0 + 0.16);
+          out.gain.exponentialRampToValueAtTime(0.0005, t0 + tail);
+
+          let dest = out;
+          if (ctx.createStereoPanner) {
+            const pan = ctx.createStereoPanner();
+            pan.pan.value = Math.sin(freq * 0.022) * 0.28;
+            out.connect(pan);
+            dest = pan;
+          }
+          dest.connect(this.dryBus);
+          dest.connect(this.wetBus);
+
+          for (const [m, a, type] of [[1.0, 1.0, 'sine'], [2.001, 0.28, 'sine'], [3.004, 0.09, 'sine'], [0.5, 0.12, 'triangle']]) {
+            const o = ctx.createOscillator();
+            const g = ctx.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(freq * m, t0);
+            g.gain.value = a;
+            o.connect(g);
+            g.connect(out);
+            o.start(t0);
+            o.stop(t0 + tail + 0.05);
+          }
+        }
+
+        playHarp(freq, when, amp = 0.12) {
+          const ctx = this.ctx;
+          const t0 = Math.max(ctx.currentTime, when);
+          const src = ctx.createBufferSource();
+          src.buffer = this._getHarpBuffer(freq);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(amp, t0);
+          src.connect(g);
+          g.connect(this.dryBus);
+          g.connect(this.wetBus);
+          src.start(t0);
+        }
+
+        playAccompaniment(ev, when) {
+          const ctx = this.ctx;
+          const { freqs, bass, dur, part } = ev;
+          const steps = part === 'ode' ? 8 : 6;
+          const arpPool = [...freqs, freqs[1] * 2, freqs[2] * 2, freqs[1] * 2];
+          const stepDur = dur / steps;
+          for (let i = 0; i < steps; i++) {
+            this.playHarp(arpPool[i % arpPool.length], when + i * stepDur + i * 0.004, part === 'intro' ? 0.14 : 0.11);
+          }
+
+          if (bass > 0 && part !== 'intro') {
+            const bt = Math.max(ctx.currentTime, when);
+            const bg = ctx.createGain();
+            bg.gain.setValueAtTime(0.0001, bt);
+            bg.gain.linearRampToValueAtTime(0.14, bt + 0.04);
+            bg.gain.exponentialRampToValueAtTime(0.0008, bt + dur * 0.72);
+            const blp = ctx.createBiquadFilter();
+            blp.type = 'lowpass'; blp.frequency.value = 320;
+            const bo = ctx.createOscillator();
+            bo.type = 'triangle'; bo.frequency.setValueAtTime(bass, bt);
+            bo.connect(blp); blp.connect(bg);
+            bg.connect(this.dryBus); bg.connect(this.wetBus);
+            bo.start(bt); bo.stop(bt + dur * 0.76);
+
+            const padG = ctx.createGain();
+            padG.gain.setValueAtTime(0.0001, bt);
+            padG.gain.linearRampToValueAtTime(part === 'ode' ? 0.062 : 0.046, bt + 0.42);
+            padG.gain.exponentialRampToValueAtTime(0.0005, bt + dur + 0.45);
+            const plp = ctx.createBiquadFilter();
+            plp.type = 'lowpass'; plp.frequency.value = 1080;
+            for (const f of freqs) {
+              for (const det of [-6, 6]) {
+                const o = ctx.createOscillator();
+                o.type = 'sawtooth';
+                o.frequency.setValueAtTime(f, bt);
+                o.detune.setValueAtTime(det, bt);
+                o.connect(plp);
+                o.start(bt);
+                o.stop(bt + dur + 0.5);
+              }
+            }
+            plp.connect(padG);
+            padG.connect(this.dryBus);
+            padG.connect(this.wetBus);
+          }
+        }
+
+        // 화면 탭 시 은은한 종소리/반짝임 피드백
+        playTapSparkle(sceneId) {
+          if (!this.ctx || !this.playing) return;
+          const t0 = this.ctx.currentTime;
+          const notes =
+            sceneId === 'prague'
+              ? [1046.5, 1318.5, 1568.0]
+              : sceneId === 'sunrise'
+                ? [784.0, 987.8, 1174.7]
+                : [880.0, 1174.7];
+          notes.forEach((f, i) => {
+            this.playCelesta(f, t0 + i * 0.06, 0.55, 0.34);
+          });
+        }
+
+        start(musicTime = 0, sceneId = this.currentSceneId) {
+          this.ensure();
+          this.playing = true;
+          this.setAmbience(sceneId, 0.9);
+          this.audioStartCtx = this.ctx.currentTime - musicTime;
+          this.melodyLoop = 0;
+          this.chordLoop = 0;
+
+          this.nextM = MELODY_EV.findIndex((e) => e.t >= musicTime);
+          if (this.nextM < 0) { this.nextM = 0; this.melodyLoop = DURATION; }
+          this.nextC = CHORD_EV.findIndex((e) => e.t >= musicTime);
+          if (this.nextC < 0) { this.nextC = 0; this.chordLoop = DURATION; }
+
+          if (this.schedulerId) clearInterval(this.schedulerId);
+          this.schedulerId = setInterval(() => this._tick(), 45);
+          this._tick();
+        }
+
+        stop() {
+          this.playing = false;
+          if (this.ctx) {
+            const t = this.ctx.currentTime;
+            for (const k of Object.keys(this.ambGains)) {
+              if (this.ambGains[k]) this.ambGains[k].gain.setTargetAtTime(0, t, 0.15);
+            }
+          }
+          if (this.schedulerId) {
+            clearInterval(this.schedulerId);
+            this.schedulerId = null;
+          }
+          const c = this.ctx;
+          if (c) {
+            setTimeout(() => {
+              if (!this.playing && c.state === 'running') c.suspend();
+            }, 500);
+          }
+        }
+
+        pauseForBackground() {
+          if (this.schedulerId) {
+            clearInterval(this.schedulerId);
+            this.schedulerId = null;
+          }
+          if (this.ctx && this.ctx.state === 'running') this.ctx.suspend();
+        }
+
+        resumeFromBackground() {
+          if (!this.ctx || !this.playing) return;
+          this.ctx.resume();
+          this.setAmbience(this.currentSceneId, 0.6);
+          if (!this.schedulerId) {
+            this.schedulerId = setInterval(() => this._tick(), 45);
+          }
+        }
+
+        _tick() {
+          if (!this.playing || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const ahead = 0.28;
+          while (true) {
+            const ev = MELODY_EV[this.nextM];
+            const when = this.audioStartCtx + this.melodyLoop + ev.t;
+            if (when > now + ahead) break;
+            if (when >= now - 0.05) this.playCelesta(ev.freq, when, ev.dur, ev.vel);
+            this.nextM++;
+            if (this.nextM >= MELODY_EV.length) {
+              this.nextM = 0;
+              this.melodyLoop += DURATION;
+            }
+          }
+          while (true) {
+            const ev = CHORD_EV[this.nextC];
+            const when = this.audioStartCtx + this.chordLoop + ev.t;
+            if (when > now + ahead) break;
+            if (when >= now - 0.05) this.playAccompaniment(ev, when);
+            this.nextC++;
+            if (this.nextC >= CHORD_EV.length) {
+              this.nextC = 0;
+              this.chordLoop += DURATION;
+            }
+          }
+        }
+      }
+
+      // =========================================================================
+      // 3. 비트맵 글리프 아틀라스 & 초고속 ASCII+픽셀 렌더러 (christmas 엔진 계승)
+      // =========================================================================
+      const W = 200;
+      const H = 86;
+      const CELL_W = 6;
+      const CELL_H = 9;
+      const OUT_W = W * CELL_W; // 1200
+      const OUT_H = H * CELL_H; // 774
+      const N_PIX = W * H;
+
+      const GLYPHS = ' .,:;-~=+*#%@$&M8B/\\|_';
+      const N_RAMP = 18;
+
+      function buildGlyphAtlas() {
+        const c = document.createElement('canvas');
+        c.width = GLYPHS.length * CELL_W;
+        c.height = CELL_H;
+        const gctx = c.getContext('2d');
+        gctx.imageSmoothingEnabled = false;
+        gctx.fillStyle = '#000';
+        gctx.fillRect(0, 0, c.width, c.height);
+        gctx.fillStyle = '#fff';
+        gctx.font = `700 ${CELL_H}px ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace`;
+        gctx.textBaseline = 'top';
+        for (let i = 0; i < GLYPHS.length; i++) {
+          gctx.fillText(GLYPHS[i], i * CELL_W, 0);
+        }
+        const img = gctx.getImageData(0, 0, c.width, c.height).data;
+        const atlas = new Uint8Array(GLYPHS.length * CELL_W * CELL_H);
+        for (let g = 0; g < GLYPHS.length; g++) {
+          const base = g * CELL_W * CELL_H;
+          for (let py = 0; py < CELL_H; py++) {
+            for (let px = 0; px < CELL_W; px++) {
+              const raw = img[(py * c.width + g * CELL_W + px) * 4];
+              atlas[base + py * CELL_W + px] =
+                raw < 68 ? 0 : raw < 120 ? 140 : raw < 175 ? 215 : 255;
+            }
+          }
+        }
+        return atlas;
+      }
+
+      const GLYPH_ATLAS = buildGlyphAtlas();
+      const BAYER4 = new Float32Array([
+        0 / 16 - 0.5,  8 / 16 - 0.5,  2 / 16 - 0.5, 10 / 16 - 0.5,
+        12 / 16 - 0.5, 4 / 16 - 0.5, 14 / 16 - 0.5,  6 / 16 - 0.5,
+        3 / 16 - 0.5, 11 / 16 - 0.5,  1 / 16 - 0.5,  9 / 16 - 0.5,
+        15 / 16 - 0.5, 7 / 16 - 0.5, 13 / 16 - 0.5,  5 / 16 - 0.5,
+      ]);
+
+      const vignetteLUT = new Float32Array(N_PIX);
+      for (let y = 0; y < H; y++) {
+        const ny = (y / (H - 1)) * 2 - 1;
+        for (let x = 0; x < W; x++) {
+          const nx = (x / (W - 1)) * 2 - 1;
+          vignetteLUT[y * W + x] = Math.max(0.76, 1.0 - (nx * nx * 0.52 + ny * ny * 0.62) * 0.22);
+        }
+      }
+
+      const frameRGB = new Float32Array(N_PIX * 3);
+      const prevFrameRGB = new Float32Array(N_PIX * 3);
+      const bloomA = new Float32Array(N_PIX * 3);
+      const bloomB = new Float32Array(N_PIX * 3);
+
+      function applySoftBloomAndVignette(buf) {
+        const thresh = 162;
+        for (let i = 0; i < N_PIX; i++) {
+          const o = i * 3;
+          const r = buf[o], g = buf[o + 1], b = buf[o + 2];
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (lum > thresh) {
+            const k = Math.min(1.0, (lum - thresh) / 140) * 0.85;
+            bloomA[o] = r * k; bloomA[o + 1] = g * k; bloomA[o + 2] = b * k;
+          } else {
+            bloomA[o] = 0; bloomA[o + 1] = 0; bloomA[o + 2] = 0;
+          }
+        }
+        for (let y = 0; y < H; y++) {
+          const row = y * W;
+          for (let x = 0; x < W; x++) {
+            let sr = 0, sg = 0, sb = 0, cnt = 0;
+            const x0 = x > 1 ? x - 2 : 0;
+            const x1 = x + 2 < W ? x + 2 : W - 1;
+            for (let xx = x0; xx <= x1; xx++) {
+              const o = (row + xx) * 3;
+              sr += bloomA[o]; sg += bloomA[o + 1]; sb += bloomA[o + 2];
+              cnt++;
+            }
+            const o = (row + x) * 3;
+            const inv = 1 / cnt;
+            bloomB[o] = sr * inv; bloomB[o + 1] = sg * inv; bloomB[o + 2] = sb * inv;
+          }
+        }
+        for (let y = 0; y < H; y++) {
+          const y0 = y > 1 ? y - 2 : 0;
+          const y1 = y + 2 < H ? y + 2 : H - 1;
+          const inv = 0.30 / (y1 - y0 + 1);
+          const row = y * W;
+          for (let x = 0; x < W; x++) {
+            let sr = 0, sg = 0, sb = 0;
+            for (let yy = y0; yy <= y1; yy++) {
+              const o = (yy * W + x) * 3;
+              sr += bloomB[o]; sg += bloomB[o + 1]; sb += bloomB[o + 2];
+            }
+            const idx = row + x;
+            const o = idx * 3;
+            const vig = vignetteLUT[idx];
+            buf[o] = (buf[o] + sr * inv) * vig;
+            buf[o + 1] = (buf[o + 1] + sg * inv) * vig;
+            buf[o + 2] = (buf[o + 2] + sb * inv) * vig;
+          }
+        }
+      }
+
+      function aces(v) {
+        const x = v / 255.0;
+        const m = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14);
+        return Math.max(0, Math.min(255, (m * 255) | 0));
+      }
+
+      function smoothstep(t) {
+        const c = t < 0 ? 0 : t > 1 ? 1 : t;
+        return c * c * (3 - 2 * c);
+      }
+
+      // =========================================================================
+      // 4. URL 커스텀 상태 & UI 바인딩 (XSS 안전: 모든 사용자 텍스트는 textContent 사용)
+      // =========================================================================
+      const PRESETS = {
+        yearEnd: '올 한 해도 정말 수고 많았습니다.\n지나온 날들의 온기를 잘 담아, 새해를 따뜻하게 맞이하세요.',
+        newYear: '2027년 새해 복 많이 받으세요!\n건강하고 반짝이는 순간들이 매달 찾아오길 바랍니다.',
+        prague: '프라하의 자정 불꽃처럼 환한 한 해가 되길!\n행복과 평안이 늘 함께하기를. Šťastný nový rok!',
+      };
+
+      const { createScenes } = window.NovyRokScenes;
+      const scenes = createScenes();
+
+      const customState = {
+        to: '',
+        from: '',
+        msg: '',
+        startScene: 0,
+      };
+
+      function sanitizeText(val, maxLen) {
+        return (val || '').trim().slice(0, maxLen);
+      }
+
+      function hydrateFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        customState.to = sanitizeText(params.get('to'), 24);
+        customState.from = sanitizeText(params.get('from'), 24);
+        customState.msg = sanitizeText(params.get('msg'), 240);
+        const sParam = params.get('s');
+        const parsedS = sParam !== null ? parseInt(sParam, 10) : 0;
+        customState.startScene = Number.isInteger(parsedS) && parsedS >= 0 && parsedS < scenes.length ? parsedS : 0;
+      }
+
+      hydrateFromUrl();
+
+      const canvas = document.getElementById('screen');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      canvas.width = OUT_W;
+      canvas.height = OUT_H;
+      const outImg = ctx.createImageData(OUT_W, OUT_H);
+      const outU32 = new Uint32Array(outImg.data.buffer);
+
+      const stageEl = document.getElementById('stage');
+      const overlayStart = document.getElementById('overlayStart');
+      const btnOpenCard = document.getElementById('btnOpenCard');
+      const sealEyebrow = document.getElementById('sealEyebrow');
+      const sealTitle = document.getElementById('sealTitle');
+      const sealSub = document.getElementById('sealSub');
+      const sceneSubtitle = document.getElementById('sceneSubtitle');
+      const sceneToast = document.getElementById('sceneToast');
+      const stageHint = document.getElementById('stageHint');
+      const dotButtons = Array.from(document.querySelectorAll('.scene-dot'));
+      const btnAudio = document.getElementById('btnAudio');
+      const msgTo = document.getElementById('msgTo');
+      const msgBody = document.getElementById('msgBody');
+      const msgFrom = document.getElementById('msgFrom');
+
+      // 모달 요소
+      const btnShare = document.getElementById('btnShare');
+      const shareModal = document.getElementById('shareModal');
+      const btnCloseModal = document.getElementById('btnCloseModal');
+      const inputTo = document.getElementById('inputTo');
+      const inputFrom = document.getElementById('inputFrom');
+      const inputMsg = document.getElementById('inputMsg');
+      const sceneOptButtons = Array.from(document.querySelectorAll('.scene-opt'));
+      const presetButtons = Array.from(document.querySelectorAll('.preset-chip'));
+      const shareUrlOutput = document.getElementById('shareUrlOutput');
+      const btnPreview = document.getElementById('btnPreview');
+      const btnCopyUrl = document.getElementById('btnCopyUrl');
+      const btnResetCustom = document.getElementById('btnResetCustom');
+
+      let activeIdx = customState.startScene;
+      let modalSceneIdx = customState.startScene;
+      let transActive = false;
+      let transElapsed = 0;
+      const TRANS_DUR = 1.4;
+      let clockT = 0;
+      let toastTimer = null;
+      let asciiMode = true;
+      let autoLow = false;
+      let slowFrames = 0;
+      let lastMs = performance.now();
+      let hintTimer = null;
+
+      const audio = new NewYearAcousticEngine();
+
+      function applyCardText() {
+        const sc = scenes[activeIdx];
+        sceneSubtitle.textContent = sc.subtitle;
+
+        // 받는 사람
+        if (customState.to) {
+          msgTo.textContent = `To. ${customState.to}`;
+          msgTo.classList.remove('hidden');
+        } else {
+          msgTo.textContent = '';
+          msgTo.classList.add('hidden');
+        }
+
+        // 본문: 커스텀 메시지가 있으면 우선, 없으면 현재 장면의 기본 인사말
+        msgBody.textContent = customState.msg || sc.defaultMessage;
+
+        // 보내는 사람
+        if (customState.from) {
+          msgFrom.textContent = `From. ${customState.from}`;
+          msgFrom.classList.remove('hidden');
+        } else {
+          msgFrom.textContent = '';
+          msgFrom.classList.add('hidden');
+        }
+
+        // 오프닝 실링 카드 & 문서 제목 개인화
+        const hasCustom = Boolean(customState.to || customState.from || customState.msg);
+        if (hasCustom) {
+          sealEyebrow.textContent = customState.from
+            ? `${customState.from}님이 보낸 2027 연하장`
+            : '2026 → 2027 · PERSONAL POSTCARD';
+          sealTitle.textContent = customState.to ? `To. ${customState.to}` : '✦ 2026 → 2027 · NOVÝ ROK ✦';
+          sealSub.textContent = '마음을 담은 새해 카드가 도착했습니다.\n눌러서 음악과 함께 열어보세요.';
+          btnOpenCard.textContent = '▶ 카드 열어보기';
+          document.title = customState.to
+            ? `✦ To. ${customState.to} — 2027 새해 연하장`
+            : '✦ 2026 → 2027 · Nový rok — 새해 연하장';
+        } else {
+          sealEyebrow.textContent = '2026 → 2027 · DIGITAL POSTCARD';
+          sealTitle.textContent = '✦ 2026 → 2027 · NOVÝ ROK ✦';
+          sealSub.textContent = '한 해를 정리하는 밤 · 자정의 프라하 · 새해 첫 아침\n음악과 함께 움직이는 연하장을 열어보세요.';
+          btnOpenCard.textContent = '▶ 새해 카드 열기';
+          document.title = '✦ 2026 → 2027 · Nový rok — 새해 연하장';
+        }
+
+        dotButtons.forEach((btn, idx) => {
+          btn.classList.toggle('active', idx === activeIdx);
+          btn.setAttribute('aria-pressed', String(idx === activeIdx));
+        });
+      }
+
+      function showToast(sc) {
+        sceneToast.textContent = `${sc.title} · ${sc.subtitle}`;
+        sceneToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => sceneToast.classList.remove('show'), 2100);
+      }
+
+      function switchToScene(targetIdx, showBanner = true) {
+        const nextIdx = ((targetIdx % scenes.length) + scenes.length) % scenes.length;
+        if (nextIdx === activeIdx) return;
+        prevFrameRGB.set(frameRGB);
+        transActive = true;
+        transElapsed = 0;
+        activeIdx = nextIdx;
+        const sc = scenes[activeIdx];
+        sc.ensureReady();
+        audio.setAmbience(sc.id, 1.2);
+        applyCardText();
+        if (showBanner) showToast(sc);
+      }
+
+      function setAudioButtonUI(playing) {
+        btnAudio.classList.toggle('playing', playing);
+        btnAudio.textContent = playing ? '♪' : '✕';
+        btnAudio.setAttribute('aria-label', playing ? '소리 끄기' : '소리 켜기');
+        btnAudio.title = playing ? '소리 끄기' : '소리 켜기';
+      }
+
+      function openCardExperience() {
+        if (!overlayStart.classList.contains('hidden')) {
+          overlayStart.classList.add('hidden');
+          audio.start(0, scenes[activeIdx].id);
+          setAudioButtonUI(true);
+          showToast(scenes[activeIdx]);
+          clearTimeout(hintTimer);
+          hintTimer = setTimeout(() => stageHint.classList.add('fade'), 4500);
+        }
+      }
+
+      overlayStart.addEventListener('click', openCardExperience);
+      btnOpenCard.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openCardExperience();
+      });
+
+      btnAudio.addEventListener('click', () => {
+        if (!overlayStart.classList.contains('hidden')) {
+          openCardExperience();
+          return;
+        }
+        if (!audio.playing) {
+          audio.start(clockT % DURATION, scenes[activeIdx].id);
+          setAudioButtonUI(true);
+        } else {
+          audio.stop();
+          setAudioButtonUI(false);
+        }
+      });
+
+      dotButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.scene, 10);
+          if (!overlayStart.classList.contains('hidden')) {
+            overlayStart.classList.add('hidden');
+          }
+          switchToScene(idx, true);
+        });
+      });
+
+      // 스와이프(좌우 전환)와 탭(캔버스 반응) 정밀 구분
+      let ptrId = null;
+      let startX = 0;
+      let startY = 0;
+
+      function clientToCanvasUV(clientX, clientY) {
+        const rect = canvas.getBoundingClientRect();
+        const canvasAspect = OUT_W / OUT_H;
+        const rectAspect = rect.width / Math.max(1, rect.height);
+        let drawW = rect.width;
+        let drawH = rect.height;
+        let offX = 0;
+        let offY = 0;
+        if (rectAspect > canvasAspect) {
+          drawW = rect.height * canvasAspect;
+          offX = (rect.width - drawW) * 0.5;
+        } else {
+          drawH = rect.width / canvasAspect;
+          offY = (rect.height - drawH) * 0.5;
+        }
+        const u = (clientX - rect.left - offX) / Math.max(1, drawW);
+        const v = (clientY - rect.top - offY) / Math.max(1, drawH);
+        return {
+          u: Math.max(0, Math.min(1, u)),
+          v: Math.max(0, Math.min(1, v)),
+        };
+      }
+
+      stageEl.addEventListener('pointerdown', (e) => {
+        if (!overlayStart.classList.contains('hidden')) return;
+        ptrId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+      }, { passive: true });
+
+      stageEl.addEventListener('pointerup', (e) => {
+        if (ptrId === null || e.pointerId !== ptrId) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        const dist = Math.hypot(dx, dy);
+        ptrId = null;
+
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          switchToScene(activeIdx + (dx < 0 ? 1 : -1), true);
+        } else if (dist < 12) {
+          const { u, v } = clientToCanvasUV(e.clientX, e.clientY);
+          const sc = scenes[activeIdx];
+          if (sc.onTap && sc.onTap(u, v, clockT)) {
+            audio.playTapSparkle(sc.id);
+          }
+          stageHint.classList.add('fade');
+        }
+      }, { passive: true });
+
+      stageEl.addEventListener('pointercancel', () => { ptrId = null; }, { passive: true });
+
+      // 키보드 좌우 방향키 (모달 열림 / 입력 포커스 시 무시)
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && shareModal.classList.contains('open')) {
+          closeShareModal();
+          return;
+        }
+        if (shareModal.classList.contains('open')) return;
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+        if (!overlayStart.classList.contains('hidden')) return;
+        if (e.key === 'ArrowLeft') switchToScene(activeIdx - 1, true);
+        else if (e.key === 'ArrowRight') switchToScene(activeIdx + 1, true);
+      });
+
+      // =========================================================================
+      // 5. 커스텀 공유 모달 로직
+      // =========================================================================
+      function buildShareQuery(toVal, fromVal, msgVal, sIdx) {
+        const params = new URLSearchParams();
+        if (toVal) params.set('to', toVal);
+        if (fromVal) params.set('from', fromVal);
+        if (msgVal) params.set('msg', msgVal);
+        if (sIdx > 0) params.set('s', String(sIdx));
+        return params.toString();
+      }
+
+      function syncModalSceneUI() {
+        sceneOptButtons.forEach((btn) => {
+          btn.classList.toggle('active', parseInt(btn.dataset.s, 10) === modalSceneIdx);
+        });
+      }
+
+      function updateShareUrlOutput() {
+        const toVal = sanitizeText(inputTo.value, 24);
+        const fromVal = sanitizeText(inputFrom.value, 24);
+        const msgVal = sanitizeText(inputMsg.value, 240);
+        const qs = buildShareQuery(toVal, fromVal, msgVal, modalSceneIdx);
+        const base = `${window.location.origin}${window.location.pathname}`;
+        shareUrlOutput.value = qs ? `${base}?${qs}` : base;
+        btnResetCustom.classList.toggle('hidden', !(toVal || fromVal || msgVal || modalSceneIdx !== 0));
+      }
+
+      function openShareModal() {
+        inputTo.value = customState.to;
+        inputFrom.value = customState.from;
+        inputMsg.value = customState.msg;
+        modalSceneIdx = activeIdx;
+        syncModalSceneUI();
+        updateShareUrlOutput();
+        btnCopyUrl.textContent = '링크 복사';
+        btnCopyUrl.classList.remove('copied');
+        shareModal.classList.add('open');
+      }
+
+      function closeShareModal() {
+        shareModal.classList.remove('open');
+      }
+
+      function applyModalToCard() {
+        customState.to = sanitizeText(inputTo.value, 24);
+        customState.from = sanitizeText(inputFrom.value, 24);
+        customState.msg = sanitizeText(inputMsg.value, 240);
+        customState.startScene = modalSceneIdx;
+
+        const qs = buildShareQuery(customState.to, customState.from, customState.msg, customState.startScene);
+        const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+        window.history.replaceState(null, '', nextUrl);
+
+        if (activeIdx !== modalSceneIdx) {
+          switchToScene(modalSceneIdx, false);
+        } else {
+          applyCardText();
+        }
+      }
+
+      btnShare.addEventListener('click', openShareModal);
+      btnCloseModal.addEventListener('click', closeShareModal);
+      shareModal.addEventListener('click', (e) => {
+        if (e.target === shareModal) closeShareModal();
+      });
+
+      [inputTo, inputFrom, inputMsg].forEach((el) => {
+        el.addEventListener('input', updateShareUrlOutput);
+      });
+
+      sceneOptButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          modalSceneIdx = parseInt(btn.dataset.s, 10);
+          syncModalSceneUI();
+          updateShareUrlOutput();
+        });
+      });
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const text = PRESETS[btn.dataset.preset];
+          if (text) {
+            inputMsg.value = text;
+            updateShareUrlOutput();
+          }
+        });
+      });
+
+      btnResetCustom.addEventListener('click', () => {
+        inputTo.value = '';
+        inputFrom.value = '';
+        inputMsg.value = '';
+        modalSceneIdx = 0;
+        syncModalSceneUI();
+        updateShareUrlOutput();
+      });
+
+      btnPreview.addEventListener('click', () => {
+        applyModalToCard();
+        overlayStart.classList.add('hidden');
+        closeShareModal();
+      });
+
+      btnCopyUrl.addEventListener('click', async () => {
+        updateShareUrlOutput();
+        const url = shareUrlOutput.value;
+        try {
+          await navigator.clipboard.writeText(url);
+        } catch (_) {
+          shareUrlOutput.focus();
+          shareUrlOutput.select();
+          try { document.execCommand('copy'); } catch (__) {}
+        }
+        btnCopyUrl.textContent = '복사 완료!';
+        btnCopyUrl.classList.add('copied');
+        setTimeout(() => {
+          btnCopyUrl.textContent = '링크 복사';
+          btnCopyUrl.classList.remove('copied');
+        }, 1800);
+      });
+
+      // 초기 텍스트 반영 & 장면 1개 즉시 베이크
+      applyCardText();
+      scenes[activeIdx].ensureReady();
+      // 나머지 장면은 유휴 시간에 지연 베이크
+      const prebakeRest = () => {
+        for (let i = 0; i < scenes.length; i++) {
+          if (i !== activeIdx) {
+            try { scenes[i].ensureReady(); } catch (_) {}
+          }
+        }
+      };
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(prebakeRest, { timeout: 1400 });
+      else setTimeout(prebakeRest, 220);
+
+      // =========================================================================
+      // 6. 메인 렌더링 루프 & 백그라운드 절전
+      // =========================================================================
+      let pageHidden = document.hidden;
+      let rafId = 0;
+
+      function onVisibility() {
+        pageHidden = document.hidden;
+        if (pageHidden) {
+          cancelAnimationFrame(rafId);
+          audio.pauseForBackground();
+        } else {
+          lastMs = performance.now();
+          audio.resumeFromBackground();
+          rafId = requestAnimationFrame(render);
+        }
+      }
+      document.addEventListener('visibilitychange', onVisibility);
+      window.addEventListener('pagehide', () => { audio.pauseForBackground(); cancelAnimationFrame(rafId); });
+      window.addEventListener('pageshow', () => { if (!document.hidden) onVisibility(); });
+
+      function render(nowMs) {
+        if (pageHidden) return;
+        rafId = requestAnimationFrame(render);
+        const dtMs = nowMs - lastMs;
+        const overlayUp = !overlayStart.classList.contains('hidden');
+        const minDt = autoLow ? 42 : 31;
+        if (dtMs < minDt) return;
+        lastMs = nowMs;
+        const t0Cost = performance.now();
+        const dtSec = Math.min(dtMs, 100) / 1000;
+        clockT += overlayUp ? dtSec * 0.75 : dtSec;
+
+        const sc = scenes[activeIdx];
+        const scData = sc.ensureReady();
+        sc.renderDynamic(frameRGB, { tTotal: clockT });
+
+        if (transActive) {
+          transElapsed += dtSec;
+          const alpha = smoothstep(transElapsed / TRANS_DUR);
+          const inv = 1.0 - alpha;
+          for (let i = 0; i < frameRGB.length; i++) {
+            frameRGB[i] = prevFrameRGB[i] * inv + frameRGB[i] * alpha;
+          }
+          if (transElapsed >= TRANS_DUR) transActive = false;
+        }
+
+        applySoftBloomAndVignette(frameRGB);
+
+        const bgMul = asciiMode ? 0.72 : 1.0;
+        const ditherSpread = asciiMode ? 5.0 : 8.5;
+        const qStep = asciiMode ? 4 : 6;
+        const qInv = 1 / qStep;
+        const edgeGlyph = scData.edgeGlyph;
+
+        for (let y = 0; y < H; y++) {
+          const outYBase = y * CELL_H;
+          const bayerRow = (y & 3) << 2;
+          for (let x = 0; x < W; x++) {
+            const idx = y * W + x;
+            const o = idx * 3;
+            const dVal = BAYER4[bayerRow | (x & 3)] * ditherSpread;
+            let r = aces(frameRGB[o]) + dVal;
+            let g = aces(frameRGB[o + 1]) + dVal;
+            let b = aces(frameRGB[o + 2]) + dVal;
+            r = Math.max(0, Math.min(255, ((r * qInv + 0.5) | 0) * qStep));
+            g = Math.max(0, Math.min(255, ((g * qInv + 0.5) | 0) * qStep));
+            b = Math.max(0, Math.min(255, ((b * qInv + 0.5) | 0) * qStep));
+
+            const bgR = (r * bgMul) | 0;
+            const bgG = (g * bgMul) | 0;
+            const bgB = (b * bgMul) | 0;
+
+            let gBase = -1;
+            let fgR = 0, fgG = 0, fgB = 0;
+
+            if (asciiMode) {
+              const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+              if (lum > 0.065) {
+                const eg = edgeGlyph[idx];
+                const gIdx = eg > 0 ? eg : Math.min(N_RAMP - 1, (lum * (N_RAMP - 1)) | 0);
+                if (gIdx > 0) {
+                  gBase = gIdx * CELL_W * CELL_H;
+                  fgR = Math.min(255, (r * 1.32 + 16) | 0);
+                  fgG = Math.min(255, (g * 1.32 + 14) | 0);
+                  fgB = Math.min(255, (b * 1.32 + 12) | 0);
+                }
+              }
+            }
+
+            const outXBase = x * CELL_W;
+            const bgPacked = (255 << 24) | (bgB << 16) | (bgG << 8) | bgR;
+            const bgScanPacked = (255 << 24) | (((bgB * 115) >> 7) << 16) | (((bgG * 115) >> 7) << 8) | ((bgR * 115) >> 7);
+
+            if (gBase < 0) {
+              for (let py = 0; py < CELL_H; py++) {
+                const rowOff = (outYBase + py) * OUT_W + outXBase;
+                const col = py === CELL_H - 1 ? bgScanPacked : bgPacked;
+                outU32[rowOff] = col;
+                outU32[rowOff + 1] = col;
+                outU32[rowOff + 2] = col;
+                outU32[rowOff + 3] = col;
+                outU32[rowOff + 4] = col;
+                outU32[rowOff + 5] = col;
+              }
+            } else {
+              for (let py = 0; py < CELL_H; py++) {
+                const rowOff = (outYBase + py) * OUT_W + outXBase;
+                const gRow = gBase + py * CELL_W;
+                const scanMul = py === CELL_H - 1 ? 0.90 : 1.0;
+                for (let px = 0; px < CELL_W; px++) {
+                  const a = GLYPH_ATLAS[gRow + px];
+                  if (a === 0) {
+                    outU32[rowOff + px] = py === CELL_H - 1 ? bgScanPacked : bgPacked;
+                  } else {
+                    const t = a / 255;
+                    const pr = ((bgR + (fgR - bgR) * t) * scanMul) | 0;
+                    const pg = ((bgG + (fgG - bgG) * t) * scanMul) | 0;
+                    const pb = ((bgB + (fgB - bgB) * t) * scanMul) | 0;
+                    outU32[rowOff + px] = (255 << 24) | (pb << 16) | (pg << 8) | pr;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        ctx.putImageData(outImg, 0, 0);
+
+        const cost = performance.now() - t0Cost;
+        if (!autoLow) {
+          slowFrames = cost > 24 ? slowFrames + 1 : Math.max(0, slowFrames - 1);
+          if (slowFrames > 45) {
+            autoLow = true;
+            asciiMode = false;
+          }
+        }
+      }
+
+      rafId = requestAnimationFrame(render);
+    })();
+  </script>
+</body>
+</html>
