@@ -2569,7 +2569,7 @@
         }
       }
 
-      // 보내기 버튼은 기본 숨김: URL에 ?send=1(또는 ?edit=1)을 붙이거나 우하단 우편 소인을 3번 탭할 때만 활성화
+      // 보내기 버튼은 기본 숨김: URL에 ?send=1(또는 ?edit=1)을 붙이거나 우하단 우편 소인을 10번 탭할 때만 활성화
       const urlParamsInit = new URLSearchParams(window.location.search);
       let isSenderMode = urlParamsInit.get('send') === '1' || urlParamsInit.get('edit') === '1';
       if (isSenderMode) {
@@ -2583,13 +2583,13 @@
         postmarkEl.addEventListener('click', () => {
           pmTaps++;
           clearTimeout(pmTimer);
-          if (pmTaps >= 3) {
+          if (pmTaps >= 10) {
             pmTaps = 0;
             isSenderMode = true;
             btnShare.classList.remove('hidden');
             openShareModal();
           } else {
-            pmTimer = setTimeout(() => { pmTaps = 0; }, 700);
+            pmTimer = setTimeout(() => { pmTaps = 0; }, 900);
           }
         });
       }
