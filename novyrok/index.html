@@ -1092,7 +1092,7 @@
       'use strict';
 
       // =========================================================================
-      // 1. 2곡 신년 어쿠스틱 메들리 악보: Auld Lang Syne (올드 랭 사인) -> Ode to Joy (환희의 송가)
+      // 1. 57마디 악보 타임라인 (D Major, 6/8, BPM 63 고정, 종지 rit. 포함)
       // =========================================================================
       const PITCH = {
         C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3,
@@ -1112,152 +1112,160 @@
         return midi > 0 ? 440 * Math.pow(2, (midi - 69) / 12) : 0;
       }
 
-      const MELODY_EV = [];
-      const CHORD_EV = [];
-
-      function buildNewYearScore() {
-        let curT = 0.0;
-
-        // [INTRO] 부드러운 하프 화음 1마디
-        CHORD_EV.push({
-          t: curT,
-          dur: 2.2,
-          freqs: ['C3', 'G3', 'C4', 'E4'].map((n) => m2f(toMidi(n))),
-          bass: m2f(toMidi('C2')),
-          part: 'intro',
-        });
-        curT += 2.2;
-
-        // [PART 1] Auld Lang Syne (C Major, 4/4, ~88 BPM)
-        const alsBeat = 60.0 / 88.0;
-        const alsM = [
-          // Verse
-          ['G4', 1], ['C5', 1.5], ['C5', 0.5], ['C5', 1], ['E5', 1],
-          ['D5', 1.5], ['C5', 0.5], ['D5', 1], ['E5', 1],
-          ['C5', 1.5], ['C5', 0.5], ['E5', 1], ['G5', 1],
-          ['A5', 3], ['A5', 1],
-          ['G5', 1.5], ['E5', 0.5], ['E5', 1], ['C5', 1],
-          ['D5', 1.5], ['C5', 0.5], ['D5', 1], ['E5', 0.5], ['D5', 0.5],
-          ['C5', 1.5], ['A4', 0.5], ['A4', 1], ['G4', 1],
-          ['C5', 3], ['R', 1],
-          // Chorus
-          ['A5', 1], ['G5', 1.5], ['E5', 0.5], ['E5', 1], ['C5', 1],
-          ['D5', 1.5], ['C5', 0.5], ['D5', 1], ['A5', 1],
-          ['G5', 1.5], ['E5', 0.5], ['E5', 1], ['G5', 1],
-          ['A5', 3], ['A5', 1],
-          ['G5', 1.5], ['E5', 0.5], ['E5', 1], ['C5', 1],
-          ['D5', 1.5], ['C5', 0.5], ['D5', 1], ['E5', 0.5], ['D5', 0.5],
-          ['C5', 1.5], ['A4', 0.5], ['A4', 1], ['G4', 1],
-          ['C5', 3.5], ['R', 0.5],
-        ];
-        const alsC = [
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 1],
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
-          [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
-          [['F3', 'A3', 'C4', 'F4'], 'F2', 4],
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
-          [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
-          [['A3', 'C4', 'E4', 'G4'], 'A2', 2], [['F3', 'A3', 'C4', 'F4'], 'F2', 2],
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
-
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
-          [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
-          [['F3', 'A3', 'C4', 'F4'], 'F2', 4],
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
-          [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
-          [['A3', 'C4', 'E4', 'G4'], 'A2', 2], [['F3', 'A3', 'C4', 'F4'], 'F2', 2],
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
-        ];
-
-        let mt = curT;
-        for (const [n, b] of alsM) {
-          const d = b * alsBeat;
-          const m = toMidi(n);
-          if (m > 0) {
-            MELODY_EV.push({ t: mt, dur: d, freq: m2f(m), part: 'als', vel: 0.85 });
-          }
-          mt += d;
-        }
-        let ct = curT;
-        for (const [notes, bass, b] of alsC) {
-          const d = b * alsBeat;
-          CHORD_EV.push({
-            t: ct, dur: d,
-            freqs: notes.map((x) => m2f(toMidi(x))),
-            bass: m2f(toMidi(bass)),
-            part: 'als',
-          });
-          ct += d;
-        }
-        curT = Math.max(mt, ct) + 0.8;
-
-        // [PART 2] Ode to Joy (C Major, 4/4, ~104 BPM)
-        const odBeat = 60.0 / 104.0;
-        const odM = [
-          ['E5', 1], ['E5', 1], ['F5', 1], ['G5', 1],
-          ['G5', 1], ['F5', 1], ['E5', 1], ['D5', 1],
-          ['C5', 1], ['C5', 1], ['D5', 1], ['E5', 1],
-          ['E5', 1.5], ['D5', 0.5], ['D5', 2],
-
-          ['E5', 1], ['E5', 1], ['F5', 1], ['G5', 1],
-          ['G5', 1], ['F5', 1], ['E5', 1], ['D5', 1],
-          ['C5', 1], ['C5', 1], ['D5', 1], ['E5', 1],
-          ['D5', 1.5], ['C5', 0.5], ['C5', 2],
-
-          ['D5', 1], ['D5', 1], ['E5', 1], ['C5', 1],
-          ['D5', 1], ['E5', 0.5], ['F5', 0.5], ['E5', 1], ['C5', 1],
-          ['D5', 1], ['E5', 0.5], ['F5', 0.5], ['E5', 1], ['D5', 1],
-          ['C5', 1], ['D5', 1], ['G4', 2],
-
-          ['E5', 1], ['E5', 1], ['F5', 1], ['G5', 1],
-          ['G5', 1], ['F5', 1], ['E5', 1], ['D5', 1],
-          ['C5', 1], ['C5', 1], ['D5', 1], ['E5', 1],
-          ['D5', 1.5], ['C5', 0.5], ['C5', 3], ['R', 1],
-        ];
-        const odC = [
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
-
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 2], [['C3', 'G3', 'C4', 'E4'], 'C2', 2],
-
-          [['G3', 'B3', 'D4', 'F4'], 'G2', 4], [['C3', 'G3', 'C4', 'E4'], 'C2', 4],
-          [['G3', 'B3', 'D4', 'F4'], 'G2', 4], [['C3', 'G3', 'C4', 'E4'], 'C2', 2], [['G3', 'B3', 'D4', 'G4'], 'G2', 2],
-
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 4],
-          [['C3', 'G3', 'C4', 'E4'], 'C2', 4], [['G3', 'B3', 'D4', 'F4'], 'G2', 2], [['C3', 'G3', 'C4', 'E4'], 'C2', 2],
-        ];
-
-        mt = curT;
-        for (const [n, b] of odM) {
-          const d = b * odBeat;
-          const m = toMidi(n);
-          if (m > 0) {
-            MELODY_EV.push({ t: mt, dur: d, freq: m2f(m), part: 'ode', vel: 0.90 });
-          }
-          mt += d;
-        }
-        ct = curT;
-        for (const [notes, bass, b] of odC) {
-          const d = b * odBeat;
-          CHORD_EV.push({
-            t: ct, dur: d,
-            freqs: notes.map((x) => m2f(toMidi(x))),
-            bass: m2f(toMidi(bass)),
-            part: 'ode',
-          });
-          ct += d;
-        }
-
-        return Math.max(mt, ct) + 1.6;
+      function noteToFreq(note, semiOffset = 0) {
+        const midi = toMidi(note);
+        return midi > 0 ? m2f(midi + semiOffset) : 0;
       }
 
-      const DURATION = buildNewYearScore();
+      const CHORD_VOICINGS = {
+        'D':    { bass: 'D2',  notes: ['D3', 'F#3', 'A3', 'D4'] },
+        'A/C#': { bass: 'C#2', notes: ['E3', 'A3', 'C#4', 'E4'] },
+        'Bm7':  { bass: 'B1',  notes: ['D3', 'F#3', 'A3', 'D4'] },
+        'D/A':  { bass: 'A1',  notes: ['D3', 'F#3', 'A3', 'D4'] },
+        'G':    { bass: 'G1',  notes: ['D3', 'G3', 'B3', 'D4'] },
+        'D/F#': { bass: 'F#1', notes: ['D3', 'F#3', 'A3', 'D4'] },
+        'G/F#': { bass: 'F#1', notes: ['D3', 'G3', 'B3', 'D4'] },
+        'Em7':  { bass: 'E2',  notes: ['D3', 'G3', 'B3', 'E4'] },
+        'G/A':  { bass: 'A1',  notes: ['D3', 'G3', 'B3', 'D4'] },
+        'A7':   { bass: 'A1',  notes: ['C#3', 'G3', 'A3', 'C#4'] },
+        'G/D':  { bass: 'D2',  notes: ['D3', 'G3', 'B3', 'D4'] },
+      };
+
+      const SCORE_DATA = [
+        // Intro (전주: M0~M7)
+        { m: 0, sec: '전주', chords: [['D', 1]], notes: [['F#4', 1, false]] },
+        { m: 1, sec: '전주', chords: [['D', 6]], notes: [['A4', 3, false], ['A4', 2, false], ['A4', 1, false]] },
+        { m: 2, sec: '전주', chords: [['A/C#', 6]], notes: [['A4', 2, false], ['G4', 1, false], ['F#4', 2, false], ['E4', 1, false]] },
+        { m: 3, sec: '전주', chords: [['Bm7', 6]], notes: [['D4', 6, false]] },
+        { m: 4, sec: '전주', chords: [['D/A', 6]], notes: [['D4', 3, true], ['R', 3, false]] },
+        { m: 5, sec: '전주', chords: [['G', 6]], notes: [['D4', 3, false], ['E4', 2, false], ['F#4', 1, false]] },
+        { m: 6, sec: '전주', chords: [['G/A', 6]], notes: [['E4', 2, false], ['D4', 1, false], ['B3', 2, false], ['D4', 1, false]] },
+        { m: 7, sec: '전주', chords: [['D', 3], ['G/D', 3]], notes: [['D4', 6, false]] },
+
+        // Verse 1 (1절: M8~M23)
+        { m: 8,  sec: '1절', chords: [['D', 6]], notes: [['D4', 3, true], ['R', 2, false], ['A3', 1, false]] },
+        { m: 9,  sec: '1절', chords: [['D', 6]], notes: [['D4', 2, false], ['D4', 1, false], ['D4', 2, false], ['D4', 1, false]] },
+        { m: 10, sec: '1절', chords: [['A/C#', 6]], notes: [['E4', 2, false], ['E4', 1, false], ['F#4', 2, false], ['E4', 1, false]] },
+        { m: 11, sec: '1절', chords: [['Bm7', 6]], notes: [['E4', 3, false], ['D4', 3, false]] },
+        { m: 12, sec: '1절', chords: [['D/A', 6]], notes: [['D4', 3, true], ['R', 2, false], ['D4', 1, false]] },
+        { m: 13, sec: '1절', chords: [['G', 6]], notes: [['G4', 2, false], ['G4', 1, false], ['G4', 2, false], ['G4', 1, false]] },
+        { m: 14, sec: '1절', chords: [['D/F#', 6]], notes: [['G4', 2, false], ['F#4', 1, false], ['E4', 2, false], ['D4', 1, false]] },
+        { m: 15, sec: '1절', chords: [['Em7', 6]], notes: [['E4', 6, false]] },
+        { m: 16, sec: '1절', chords: [['G/A', 6]], notes: [['E4', 3, true], ['R', 2, false], ['A3', 1, false]] },
+        { m: 17, sec: '1절', chords: [['D', 6]], notes: [['D4', 2, false], ['D4', 1, false], ['D4', 2, false], ['D4', 1, false]] },
+        { m: 18, sec: '1절', chords: [['A/C#', 6]], notes: [['E4', 2, false], ['E4', 1, false], ['F#4', 2, false], ['E4', 1, false]] },
+        { m: 19, sec: '1절', chords: [['Bm7', 6]], notes: [['E4', 3, false], ['D4', 3, false]] },
+        { m: 20, sec: '1절', chords: [['D/A', 6]], notes: [['D4', 3, true], ['R', 2, false], ['D4', 1, false]] },
+        { m: 21, sec: '1절', chords: [['G', 6]], notes: [['G4', 2, false], ['G4', 1, false], ['G4', 2, false], ['G4', 1, false]] },
+        { m: 22, sec: '1절', chords: [['G/A', 3], ['A7', 3]], notes: [['F#4', 2, false], ['F#4', 1, false], ['E4', 2, false], ['E4', 1, false]] },
+        { m: 23, sec: '1절', chords: [['D', 3], ['G/D', 3]], notes: [['D4', 6, false]] },
+
+        // Verse 2 (2절: M24~M39)
+        { m: 24, sec: '2절', chords: [['D', 6]], notes: [['D4', 3, true], ['R', 2, false], ['A3', 1, false]] },
+        { m: 25, sec: '2절', chords: [['D', 6]], notes: [['D4', 2, false], ['D4', 1, false], ['D4', 2, false], ['D4', 1, false]] },
+        { m: 26, sec: '2절', chords: [['A/C#', 6]], notes: [['E4', 2, false], ['E4', 1, false], ['F#4', 2, false], ['E4', 1, false]] },
+        { m: 27, sec: '2절', chords: [['Bm7', 6]], notes: [['E4', 3, false], ['D4', 3, false]] },
+        { m: 28, sec: '2절', chords: [['D/A', 6]], notes: [['D4', 3, true], ['R', 2, false], ['D4', 1, false]] },
+        { m: 29, sec: '2절', chords: [['G', 6]], notes: [['G4', 2, false], ['G4', 1, false], ['G4', 2, false], ['G4', 1, false]] },
+        { m: 30, sec: '2절', chords: [['D/F#', 6]], notes: [['G4', 2, false], ['F#4', 1, false], ['E4', 2, false], ['D4', 1, false]] },
+        { m: 31, sec: '2절', chords: [['Em7', 6]], notes: [['E4', 6, false]] },
+        { m: 32, sec: '2절', chords: [['G/A', 6]], notes: [['E4', 3, true], ['R', 2, false], ['A3', 1, false]] },
+        { m: 33, sec: '2절', chords: [['D', 6]], notes: [['D4', 2, false], ['D4', 1, false], ['D4', 2, false], ['D4', 1, false]] },
+        { m: 34, sec: '2절', chords: [['A/C#', 6]], notes: [['E4', 2, false], ['E4', 1, false], ['F#4', 2, false], ['E4', 1, false]] },
+        { m: 35, sec: '2절', chords: [['Bm7', 6]], notes: [['E4', 3, false], ['D4', 3, false]] },
+        { m: 36, sec: '2절', chords: [['D/A', 6]], notes: [['D4', 3, true], ['R', 2, false], ['D4', 1, false]] },
+        { m: 37, sec: '2절', chords: [['G', 6]], notes: [['G4', 2, false], ['G4', 1, false], ['G4', 2, false], ['G4', 1, false]] },
+        { m: 38, sec: '2절', chords: [['G/A', 3], ['A7', 3]], notes: [['F#4', 2, false], ['F#4', 1, false], ['E4', 2, false], ['E4', 1, false]] },
+        { m: 39, sec: '2절', chords: [['D', 6]], notes: [['D4', 6, false]] },
+
+        // Chorus (후렴: M40~M56)
+        { m: 40, sec: '후렴', chords: [['G/A', 3], ['A7', 3]], notes: [['D4', 3, true], ['R', 2, false], ['F#4', 1, false]] },
+        { m: 41, sec: '후렴', chords: [['D', 6]], notes: [['A4', 2, false], ['A4', 1, false], ['A4', 2, false], ['A4', 1, false]] },
+        { m: 42, sec: '후렴', chords: [['A/C#', 6]], notes: [['A4', 2, false], ['G4', 1, false], ['F#4', 2, false], ['E4', 1, false]] },
+        { m: 43, sec: '후렴', chords: [['Bm7', 6]], notes: [['E4', 3, false], ['D4', 3, false]] },
+        { m: 44, sec: '후렴', chords: [['D/A', 6]], notes: [['R', 3, false], ['F#4', 1, false], ['G4', 1, false], ['A4', 1, false]] },
+        { m: 45, sec: '후렴', chords: [['G', 6]], notes: [['B4', 2, false], ['B4', 1, false], ['B4', 2, false], ['B4', 1, false]] },
+        { m: 46, sec: '후렴', chords: [['G/F#', 6]], notes: [['B4', 2, false], ['A4', 1, false], ['G4', 2, false], ['F#4', 1, false]] },
+        { m: 47, sec: '후렴', chords: [['Em7', 6]], notes: [['E4', 6, false]] },
+        { m: 48, sec: '후렴', chords: [['G/A', 3], ['A7', 3]], notes: [['E4', 3, true], ['R', 2, false], ['D4', 1, false]] },
+        { m: 49, sec: '후렴', chords: [['D', 6]], notes: [['F#4', 2, false], ['A4', 1, false], ['A4', 2, false], ['F#4', 1, false]] },
+        { m: 50, sec: '후렴', chords: [['A/C#', 6]], notes: [['A4', 2, false], ['G4', 1, false], ['F#4', 2, false], ['E4', 1, false]] },
+        { m: 51, sec: '후렴', chords: [['Bm7', 6]], notes: [['E4', 3, false], ['D4', 3, false]] },
+        { m: 52, sec: '후렴', chords: [['D/A', 6]], notes: [['D4', 3, true], ['R', 2, false], ['D4', 1, false]] },
+        { m: 53, sec: '후렴', chords: [['G', 6]], notes: [['D4', 2, false], ['D4', 1, false], ['E4', 2, false], ['F#4', 1, false]] },
+        { m: 54, sec: '후렴', chords: [['G/A', 6]], notes: [['E4', 2, false], ['D4', 1, false], ['B3', 2, false], ['D4', 1, false]] },
+        { m: 55, sec: '후렴', chords: [['D', 3], ['G/D', 3]], notes: [['D4', 6, false]] },
+        { m: 56, sec: '후렴', chords: [['D', 6]], notes: [['D4', 6, true]] },
+      ];
+
+      const SONG_BPM = 63; // 점4분음표 ♩. = 63 (8분음표 = 189)
+      const MELODY_EVENTS = [];
+      const MELODY_BY_BEAT = new Map();
+      const CHORD_BY_BEAT = new Map();
+      const MEASURE_BY_BEAT = new Map();
+      const BEAT_START_SEC = [];
+
+      function buildNewYearScore() {
+        let curBeat = 0;
+        SCORE_DATA.forEach((measure) => {
+          const mStart = curBeat;
+          let mLen = 0;
+
+          measure.notes.forEach(([pitch, beats, tied]) => {
+            const ev = {
+              evIdx: MELODY_EVENTS.length,
+              globalBeat: mStart + mLen,
+              beatInMeasure: mLen,
+              m: measure.m,
+              sec: measure.sec,
+              pitch,
+              beats,
+              tied,
+            };
+            MELODY_EVENTS.push(ev);
+            MELODY_BY_BEAT.set(ev.globalBeat, ev);
+            mLen += beats;
+          });
+
+          let cOff = 0;
+          measure.chords.forEach(([chordName, beats]) => {
+            CHORD_BY_BEAT.set(mStart + cOff, {
+              m: measure.m,
+              sec: measure.sec,
+              chordName,
+              beats,
+            });
+            cOff += beats;
+          });
+
+          for (let b = 0; b < mLen; b++) {
+            MEASURE_BY_BEAT.set(mStart + b, { m: measure.m, beatInMeasure: b });
+          }
+          curBeat += mLen;
+        });
+
+        const baseBeatSec = 60 / (SONG_BPM * 3);
+        let accSec = 0;
+        for (let b = 0; b < curBeat; b++) {
+          BEAT_START_SEC.push(accSec);
+          const info = MEASURE_BY_BEAT.get(b);
+          let dur = baseBeatSec;
+          if (info) {
+            if (info.m === 54) dur = baseBeatSec * (1 + info.beatInMeasure * 0.025);
+            else if (info.m === 55) dur = baseBeatSec * (1.16 + info.beatInMeasure * 0.03);
+            else if (info.m === 56) dur = baseBeatSec * 1.38;
+          }
+          accSec += dur;
+        }
+        return { totalBeats: curBeat, duration: accSec + 0.8 };
+      }
+
+      const SCORE_META = buildNewYearScore();
+      const TOTAL_BEATS = SCORE_META.totalBeats;
+      const DURATION = SCORE_META.duration;
 
       // =========================================================================
-      // 2. Web Audio 어쿠스틱 엔진 (하프 + 셀레스타 + 스트링 패드 + 장면별 잔잔한 환경음)
+      // 2. Web Audio 어쿠스틱 엔진 (크리스탈 오르골 80% + 6/8 발라드 피아노·첼로 70% + 홀 리버브 40%)
       // =========================================================================
       class NewYearAcousticEngine {
         constructor() {
@@ -1265,63 +1273,54 @@
           this.master = null;
           this.dryBus = null;
           this.wetBus = null;
+          this.melodyBus = null;
+          this.accompBus = null;
+          this.sessionNode = null;
           this.ambGains = { warm: null, breeze: null };
           this.currentSceneId = 'desk';
-          this.harpCache = new Map();
           this.playing = false;
           this.schedulerId = null;
-          this.audioStartCtx = 0;
-          this.melodyLoop = 0;
-          this.chordLoop = 0;
-          this.nextM = 0;
-          this.nextC = 0;
+          this.cursorBeat = 0;
+          this.nextBeatTime = 0;
+        }
+
+        _getSectionGain(sec, m) {
+          if (sec === '전주') return { mel: 0.86, acc: 0.85 };
+          if (sec === '1절')  return { mel: 0.96, acc: 0.94 };
+          if (sec === '2절')  return { mel: 1.02, acc: 1.00 };
+          if (m >= 55)        return { mel: 0.86, acc: 0.82 };
+          return                     { mel: 1.12, acc: 1.12 };
+        }
+
+        _getBeatSec(globalBeat) {
+          const base = 60 / (SONG_BPM * 3);
+          const info = MEASURE_BY_BEAT.get(globalBeat);
+          if (!info) return base;
+          if (info.m === 54) return base * (1 + info.beatInMeasure * 0.025);
+          if (info.m === 55) return base * (1.16 + info.beatInMeasure * 0.03);
+          if (info.m === 56) return base * 1.38;
+          return base;
         }
 
         _buildConcertIR(ctx) {
           const sr = ctx.sampleRate;
-          const len = Math.floor(sr * 2.8);
+          const len = Math.floor(sr * 2.75);
           const ir = ctx.createBuffer(2, len, sr);
-          const early = [0.015, 0.026, 0.041, 0.058];
+          const early = [0.013, 0.022, 0.035, 0.051, 0.072];
           for (let ch = 0; ch < 2; ch++) {
             const d = ir.getChannelData(ch);
             for (const tap of early) {
-              const idx = Math.floor((tap + ch * 0.003) * sr);
-              if (idx < len) d[idx] += 0.25 * (1 - tap * 5);
+              const idx = Math.floor((tap + ch * 0.0032) * sr);
+              if (idx < len) d[idx] += 0.26 * (1 - tap * 5.2);
             }
             let lp = 0;
             for (let i = 0; i < len; i++) {
-              const env = Math.pow(1 - i / len, 2.5);
-              lp = lp * 0.74 + (Math.random() * 2 - 1) * 0.26;
-              d[i] += lp * env * 0.65;
+              const env = Math.pow(1 - i / len, 2.6);
+              lp = lp * 0.76 + (Math.random() * 2 - 1) * 0.24;
+              d[i] += lp * env * 0.64;
             }
           }
           return ir;
-        }
-
-        _getHarpBuffer(freq) {
-          const key = Math.round(freq * 10);
-          if (this.harpCache.has(key)) return this.harpCache.get(key);
-          const sr = this.ctx.sampleRate;
-          const len = Math.floor(sr * 1.6);
-          const buf = this.ctx.createBuffer(1, len, sr);
-          const out = buf.getChannelData(0);
-          const period = Math.max(8, Math.round(sr / freq));
-          const ring = new Float32Array(period);
-          let prev = 0;
-          for (let i = 0; i < period; i++) {
-            prev = prev * 0.45 + (Math.random() * 2 - 1) * 0.44;
-            ring[i] = prev;
-          }
-          let ptr = 0;
-          for (let i = 0; i < len; i++) {
-            const nxt = (ptr + 1) % period;
-            const val = 0.4985 * (ring[ptr] + ring[nxt]);
-            ring[ptr] = val;
-            out[i] = val * Math.min(1, i / 110);
-            ptr = nxt;
-          }
-          this.harpCache.set(key, buf);
-          return buf;
         }
 
         _setupAmbience(ctx) {
@@ -1383,32 +1382,47 @@
             const ctx = new AC();
             this.ctx = ctx;
 
-            const comp = ctx.createDynamicsCompressor();
-            comp.threshold.value = -14;
-            comp.ratio.value = 3.0;
-
             const lowWarm = ctx.createBiquadFilter();
             lowWarm.type = 'lowshelf';
-            lowWarm.frequency.value = 220;
+            lowWarm.frequency.value = 210;
             lowWarm.gain.value = 2.8;
 
+            const airSilk = ctx.createBiquadFilter();
+            airSilk.type = 'highshelf';
+            airSilk.frequency.value = 5800;
+            airSilk.gain.value = 1.8;
+
+            const comp = ctx.createDynamicsCompressor();
+            comp.threshold.value = -13;
+            comp.knee.value = 20;
+            comp.ratio.value = 3.2;
+            comp.attack.value = 0.008;
+            comp.release.value = 0.22;
+
             this.master = ctx.createGain();
-            this.master.gain.value = 0.72;
+            this.master.gain.value = 0.86;
 
             this.dryBus = ctx.createGain();
-            this.dryBus.gain.value = 0.74;
+            this.dryBus.gain.value = 0.78;
 
             const conv = ctx.createConvolver();
             conv.buffer = this._buildConcertIR(ctx);
             this.wetBus = ctx.createGain();
-            this.wetBus.gain.value = 0.50;
+            this.wetBus.gain.value = 0.40; // 홀 리버브 40% 고정
 
             this.dryBus.connect(lowWarm);
             this.wetBus.connect(conv);
             conv.connect(lowWarm);
-            lowWarm.connect(comp);
+            lowWarm.connect(airSilk);
+            airSilk.connect(comp);
             comp.connect(this.master);
             this.master.connect(ctx.destination);
+
+            this.melodyBus = ctx.createGain();
+            this.melodyBus.gain.value = 0.80; // 멜로디 80% 고정
+
+            this.accompBus = ctx.createGain();
+            this.accompBus.gain.value = 0.70; // 반주 70% 고정
 
             this._setupAmbience(ctx);
           }
@@ -1417,28 +1431,57 @@
           }
         }
 
+        _resetSessionBus() {
+          if (this.sessionNode && this.ctx) {
+            const old = this.sessionNode;
+            const now = this.ctx.currentTime;
+            try {
+              old.gain.cancelScheduledValues(now);
+              old.gain.setValueAtTime(old.gain.value, now);
+              old.gain.linearRampToValueAtTime(0.0001, now + 0.04);
+              setTimeout(() => { try { old.disconnect(); } catch (_) {} }, 120);
+            } catch (_) {}
+          }
+          const g = this.ctx.createGain();
+          g.gain.value = 1.0;
+          g.connect(this.dryBus);
+          g.connect(this.wetBus);
+          this.sessionNode = g;
+
+          try { this.melodyBus.disconnect(); } catch (_) {}
+          try { this.accompBus.disconnect(); } catch (_) {}
+          this.melodyBus.connect(g);
+          this.accompBus.connect(g);
+        }
+
+        // 크리스탈 오르골 (1옥타브↑ + FM 해머 어택)
         playCelesta(freq, when, dur, vel = 0.85) {
           const ctx = this.ctx;
           const t0 = Math.max(ctx.currentTime, when + (Math.random() - 0.5) * 0.008);
-          const tail = Math.min(2.5, dur * 1.9 + 0.75);
+          const tail = Math.min(2.8, dur * 1.65 + 0.85);
+
+          let dest = this.melodyBus;
+          if (ctx.createStereoPanner) {
+            const pan = ctx.createStereoPanner();
+            pan.pan.value = Math.sin(freq * 0.018) * 0.22;
+            pan.connect(this.melodyBus);
+            dest = pan;
+          }
 
           const out = ctx.createGain();
           out.gain.setValueAtTime(0.0001, t0);
-          out.gain.linearRampToValueAtTime(0.22 * vel, t0 + 0.008);
-          out.gain.exponentialRampToValueAtTime(0.06 * vel, t0 + 0.16);
-          out.gain.exponentialRampToValueAtTime(0.0005, t0 + tail);
+          out.gain.linearRampToValueAtTime(0.24 * vel, t0 + 0.007);
+          out.gain.exponentialRampToValueAtTime(0.065 * vel, t0 + 0.18);
+          out.gain.exponentialRampToValueAtTime(0.0004, t0 + tail);
+          out.connect(dest);
 
-          let dest = out;
-          if (ctx.createStereoPanner) {
-            const pan = ctx.createStereoPanner();
-            pan.pan.value = Math.sin(freq * 0.022) * 0.28;
-            out.connect(pan);
-            dest = pan;
-          }
-          dest.connect(this.dryBus);
-          dest.connect(this.wetBus);
-
-          for (const [m, a, type] of [[1.0, 1.0, 'sine'], [2.001, 0.28, 'sine'], [3.004, 0.09, 'sine'], [0.5, 0.12, 'triangle']]) {
+          for (const [m, a, type] of [
+            [1.0, 1.0, 'sine'],
+            [2.001, 0.28, 'sine'],
+            [3.004, 0.09, 'sine'],
+            [1.0015, 0.18, 'sine'],
+            [0.5, 0.15, 'triangle'],
+          ]) {
             const o = ctx.createOscillator();
             const g = ctx.createGain();
             o.type = type;
@@ -1449,65 +1492,145 @@
             o.start(t0);
             o.stop(t0 + tail + 0.05);
           }
+
+          const mod = ctx.createOscillator();
+          const modG = ctx.createGain();
+          const car = ctx.createOscillator();
+          const bG = ctx.createGain();
+          mod.frequency.setValueAtTime(freq * 3.51, t0);
+          modG.gain.setValueAtTime(freq * 1.2, t0);
+          modG.gain.exponentialRampToValueAtTime(1.0, t0 + 0.11);
+          car.frequency.setValueAtTime(freq, t0);
+          bG.gain.setValueAtTime(0.08 * vel, t0);
+          bG.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.28);
+
+          mod.connect(modG);
+          modG.connect(car.frequency);
+          car.connect(bG);
+          bG.connect(dest);
+          mod.start(t0);
+          car.start(t0);
+          mod.stop(t0 + 0.3);
+          car.stop(t0 + 0.3);
         }
 
-        playHarp(freq, when, amp = 0.12) {
+        // 반주 1: 6/8 발라드 피아노 아르페지오
+        _playBalladPiano(noteName, startTime, durSec, amp, isBass = false) {
+          const freq = noteToFreq(noteName);
+          if (!freq) return;
           const ctx = this.ctx;
-          const t0 = Math.max(ctx.currentTime, when);
-          const src = ctx.createBufferSource();
-          src.buffer = this._getHarpBuffer(freq);
-          const g = ctx.createGain();
-          g.gain.setValueAtTime(amp, t0);
-          src.connect(g);
-          g.connect(this.dryBus);
-          g.connect(this.wetBus);
-          src.start(t0);
+          const t0 = Math.max(ctx.currentTime, startTime);
+
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(isBass ? 620 : 1550, t0);
+
+          const env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, t0);
+          env.gain.linearRampToValueAtTime(amp, t0 + 0.014);
+          env.gain.exponentialRampToValueAtTime(0.0004, t0 + durSec);
+
+          const o1 = ctx.createOscillator();
+          const o2 = ctx.createOscillator();
+          const g2 = ctx.createGain();
+          o1.type = isBass ? 'triangle' : 'sine';
+          o1.frequency.setValueAtTime(freq, t0);
+          o2.type = 'triangle';
+          o2.frequency.setValueAtTime(freq, t0);
+          g2.gain.value = 0.25;
+
+          o1.connect(lp);
+          o2.connect(g2);
+          g2.connect(lp);
+          lp.connect(env);
+          env.connect(this.accompBus);
+
+          o1.start(t0);
+          o2.start(t0);
+          o1.stop(t0 + durSec + 0.05);
+          o2.stop(t0 + durSec + 0.05);
         }
 
-        playAccompaniment(ev, when) {
+        // 반주 2: 첼로 베이스
+        _playCelloBass(noteName, startTime, durSec, amp) {
+          const freq = noteToFreq(noteName);
+          if (!freq) return;
           const ctx = this.ctx;
-          const { freqs, bass, dur, part } = ev;
-          const steps = part === 'ode' ? 8 : 6;
-          const arpPool = [...freqs, freqs[1] * 2, freqs[2] * 2, freqs[1] * 2];
-          const stepDur = dur / steps;
-          for (let i = 0; i < steps; i++) {
-            this.playHarp(arpPool[i % arpPool.length], when + i * stepDur + i * 0.004, part === 'intro' ? 0.14 : 0.11);
+          const t0 = Math.max(ctx.currentTime, startTime);
+
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.value = 310;
+
+          const env = ctx.createGain();
+          env.gain.setValueAtTime(0.0001, t0);
+          env.gain.linearRampToValueAtTime(amp, t0 + 0.065);
+          env.gain.exponentialRampToValueAtTime(0.0006, t0 + durSec + 0.35);
+
+          const o = ctx.createOscillator();
+          o.type = 'triangle';
+          o.frequency.setValueAtTime(freq, t0);
+          o.connect(lp);
+          lp.connect(env);
+          env.connect(this.accompBus);
+          o.start(t0);
+          o.stop(t0 + durSec + 0.4);
+        }
+
+        _scheduleChord(cEv, startTime, secPerBeat) {
+          const voicing = CHORD_VOICINGS[cEv.chordName];
+          if (!voicing) return;
+          const accGain = this._getSectionGain(cEv.sec, cEv.m).acc;
+          const durSec = cEv.beats * secPerBeat;
+
+          if (cEv.m === 0) {
+            this._playBalladPiano(voicing.notes[0], startTime, 1.4 * secPerBeat, 0.09, false);
+            return;
           }
 
-          if (bass > 0 && part !== 'intro') {
-            const bt = Math.max(ctx.currentTime, when);
-            const bg = ctx.createGain();
-            bg.gain.setValueAtTime(0.0001, bt);
-            bg.gain.linearRampToValueAtTime(0.14, bt + 0.04);
-            bg.gain.exponentialRampToValueAtTime(0.0008, bt + dur * 0.72);
-            const blp = ctx.createBiquadFilter();
-            blp.type = 'lowpass'; blp.frequency.value = 320;
-            const bo = ctx.createOscillator();
-            bo.type = 'triangle'; bo.frequency.setValueAtTime(bass, bt);
-            bo.connect(blp); blp.connect(bg);
-            bg.connect(this.dryBus); bg.connect(this.wetBus);
-            bo.start(bt); bo.stop(bt + dur * 0.76);
+          this._playCelloBass(voicing.bass, startTime, durSec, 0.19 * accGain);
 
-            const padG = ctx.createGain();
-            padG.gain.setValueAtTime(0.0001, bt);
-            padG.gain.linearRampToValueAtTime(part === 'ode' ? 0.062 : 0.046, bt + 0.42);
-            padG.gain.exponentialRampToValueAtTime(0.0005, bt + dur + 0.45);
-            const plp = ctx.createBiquadFilter();
-            plp.type = 'lowpass'; plp.frequency.value = 1080;
-            for (const f of freqs) {
-              for (const det of [-6, 6]) {
-                const o = ctx.createOscillator();
-                o.type = 'sawtooth';
-                o.frequency.setValueAtTime(f, bt);
-                o.detune.setValueAtTime(det, bt);
-                o.connect(plp);
-                o.start(bt);
-                o.stop(bt + dur + 0.5);
-              }
+          const [n0, n1, n2, n3] = voicing.notes;
+          const pattern = cEv.beats >= 6
+            ? [voicing.bass, n0, n1, n3 || n2, n2, n1]
+            : [voicing.bass, n0, n2];
+
+          pattern.forEach((noteName, b) => {
+            if (b >= cEv.beats) return;
+            const accent = b === 0 ? 1.15 : (b === 3 ? 0.96 : 0.78);
+            const t = startTime + b * secPerBeat + b * 0.0025;
+            const len = (b === 0 ? 3.2 : 2.1) * secPerBeat;
+            const amp = (b === 0 ? 0.22 : 0.13) * accent * accGain;
+            this._playBalladPiano(noteName, t, len, amp, b === 0);
+          });
+        }
+
+        _scheduleBeat(globalBeat, time) {
+          const secPerBeat = this._getBeatSec(globalBeat);
+          const cEv = CHORD_BY_BEAT.get(globalBeat);
+          if (cEv) this._scheduleChord(cEv, time, secPerBeat);
+
+          const mEv = MELODY_BY_BEAT.get(globalBeat);
+          if (mEv && mEv.pitch !== 'R' && !mEv.tied) {
+            let totalBeats = mEv.beats;
+            let nextIdx = mEv.evIdx + 1;
+            while (
+              nextIdx < MELODY_EVENTS.length &&
+              MELODY_EVENTS[nextIdx].tied === true &&
+              MELODY_EVENTS[nextIdx].pitch === mEv.pitch
+            ) {
+              totalBeats += MELODY_EVENTS[nextIdx].beats;
+              nextIdx++;
             }
-            plp.connect(padG);
-            padG.connect(this.dryBus);
-            padG.connect(this.wetBus);
+            let totalSec = 0;
+            for (let k = 0; k < totalBeats; k++) {
+              totalSec += this._getBeatSec(globalBeat + k);
+            }
+            const b = mEv.beatInMeasure % 6;
+            const metric = b === 0 ? 1.0 : (b === 3 ? 0.91 : 0.80);
+            const vel = metric * this._getSectionGain(mEv.sec, mEv.m).mel;
+            const freq = noteToFreq(mEv.pitch, 12);
+            if (freq) this.playCelesta(freq, time, totalSec, vel);
           }
         }
 
@@ -1549,19 +1672,21 @@
 
         start(musicTime = 0, sceneId = this.currentSceneId) {
           this.ensure();
+          this._resetSessionBus();
           this.playing = true;
           this.setAmbience(sceneId, 0.9);
-          this.audioStartCtx = this.ctx.currentTime - musicTime;
-          this.melodyLoop = 0;
-          this.chordLoop = 0;
 
-          this.nextM = MELODY_EV.findIndex((e) => e.t >= musicTime);
-          if (this.nextM < 0) { this.nextM = 0; this.melodyLoop = DURATION; }
-          this.nextC = CHORD_EV.findIndex((e) => e.t >= musicTime);
-          if (this.nextC < 0) { this.nextC = 0; this.chordLoop = DURATION; }
+          if (musicTime <= 0.05) {
+            this.cursorBeat = 0;
+          } else {
+            const target = musicTime % DURATION;
+            const idx = BEAT_START_SEC.findIndex((t) => t >= target);
+            this.cursorBeat = idx >= 0 ? idx : 0;
+          }
 
+          this.nextBeatTime = this.ctx.currentTime + 0.05;
           if (this.schedulerId) clearInterval(this.schedulerId);
-          this.schedulerId = setInterval(() => this._tick(), 45);
+          this.schedulerId = setInterval(() => this._tick(), 25);
           this._tick();
         }
 
@@ -1572,6 +1697,7 @@
             for (const k of Object.keys(this.ambGains)) {
               if (this.ambGains[k]) this.ambGains[k].gain.setTargetAtTime(0, t, 0.15);
             }
+            this._resetSessionBus();
           }
           if (this.schedulerId) {
             clearInterval(this.schedulerId);
@@ -1598,35 +1724,22 @@
           this.ctx.resume();
           this.setAmbience(this.currentSceneId, 0.6);
           if (!this.schedulerId) {
-            this.schedulerId = setInterval(() => this._tick(), 45);
+            this.nextBeatTime = this.ctx.currentTime + 0.05;
+            this.schedulerId = setInterval(() => this._tick(), 25);
           }
         }
 
         _tick() {
           if (!this.playing || !this.ctx) return;
-          const now = this.ctx.currentTime;
-          const ahead = 0.28;
-          while (true) {
-            const ev = MELODY_EV[this.nextM];
-            const when = this.audioStartCtx + this.melodyLoop + ev.t;
-            if (when > now + ahead) break;
-            if (when >= now - 0.05) this.playCelesta(ev.freq, when, ev.dur, ev.vel);
-            this.nextM++;
-            if (this.nextM >= MELODY_EV.length) {
-              this.nextM = 0;
-              this.melodyLoop += DURATION;
+          const ahead = 0.22;
+          while (this.nextBeatTime < this.ctx.currentTime + ahead) {
+            if (this.cursorBeat >= TOTAL_BEATS) {
+              this.cursorBeat = 0;
             }
-          }
-          while (true) {
-            const ev = CHORD_EV[this.nextC];
-            const when = this.audioStartCtx + this.chordLoop + ev.t;
-            if (when > now + ahead) break;
-            if (when >= now - 0.05) this.playAccompaniment(ev, when);
-            this.nextC++;
-            if (this.nextC >= CHORD_EV.length) {
-              this.nextC = 0;
-              this.chordLoop += DURATION;
-            }
+            const dur = this._getBeatSec(this.cursorBeat);
+            this._scheduleBeat(this.cursorBeat, this.nextBeatTime);
+            this.nextBeatTime += dur;
+            this.cursorBeat++;
           }
         }
       }
