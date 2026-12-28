@@ -247,6 +247,10 @@
       background: var(--gold);
     }
 
+    .stamp-btn.hidden {
+      display: none !important;
+    }
+
     .stamp-text {
       display: inline;
     }
@@ -997,7 +1001,7 @@
           </div>
         </div>
         <button type="button" id="btnAudio" class="icon-btn" title="소리 켜기/끄기" aria-label="소리 켜기">♪</button>
-        <button type="button" id="btnShare" class="stamp-btn" title="연하장 만들어 보내기" aria-label="연하장 만들어 보내기">
+        <button type="button" id="btnShare" class="stamp-btn hidden" title="연하장 만들어 보내기" aria-label="연하장 만들어 보내기">
           <span aria-hidden="true">✉</span>
           <span class="stamp-text" id="btnShareText">보내기</span>
         </button>
@@ -2552,7 +2556,10 @@
         customState.startScene = modalSceneIdx;
 
         const qs = buildShareQuery(customState.to, customState.from, customState.msg, customState.startScene);
-        const nextUrl = qs ? `${window.location.pathname}?${qs}` : window.location.pathname;
+        const previewParams = new URLSearchParams(qs);
+        if (isSenderMode) previewParams.set('send', '1');
+        const previewQs = previewParams.toString();
+        const nextUrl = previewQs ? `${window.location.pathname}?${previewQs}` : window.location.pathname;
         window.history.replaceState(null, '', nextUrl);
 
         if (activeIdx !== modalSceneIdx) {
@@ -2560,6 +2567,31 @@
         } else {
           applyCardText();
         }
+      }
+
+      // 보내기 버튼은 기본 숨김: URL에 ?send=1(또는 ?edit=1)을 붙이거나 우하단 우편 소인을 3번 탭할 때만 활성화
+      const urlParamsInit = new URLSearchParams(window.location.search);
+      let isSenderMode = urlParamsInit.get('send') === '1' || urlParamsInit.get('edit') === '1';
+      if (isSenderMode) {
+        btnShare.classList.remove('hidden');
+      }
+
+      const postmarkEl = document.querySelector('.postmark');
+      if (postmarkEl) {
+        let pmTaps = 0;
+        let pmTimer = null;
+        postmarkEl.addEventListener('click', () => {
+          pmTaps++;
+          clearTimeout(pmTimer);
+          if (pmTaps >= 3) {
+            pmTaps = 0;
+            isSenderMode = true;
+            btnShare.classList.remove('hidden');
+            openShareModal();
+          } else {
+            pmTimer = setTimeout(() => { pmTaps = 0; }, 700);
+          }
+        });
       }
 
       btnShare.addEventListener('click', openShareModal);
