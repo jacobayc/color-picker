@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>✦ 2026 → 2027 · Nový rok — 새해 연하장</title>
-  <meta name="description" content="올 한 해를 따뜻하게 마무리하고 새해를 맞이하는 움직이는 아날로그 아스키(ASCII) 연하장. 받는 사람과 메시지를 담아 링크로 전하세요." />
+  <meta name="description" content="서울 3곳과 대한민국 방방곡곡 명소 7곳의 겨울·새해 풍경을 담은 움직이는 아스키(ASCII) 연하장. Šťastný nový rok · ¡Feliz Año Nuevo!" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="✦ 2026 → 2027 · Nový rok — 새해 연하장" />
-  <meta property="og:description" content="한 해를 정리하는 밤 · 자정의 프라하 불꽃놀이 · 새해 첫 아침. 나만의 새해 카드를 만들어 링크로 보내보세요." />
+  <meta property="og:title" content="✦ 2026 → 2027 · Nový rok — 대한민국 새해 연하장" />
+  <meta property="og:description" content="보신각·남산타워·경복궁부터 정동진·호미곶·광안대교·경주 월지·전주 한옥마을·여수 밤바다·성산일출봉까지 10곳의 새해 카드" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="✦ 2026 → 2027 · Nový rok — 새해 연하장" />
-  <meta name="twitter:description" content="움직이는 아날로그 아스키 연하장 — Šťastný nový rok · 2027" />
+  <meta name="twitter:title" content="✦ 2026 → 2027 · Nový rok — 대한민국 새해 연하장" />
+  <meta name="twitter:description" content="서울 3곳·전국 명소 7곳의 움직이는 아스키 연하장 — Šťastný nový rok · ¡Feliz Año Nuevo!" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23192844'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-size='20' fill='%23F2C15A'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E" />
   <style>
     @font-face {
@@ -155,23 +155,24 @@
       flex-shrink: 0;
     }
 
-    /* 장면 도트 인디케이터 */
+    /* 장면 도트 인디케이터 (10곳) */
     .scene-dots {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 2px 4px;
+      gap: 4px;
+      padding: 2px;
     }
 
     .scene-dot {
       appearance: none;
       border: 1.5px solid var(--paper);
       background: transparent;
-      width: 9px;
-      height: 9px;
+      width: 6px;
+      height: 6px;
       border-radius: 0;
       cursor: pointer;
-      opacity: 0.65;
+      opacity: 0.58;
+      padding: 0;
       transition: width 0.2s ease, background-color 0.2s ease, opacity 0.2s ease;
     }
 
@@ -180,7 +181,7 @@
     }
 
     .scene-dot.active {
-      width: 22px;
+      width: 16px;
       background: var(--gold);
       border-color: var(--gold);
       opacity: 1;
@@ -244,6 +245,102 @@
 
     .stamp-text {
       display: inline;
+    }
+
+    /* 우상단 언어 선택 버튼 & 팝오버 메뉴 */
+    .lang-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .lang-btn {
+      appearance: none;
+      font-family: inherit;
+      cursor: pointer;
+      height: 28px;
+      min-width: 34px;
+      padding: 0 7px;
+      background: var(--indigo-lo);
+      color: var(--gold);
+      border: 2px solid var(--ink);
+      border-radius: 0;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 1px 1px 0 var(--indigo-hi), 2px 2px 0 var(--ink);
+      transition: transform 0.08s steps(2), box-shadow 0.08s steps(2), background-color 0.12s ease;
+    }
+
+    .lang-btn:hover {
+      background: var(--indigo-hi);
+      color: var(--paper);
+      transform: translate(-1px, -1px);
+    }
+
+    .lang-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: none;
+    }
+
+    .lang-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 6px);
+      z-index: 30;
+      min-width: 116px;
+      background: var(--paper);
+      border: 2px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      display: none;
+      flex-direction: column;
+      padding: 4px;
+      gap: 2px;
+    }
+
+    .lang-wrap.open .lang-menu {
+      display: flex;
+    }
+
+    .lang-option {
+      appearance: none;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--ink);
+      background: transparent;
+      border: 1.5px solid transparent;
+      padding: 6px 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .lang-option:hover {
+      background: var(--paper-dim);
+      border-color: var(--ink);
+    }
+
+    .lang-option.active {
+      background: var(--indigo);
+      color: var(--gold);
+      border-color: var(--ink);
+    }
+
+    .lang-code {
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .lang-native {
+      font-size: 11px;
+      opacity: 0.85;
     }
 
     /* 메인 ASCII 캔버스 영역 */
@@ -461,7 +558,7 @@
       white-space: pre-line;
       word-break: keep-all;
       overflow-wrap: anywhere;
-      max-height: 5.2em;
+      max-height: 9em;
       overflow-y: auto;
     }
 
@@ -648,20 +745,23 @@
 
     .scene-picker {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 6px;
     }
 
     .scene-opt {
       appearance: none;
       font-family: inherit;
-      font-size: 12px;
-      padding: 7px 6px;
+      font-size: 11px;
+      padding: 6px 8px;
       background: #fffdf8;
       color: var(--ink);
       border: 2px solid var(--ink);
       cursor: pointer;
-      text-align: center;
+      text-align: left;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .scene-opt.active {
@@ -762,12 +862,52 @@
       }
 
       .card-header {
-        padding: 8px 10px;
-        gap: 6px;
+        padding: 8px 8px;
+        gap: 5px;
+      }
+
+      .brand-title {
+        font-size: 10.5px;
+        letter-spacing: 0.01em;
+      }
+
+      .brand-extra {
+        display: none;
       }
 
       .brand-sub {
         display: none;
+      }
+
+      .header-actions {
+        gap: 4px;
+      }
+
+      .scene-dots {
+        gap: 2.5px;
+        padding: 1px;
+      }
+
+      .scene-dot {
+        width: 5px;
+        height: 5px;
+        border-width: 1px;
+      }
+
+      .scene-dot.active {
+        width: 10px;
+      }
+
+      .lang-btn {
+        height: 25px;
+        min-width: 28px;
+        padding: 0 5px;
+        font-size: 10px;
+      }
+
+      .icon-btn {
+        width: 25px;
+        height: 25px;
       }
 
       .stamp-text {
@@ -775,13 +915,19 @@
       }
 
       .stamp-btn {
-        width: 30px;
+        width: 25px;
+        height: 25px;
         padding: 0;
       }
 
       .card-footer {
         padding: 11px 12px;
         gap: 10px;
+      }
+
+      .msg-body {
+        font-size: 12px;
+        line-height: 1.55;
       }
 
       .postmark {
@@ -798,8 +944,9 @@
         grid-template-columns: 1fr;
       }
 
-      .scene-picker {
+      .scene-opt {
         font-size: 11px;
+        padding: 6px 7px;
       }
 
       .modal-actions {
@@ -812,19 +959,35 @@
   <article class="postcard" id="postcard">
     <header class="card-header">
       <div class="brand">
-        <span class="brand-title">✦ 2026 → 2027 · NOVÝ ROK</span>
-        <span class="brand-sub" id="sceneSubtitle">Adieu 2026 · Dec 31</span>
+        <span class="brand-title">✦ 2026→2027<span class="brand-extra"> · NOVÝ ROK</span></span>
+        <span class="brand-sub" id="sceneSubtitle">01/10 · 서울 · 보신각</span>
       </div>
       <div class="header-actions">
         <nav class="scene-dots" id="sceneDots" aria-label="장면 선택">
-          <button type="button" class="scene-dot active" data-scene="0" aria-label="한 해를 정리하는 밤"></button>
-          <button type="button" class="scene-dot" data-scene="1" aria-label="자정의 프라하"></button>
-          <button type="button" class="scene-dot" data-scene="2" aria-label="새해 첫 아침"></button>
+          <button type="button" class="scene-dot active" data-scene="0" title="01 서울 · 보신각" aria-label="01 서울 · 보신각"></button>
+          <button type="button" class="scene-dot" data-scene="1" title="02 서울 · 남산타워" aria-label="02 서울 · 남산타워"></button>
+          <button type="button" class="scene-dot" data-scene="2" title="03 서울 · 경복궁" aria-label="03 서울 · 경복궁"></button>
+          <button type="button" class="scene-dot" data-scene="3" title="04 강원 · 정동진" aria-label="04 강원 · 정동진"></button>
+          <button type="button" class="scene-dot" data-scene="4" title="05 경북 · 호미곶" aria-label="05 경북 · 호미곶"></button>
+          <button type="button" class="scene-dot" data-scene="5" title="06 부산 · 광안대교" aria-label="06 부산 · 광안대교"></button>
+          <button type="button" class="scene-dot" data-scene="6" title="07 경북 · 경주 동궁과 월지" aria-label="07 경북 · 경주 동궁과 월지"></button>
+          <button type="button" class="scene-dot" data-scene="7" title="08 전북 · 전주 한옥마을" aria-label="08 전북 · 전주 한옥마을"></button>
+          <button type="button" class="scene-dot" data-scene="8" title="09 전남 · 여수 밤바다" aria-label="09 전남 · 여수 밤바다"></button>
+          <button type="button" class="scene-dot" data-scene="9" title="10 제주 · 성산일출봉" aria-label="10 제주 · 성산일출봉"></button>
         </nav>
+        <div class="lang-wrap" id="langWrap">
+          <button type="button" id="btnLang" class="lang-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Language" title="언어 선택">KO</button>
+          <div class="lang-menu" id="langMenu" role="menu" aria-label="Select language">
+            <button type="button" class="lang-option" role="menuitemradio" aria-checked="true" data-lang="ko"><span class="lang-code">KO</span><span class="lang-native">한국어</span></button>
+            <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="en"><span class="lang-code">EN</span><span class="lang-native">English</span></button>
+            <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="es"><span class="lang-code">ES</span><span class="lang-native">Español</span></button>
+            <button type="button" class="lang-option" role="menuitemradio" aria-checked="false" data-lang="cs"><span class="lang-code">CS</span><span class="lang-native">Čeština</span></button>
+          </div>
+        </div>
         <button type="button" id="btnAudio" class="icon-btn" title="소리 켜기/끄기" aria-label="소리 켜기">♪</button>
         <button type="button" id="btnShare" class="stamp-btn" title="연하장 만들어 보내기" aria-label="연하장 만들어 보내기">
           <span aria-hidden="true">✉</span>
-          <span class="stamp-text">보내기</span>
+          <span class="stamp-text" id="btnShareText">보내기</span>
         </button>
       </div>
     </header>
@@ -838,10 +1001,8 @@
         <div class="seal-card">
           <div class="seal-eyebrow" id="sealEyebrow">2026 → 2027 · DIGITAL POSTCARD</div>
           <div class="seal-title" id="sealTitle">✦ 2026 → 2027 · NOVÝ ROK ✦</div>
-          <div class="seal-sub" id="sealSub">
-            한 해를 정리하는 밤 · 자정의 프라하 · 새해 첫 아침<br />
-            음악과 함께 움직이는 연하장을 열어보세요.
-          </div>
+          <div class="seal-sub" id="sealSub">서울 3곳과 대한민국 방방곡곡 명소 7곳의 겨울·새해 풍경
+음악과 함께 움직이는 연하장을 열어보세요.</div>
           <button type="button" class="seal-btn" id="btnOpenCard">▶ 새해 카드 열기</button>
         </div>
       </div>
@@ -853,11 +1014,11 @@
         <p class="msg-body" id="msgBody"></p>
         <div class="msg-meta">
           <span class="msg-from hidden" id="msgFrom"></span>
-          <span class="msg-greeting">Šťastný nový rok · 2027 ✦</span>
+          <span class="msg-greeting">Šťastný nový rok · 2027 ✦ &nbsp;·&nbsp; ¡Feliz Año Nuevo!</span>
         </div>
       </div>
       <div class="postmark" aria-hidden="true">
-        <span>PRAHA</span>
+        <span>KOREA</span>
         <strong>2027</strong>
         <span>01·01</span>
       </div>
@@ -874,36 +1035,43 @@
       <div class="modal-body">
         <div class="field-row">
           <div class="field">
-            <label for="inputTo">받는 사람 (To)</label>
+            <label for="inputTo" id="labelTo">받는 사람 (To)</label>
             <input type="text" id="inputTo" maxlength="24" placeholder="예: 민수에게" />
           </div>
           <div class="field">
-            <label for="inputFrom">보내는 사람 (From)</label>
+            <label for="inputFrom" id="labelFrom">보내는 사람 (From)</label>
             <input type="text" id="inputFrom" maxlength="24" placeholder="예: 재윤" />
           </div>
         </div>
 
         <div class="field">
-          <label for="inputMsg">새해 인사말</label>
+          <label for="inputMsg" id="labelMsg">새해 인사말</label>
           <textarea id="inputMsg" maxlength="240" placeholder="비워두면 장면에 어울리는 기본 인사말이 표시됩니다."></textarea>
           <div class="preset-row">
             <button type="button" class="preset-chip" data-preset="yearEnd">송년 감사</button>
             <button type="button" class="preset-chip" data-preset="newYear">새해 인사</button>
-            <button type="button" class="preset-chip" data-preset="prague">프라하 축복</button>
+            <button type="button" class="preset-chip" data-preset="sunrise">보신각·해돋이</button>
           </div>
         </div>
 
         <div class="field">
-          <span class="field-label">시작 장면</span>
+          <span class="field-label" id="labelScene">시작 장면</span>
           <div class="scene-picker" id="scenePicker" role="group" aria-label="시작 장면 선택">
-            <button type="button" class="scene-opt" data-s="0">한 해 마무리</button>
-            <button type="button" class="scene-opt" data-s="1">프라하 자정</button>
-            <button type="button" class="scene-opt" data-s="2">새해 일출</button>
+            <button type="button" class="scene-opt" data-s="0">1. 서울 · 보신각</button>
+            <button type="button" class="scene-opt" data-s="1">2. 서울 · 남산타워</button>
+            <button type="button" class="scene-opt" data-s="2">3. 서울 · 경복궁</button>
+            <button type="button" class="scene-opt" data-s="3">4. 강원 · 정동진</button>
+            <button type="button" class="scene-opt" data-s="4">5. 경북 · 호미곶</button>
+            <button type="button" class="scene-opt" data-s="5">6. 부산 · 광안대교</button>
+            <button type="button" class="scene-opt" data-s="6">7. 경주 · 동궁과 월지</button>
+            <button type="button" class="scene-opt" data-s="7">8. 전북 · 전주 한옥마을</button>
+            <button type="button" class="scene-opt" data-s="8">9. 전남 · 여수 밤바다</button>
+            <button type="button" class="scene-opt" data-s="9">10. 제주 · 성산일출봉</button>
           </div>
         </div>
 
         <div class="url-box">
-          <label for="shareUrlOutput">공유 링크 (서버 저장 없이 URL에 담겨 전달됩니다)</label>
+          <label for="shareUrlOutput" id="labelUrl">공유 링크 (서버 저장 없이 URL에 담겨 전달됩니다)</label>
           <input type="text" id="shareUrlOutput" class="url-output" readonly />
         </div>
 
@@ -1343,16 +1511,37 @@
           }
         }
 
-        // 화면 탭 시 은은한 종소리/반짝임 피드백
-        playTapSparkle(sceneId) {
+        // 화면 탭 시 장면별 종소리/반짝임 피드백
+        playTapSparkle(tapSound) {
           if (!this.ctx || !this.playing) return;
           const t0 = this.ctx.currentTime;
+          if (tapSound === 'bell') {
+            // 보신각 제야의 종 느낌의 묵직한 저음 공명
+            const bellFreqs = [130.8, 196.0, 261.6, 392.0];
+            bellFreqs.forEach((f, i) => {
+              const o = this.ctx.createOscillator();
+              const g = this.ctx.createGain();
+              o.type = i === 0 ? 'sine' : 'triangle';
+              o.frequency.setValueAtTime(f * (i === 1 ? 1.006 : 1), t0);
+              g.gain.setValueAtTime(0.0001, t0);
+              g.gain.linearRampToValueAtTime(i === 0 ? 0.20 : 0.08 / i, t0 + 0.015);
+              g.gain.exponentialRampToValueAtTime(0.0004, t0 + 3.2 - i * 0.4);
+              o.connect(g);
+              g.connect(this.dryBus);
+              g.connect(this.wetBus);
+              o.start(t0);
+              o.stop(t0 + 3.3);
+            });
+            return;
+          }
           const notes =
-            sceneId === 'prague'
+            tapSound === 'firework'
               ? [1046.5, 1318.5, 1568.0]
-              : sceneId === 'sunrise'
+              : tapSound === 'dawn'
                 ? [784.0, 987.8, 1174.7]
-                : [880.0, 1174.7];
+                : tapSound === 'lantern'
+                  ? [659.3, 880.0, 1046.5]
+                  : [880.0, 1174.7];
           notes.forEach((f, i) => {
             this.playCelesta(f, t0 + i * 0.06, 0.55, 0.34);
           });
@@ -1569,13 +1758,222 @@
       }
 
       // =========================================================================
-      // 4. URL 커스텀 상태 & UI 바인딩 (XSS 안전: 모든 사용자 텍스트는 textContent 사용)
+      // 4. 다국어(KO/EN/ES/CS) · 브라우저 언어 자동 감지 · URL 커스텀 상태 & UI 바인딩
+      //    (XSS 안전: 모든 사용자 텍스트는 textContent 사용)
       // =========================================================================
-      const PRESETS = {
-        yearEnd: '올 한 해도 정말 수고 많았습니다.\n지나온 날들의 온기를 잘 담아, 새해를 따뜻하게 맞이하세요.',
-        newYear: '2027년 새해 복 많이 받으세요!\n건강하고 반짝이는 순간들이 매달 찾아오길 바랍니다.',
-        prague: '프라하의 자정 불꽃처럼 환한 한 해가 되길!\n행복과 평안이 늘 함께하기를. Šťastný nový rok!',
+      const SUPPORTED_LANGS = ['ko', 'en', 'es', 'cs'];
+      const LANG_STORAGE_KEY = 'novyrok_lang';
+
+      const I18N = {
+        ko: {
+          code: 'KO',
+          langTitle: '언어 선택',
+          dotsAria: '장면 선택',
+          sendLabel: '보내기',
+          sendTitle: '연하장 만들어 보내기',
+          audioOnTitle: '소리 끄기',
+          audioOffTitle: '소리 켜기',
+          stageHint: '좌우 스와이프 · 화면 탭',
+          defaultEyebrow: '2026 → 2027 · DIGITAL POSTCARD',
+          defaultSub: '서울 3곳과 대한민국 방방곡곡 명소 7곳의 겨울·새해 풍경\n음악과 함께 움직이는 연하장을 열어보세요.',
+          openCardBtn: '▶ 새해 카드 열기',
+          personalEyebrow: (from) => `${from}님이 보낸 2027 연하장`,
+          personalEyebrowAnon: '2026 → 2027 · PERSONAL POSTCARD',
+          personalSub: '마음을 담은 새해 카드가 도착했습니다.\n눌러서 음악과 함께 열어보세요.',
+          openPersonalBtn: '▶ 카드 열어보기',
+          docTitleDefault: '✦ 2026 → 2027 · Nový rok — 대한민국 새해 연하장',
+          docTitlePersonal: (to) => `✦ To. ${to} — 2027 새해 연하장`,
+          modalTitle: '✉ 나만의 새해 카드 보내기',
+          closeAria: '닫기',
+          labelTo: '받는 사람 (To)',
+          phTo: '예: 민수에게',
+          labelFrom: '보내는 사람 (From)',
+          phFrom: '예: 재윤',
+          labelMsg: '새해 인사말',
+          phMsg: '비워두면 장면에 어울리는 기본 인사말이 표시됩니다.',
+          labelScene: '시작 장면',
+          scenePickerAria: '시작 장면 선택',
+          labelUrl: '공유 링크 (서버 저장 없이 URL에 담겨 전달됩니다)',
+          resetBtn: '기본값으로',
+          previewBtn: '카드에 미리보기',
+          copyBtn: '링크 복사',
+          copiedBtn: '복사 완료!',
+          presetLabels: {
+            yearEnd: '송년 감사',
+            newYear: '새해 인사',
+            sunrise: '보신각·해돋이',
+          },
+          presets: {
+            yearEnd: '올 한 해도 정말 수고 많았습니다.\n지나온 날들의 온기를 잘 담아, 새해를 따뜻하게 맞이하세요.',
+            newYear: '2027년 새해 복 많이 받으세요!\n건강하고 반짝이는 순간들이 매달 찾아오길 바랍니다.',
+            sunrise: '보신각 종소리와 동해의 첫 해돋이처럼\n힘차고 환한 2027년이 되기를 기원합니다!',
+          },
+        },
+        en: {
+          code: 'EN',
+          langTitle: 'Select language',
+          dotsAria: 'Select scene',
+          sendLabel: 'Send',
+          sendTitle: 'Create & send custom card',
+          audioOnTitle: 'Mute audio',
+          audioOffTitle: 'Play audio',
+          stageHint: 'Swipe · Tap sky',
+          defaultEyebrow: '2026 → 2027 · DIGITAL POSTCARD',
+          defaultSub: '3 Seoul landmarks & 7 iconic winter scenes across Korea\nTap to open your musical New Year postcard.',
+          openCardBtn: '▶ Open New Year Card',
+          personalEyebrow: (from) => `A 2027 New Year card from ${from}`,
+          personalEyebrowAnon: '2026 → 2027 · PERSONAL POSTCARD',
+          personalSub: 'A heartfelt New Year card has arrived for you.\nTap to open with acoustic music.',
+          openPersonalBtn: '▶ Open Your Card',
+          docTitleDefault: '✦ 2026 → 2027 · Nový rok — Korea New Year Postcard',
+          docTitlePersonal: (to) => `✦ To. ${to} — 2027 New Year Card`,
+          modalTitle: '✉ Send a Custom New Year Card',
+          closeAria: 'Close',
+          labelTo: 'To',
+          phTo: 'e.g., Alex',
+          labelFrom: 'From',
+          phFrom: 'e.g., Mina',
+          labelMsg: 'New Year Message',
+          phMsg: 'Leave blank to use each scene’s curated greeting.',
+          labelScene: 'Starting Scene',
+          scenePickerAria: 'Choose starting scene',
+          labelUrl: 'Share Link (stored directly in the URL, no server needed)',
+          resetBtn: 'Reset',
+          previewBtn: 'Preview Card',
+          copyBtn: 'Copy Link',
+          copiedBtn: 'Copied!',
+          presetLabels: {
+            yearEnd: 'Year-End Thanks',
+            newYear: 'New Year Wish',
+            sunrise: 'Bell & Sunrise',
+          },
+          presets: {
+            yearEnd: 'Thank you for making this year meaningful.\nMay you carry its warmth into a gentle, happy 2027.',
+            newYear: 'Happy New Year 2027!\nWishing you good health and bright moments every month.',
+            sunrise: 'Like Bosingak’s bell and Korea’s first sunrise,\nmay your 2027 shine with fresh energy and hope!',
+          },
+        },
+        es: {
+          code: 'ES',
+          langTitle: 'Seleccionar idioma',
+          dotsAria: 'Elegir escena',
+          sendLabel: 'Enviar',
+          sendTitle: 'Crear y enviar tarjeta',
+          audioOnTitle: 'Silenciar audio',
+          audioOffTitle: 'Activar audio',
+          stageHint: 'Desliza · Toca',
+          defaultEyebrow: '2026 → 2027 · POSTAL DIGITAL',
+          defaultSub: '3 lugares de Seúl y 7 paisajes emblemáticos de Corea\nAbre esta postal animada con música acústica.',
+          openCardBtn: '▶ Abrir tarjeta',
+          personalEyebrow: (from) => `Postal de Año Nuevo 2027 de ${from}`,
+          personalEyebrowAnon: '2026 → 2027 · POSTAL PERSONAL',
+          personalSub: 'Ha llegado una tarjeta de Año Nuevo pensada para ti.\nToca para abrirla con música.',
+          openPersonalBtn: '▶ Ver tu tarjeta',
+          docTitleDefault: '✦ 2026 → 2027 · Nový rok — Postal de Corea',
+          docTitlePersonal: (to) => `✦ Para ${to} — Postal de Año Nuevo 2027`,
+          modalTitle: '✉ Enviar una tarjeta personalizada',
+          closeAria: 'Cerrar',
+          labelTo: 'Para (To)',
+          phTo: 'Ej.: Sofía',
+          labelFrom: 'De (From)',
+          phFrom: 'Ej.: Mateo',
+          labelMsg: 'Mensaje de Año Nuevo',
+          phMsg: 'Déjalo en blanco para mostrar el saludo de cada paisaje.',
+          labelScene: 'Escena inicial',
+          scenePickerAria: 'Elegir escena inicial',
+          labelUrl: 'Enlace para compartir (todo viaja en la URL)',
+          resetBtn: 'Restablecer',
+          previewBtn: 'Vista previa',
+          copyBtn: 'Copiar enlace',
+          copiedBtn: '¡Copiado!',
+          presetLabels: {
+            yearEnd: 'Gratitud',
+            newYear: 'Año Nuevo',
+            sunrise: 'Campana y alba',
+          },
+          presets: {
+            yearEnd: 'Gracias por todo lo vivido este año.\nQue su calidez te acompañe en un hermoso 2027.',
+            newYear: '¡Feliz Año Nuevo 2027!\nTe deseo salud y momentos luminosos en cada mes.',
+            sunrise: 'Como la campana de Bosingak y el primer sol de Corea,\n¡que tu 2027 brille con fuerza y esperanza!',
+          },
+        },
+        cs: {
+          code: 'CS',
+          langTitle: 'Vybrat jazyk',
+          dotsAria: 'Vybrat scénu',
+          sendLabel: 'Poslat',
+          sendTitle: 'Vytvořit a poslat přání',
+          audioOnTitle: 'Ztlumit zvuk',
+          audioOffTitle: 'Zapnout zvuk',
+          stageHint: 'Přejeď · Klepni',
+          defaultEyebrow: '2026 → 2027 · DIGITÁLNÍ POHLEDNICE',
+          defaultSub: '3 místa v Soulu a 7 ikonických krajin celé Koreje\nOtevřete si pohyblivé novoroční přání s hudbou.',
+          openCardBtn: '▶ Otevřít přání',
+          personalEyebrow: (from) => `Novoroční přání 2027 od ${from}`,
+          personalEyebrowAnon: '2026 → 2027 · OSOBNÍ POHLEDNICE',
+          personalSub: 'Dorazilo k vám srdečné novoroční přání.\nKlepněte a otevřete jej s hudbou.',
+          openPersonalBtn: '▶ Otevřít kartu',
+          docTitleDefault: '✦ 2026 → 2027 · Nový rok — Korejská pohlednice',
+          docTitlePersonal: (to) => `✦ Pro ${to} — Novoroční přání 2027`,
+          modalTitle: '✉ Poslat vlastní novoroční přání',
+          closeAria: 'Zavřít',
+          labelTo: 'Pro koho (To)',
+          phTo: 'Např.: Jana',
+          labelFrom: 'Od koho (From)',
+          phFrom: 'Např.: Petr',
+          labelMsg: 'Novoroční vzkaz',
+          phMsg: 'Nechte prázdné pro přání podle vybrané scény.',
+          labelScene: 'Úvodní scéna',
+          scenePickerAria: 'Vybrat úvodní scénu',
+          labelUrl: 'Odkaz ke sdílení (vše je uloženo přímo v URL)',
+          resetBtn: 'Obnovit',
+          previewBtn: 'Náhled',
+          copyBtn: 'Kopírovat odkaz',
+          copiedBtn: 'Zkopírováno!',
+          presetLabels: {
+            yearEnd: 'Poděkování',
+            newYear: 'Nový rok',
+            sunrise: 'Zvon a úsvit',
+          },
+          presets: {
+            yearEnd: 'Děkuji za všechno, co přinesl letošní rok.\nKéž vás jeho teplo provází celým rokem 2027.',
+            newYear: 'Šťastný nový rok 2027!\nPřeji pevné zdraví a spoustu krásných chvil každý měsíc.',
+            sunrise: 'Jako zvon Bosingak a první východ slunce nad Koreou,\nkéž váš rok 2027 září energií a nadějí!',
+          },
+        },
       };
+
+      function normalizeLang(raw) {
+        if (!raw) return null;
+        const low = String(raw).toLowerCase().trim();
+        if (low.startsWith('ko')) return 'ko';
+        if (low.startsWith('es')) return 'es';
+        if (low.startsWith('cs') || low.startsWith('cz')) return 'cs';
+        if (low.startsWith('en')) return 'en';
+        return null;
+      }
+
+      function detectInitialLang() {
+        const params = new URLSearchParams(window.location.search);
+        const fromUrl = normalizeLang(params.get('lang'));
+        if (fromUrl) return fromUrl;
+
+        try {
+          const saved = normalizeLang(localStorage.getItem(LANG_STORAGE_KEY));
+          if (saved) return saved;
+        } catch (_) {}
+
+        const navList = Array.isArray(navigator.languages) && navigator.languages.length
+          ? navigator.languages
+          : [navigator.language];
+        for (const loc of navList) {
+          const matched = normalizeLang(loc);
+          if (matched) return matched;
+        }
+        return 'en';
+      }
+
+      let currentLang = detectInitialLang();
 
       const { createScenes } = window.NovyRokScenes;
       const scenes = createScenes();
@@ -1603,6 +2001,14 @@
 
       hydrateFromUrl();
 
+      function getSceneTitle(sc) {
+        return (sc.titles && sc.titles[currentLang]) || sc.title;
+      }
+
+      function getSceneMessage(sc) {
+        return (sc.messages && sc.messages[currentLang]) || sc.defaultMessage;
+      }
+
       const canvas = document.getElementById('screen');
       const ctx = canvas.getContext('2d', { alpha: false });
       canvas.width = OUT_W;
@@ -1619,7 +2025,11 @@
       const sceneSubtitle = document.getElementById('sceneSubtitle');
       const sceneToast = document.getElementById('sceneToast');
       const stageHint = document.getElementById('stageHint');
+      const sceneDotsNav = document.getElementById('sceneDots');
       const dotButtons = Array.from(document.querySelectorAll('.scene-dot'));
+      const langWrap = document.getElementById('langWrap');
+      const btnLang = document.getElementById('btnLang');
+      const langOptions = Array.from(document.querySelectorAll('.lang-option'));
       const btnAudio = document.getElementById('btnAudio');
       const msgTo = document.getElementById('msgTo');
       const msgBody = document.getElementById('msgBody');
@@ -1627,8 +2037,16 @@
 
       // 모달 요소
       const btnShare = document.getElementById('btnShare');
+      const btnShareText = document.getElementById('btnShareText');
       const shareModal = document.getElementById('shareModal');
+      const shareModalTitle = document.getElementById('shareModalTitle');
       const btnCloseModal = document.getElementById('btnCloseModal');
+      const labelTo = document.getElementById('labelTo');
+      const labelFrom = document.getElementById('labelFrom');
+      const labelMsg = document.getElementById('labelMsg');
+      const labelScene = document.getElementById('labelScene');
+      const labelUrl = document.getElementById('labelUrl');
+      const scenePicker = document.getElementById('scenePicker');
       const inputTo = document.getElementById('inputTo');
       const inputFrom = document.getElementById('inputFrom');
       const inputMsg = document.getElementById('inputMsg');
@@ -1646,6 +2064,7 @@
       const TRANS_DUR = 1.4;
       let clockT = 0;
       let toastTimer = null;
+      let copyResetTimer = null;
       let asciiMode = true;
       let autoLow = false;
       let slowFrames = 0;
@@ -1654,9 +2073,70 @@
 
       const audio = new NewYearAcousticEngine();
 
+      function applyLanguageUI() {
+        const L = I18N[currentLang] || I18N.en;
+        document.documentElement.lang = currentLang;
+        btnLang.textContent = L.code;
+        btnLang.title = L.langTitle;
+        btnLang.setAttribute('aria-label', L.langTitle);
+        langOptions.forEach((opt) => {
+          const isActive = opt.dataset.lang === currentLang;
+          opt.classList.toggle('active', isActive);
+          opt.setAttribute('aria-checked', String(isActive));
+        });
+
+        sceneDotsNav.setAttribute('aria-label', L.dotsAria);
+        btnShareText.textContent = L.sendLabel;
+        btnShare.title = L.sendTitle;
+        btnShare.setAttribute('aria-label', L.sendTitle);
+        stageHint.textContent = L.stageHint;
+
+        shareModalTitle.textContent = L.modalTitle;
+        btnCloseModal.setAttribute('aria-label', L.closeAria);
+        labelTo.textContent = L.labelTo;
+        inputTo.placeholder = L.phTo;
+        labelFrom.textContent = L.labelFrom;
+        inputFrom.placeholder = L.phFrom;
+        labelMsg.textContent = L.labelMsg;
+        inputMsg.placeholder = L.phMsg;
+        labelScene.textContent = L.labelScene;
+        scenePicker.setAttribute('aria-label', L.scenePickerAria);
+        labelUrl.textContent = L.labelUrl;
+        btnResetCustom.textContent = L.resetBtn;
+        btnPreview.textContent = L.previewBtn;
+        btnCopyUrl.textContent = btnCopyUrl.classList.contains('copied') ? L.copiedBtn : L.copyBtn;
+
+        presetButtons.forEach((btn) => {
+          const key = btn.dataset.preset;
+          if (L.presetLabels[key]) btn.textContent = L.presetLabels[key];
+        });
+
+        dotButtons.forEach((btn, idx) => {
+          const sc = scenes[idx];
+          if (!sc) return;
+          const label = `${String(idx + 1).padStart(2, '0')} ${getSceneTitle(sc)}`;
+          btn.title = label;
+          btn.setAttribute('aria-label', label);
+        });
+
+        sceneOptButtons.forEach((btn) => {
+          const idx = parseInt(btn.dataset.s, 10);
+          const sc = scenes[idx];
+          if (!sc) return;
+          btn.textContent = `${idx + 1}. ${getSceneTitle(sc)}`;
+        });
+
+        setAudioButtonUI(audio.playing);
+        applyCardText();
+        if (shareModal.classList.contains('open')) {
+          updateShareUrlOutput();
+        }
+      }
+
       function applyCardText() {
+        const L = I18N[currentLang] || I18N.en;
         const sc = scenes[activeIdx];
-        sceneSubtitle.textContent = sc.subtitle;
+        sceneSubtitle.textContent = `${sc.num} · ${getSceneTitle(sc)}`;
 
         // 받는 사람
         if (customState.to) {
@@ -1667,8 +2147,8 @@
           msgTo.classList.add('hidden');
         }
 
-        // 본문: 커스텀 메시지가 있으면 우선, 없으면 현재 장면의 기본 인사말
-        msgBody.textContent = customState.msg || sc.defaultMessage;
+        // 본문: 커스텀 메시지가 있으면 우선, 없으면 현재 장면의 언어별 기본 인사말
+        msgBody.textContent = customState.msg || getSceneMessage(sc);
 
         // 보내는 사람
         if (customState.from) {
@@ -1683,20 +2163,18 @@
         const hasCustom = Boolean(customState.to || customState.from || customState.msg);
         if (hasCustom) {
           sealEyebrow.textContent = customState.from
-            ? `${customState.from}님이 보낸 2027 연하장`
-            : '2026 → 2027 · PERSONAL POSTCARD';
+            ? L.personalEyebrow(customState.from)
+            : L.personalEyebrowAnon;
           sealTitle.textContent = customState.to ? `To. ${customState.to}` : '✦ 2026 → 2027 · NOVÝ ROK ✦';
-          sealSub.textContent = '마음을 담은 새해 카드가 도착했습니다.\n눌러서 음악과 함께 열어보세요.';
-          btnOpenCard.textContent = '▶ 카드 열어보기';
-          document.title = customState.to
-            ? `✦ To. ${customState.to} — 2027 새해 연하장`
-            : '✦ 2026 → 2027 · Nový rok — 새해 연하장';
+          sealSub.textContent = L.personalSub;
+          btnOpenCard.textContent = L.openPersonalBtn;
+          document.title = customState.to ? L.docTitlePersonal(customState.to) : L.docTitleDefault;
         } else {
-          sealEyebrow.textContent = '2026 → 2027 · DIGITAL POSTCARD';
+          sealEyebrow.textContent = L.defaultEyebrow;
           sealTitle.textContent = '✦ 2026 → 2027 · NOVÝ ROK ✦';
-          sealSub.textContent = '한 해를 정리하는 밤 · 자정의 프라하 · 새해 첫 아침\n음악과 함께 움직이는 연하장을 열어보세요.';
-          btnOpenCard.textContent = '▶ 새해 카드 열기';
-          document.title = '✦ 2026 → 2027 · Nový rok — 새해 연하장';
+          sealSub.textContent = L.defaultSub;
+          btnOpenCard.textContent = L.openCardBtn;
+          document.title = L.docTitleDefault;
         }
 
         dotButtons.forEach((btn, idx) => {
@@ -1705,11 +2183,52 @@
         });
       }
 
+      function setLangMenuOpen(open) {
+        langWrap.classList.toggle('open', open);
+        btnLang.setAttribute('aria-expanded', String(open));
+      }
+
+      function selectLanguage(lang) {
+        const normalized = normalizeLang(lang);
+        if (!normalized) return;
+        currentLang = normalized;
+        try { localStorage.setItem(LANG_STORAGE_KEY, currentLang); } catch (_) {}
+        applyLanguageUI();
+        setLangMenuOpen(false);
+      }
+
+      btnLang.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setLangMenuOpen(!langWrap.classList.contains('open'));
+      });
+
+      langOptions.forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          selectLanguage(opt.dataset.lang);
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!langWrap.contains(e.target)) setLangMenuOpen(false);
+      });
+
       function showToast(sc) {
-        sceneToast.textContent = `${sc.title} · ${sc.subtitle}`;
+        sceneToast.textContent = `${sc.num} · ${getSceneTitle(sc)}`;
         sceneToast.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => sceneToast.classList.remove('show'), 2100);
+      }
+
+      function scheduleAdjacentPrebake() {
+        const nextIdx = (activeIdx + 1) % scenes.length;
+        const prevIdx = (activeIdx - 1 + scenes.length) % scenes.length;
+        const run = () => {
+          try { scenes[nextIdx].ensureReady(); } catch (_) {}
+          try { scenes[prevIdx].ensureReady(); } catch (_) {}
+        };
+        if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 1200 });
+        else setTimeout(run, 200);
       }
 
       function switchToScene(targetIdx, showBanner = true) {
@@ -1721,22 +2240,25 @@
         activeIdx = nextIdx;
         const sc = scenes[activeIdx];
         sc.ensureReady();
-        audio.setAmbience(sc.id, 1.2);
+        audio.setAmbience(sc.ambience, 1.2);
         applyCardText();
         if (showBanner) showToast(sc);
+        scheduleAdjacentPrebake();
       }
 
       function setAudioButtonUI(playing) {
+        const L = I18N[currentLang] || I18N.en;
         btnAudio.classList.toggle('playing', playing);
         btnAudio.textContent = playing ? '♪' : '✕';
-        btnAudio.setAttribute('aria-label', playing ? '소리 끄기' : '소리 켜기');
-        btnAudio.title = playing ? '소리 끄기' : '소리 켜기';
+        const label = playing ? L.audioOnTitle : L.audioOffTitle;
+        btnAudio.setAttribute('aria-label', label);
+        btnAudio.title = label;
       }
 
       function openCardExperience() {
         if (!overlayStart.classList.contains('hidden')) {
           overlayStart.classList.add('hidden');
-          audio.start(0, scenes[activeIdx].id);
+          audio.start(0, scenes[activeIdx].ambience);
           setAudioButtonUI(true);
           showToast(scenes[activeIdx]);
           clearTimeout(hintTimer);
@@ -1756,7 +2278,7 @@
           return;
         }
         if (!audio.playing) {
-          audio.start(clockT % DURATION, scenes[activeIdx].id);
+          audio.start(clockT % DURATION, scenes[activeIdx].ambience);
           setAudioButtonUI(true);
         } else {
           audio.stop();
@@ -1822,7 +2344,7 @@
           const { u, v } = clientToCanvasUV(e.clientX, e.clientY);
           const sc = scenes[activeIdx];
           if (sc.onTap && sc.onTap(u, v, clockT)) {
-            audio.playTapSparkle(sc.id);
+            audio.playTapSparkle(sc.tapSound);
           }
           stageHint.classList.add('fade');
         }
@@ -1830,11 +2352,17 @@
 
       stageEl.addEventListener('pointercancel', () => { ptrId = null; }, { passive: true });
 
-      // 키보드 좌우 방향키 (모달 열림 / 입력 포커스 시 무시)
+      // 키보드 좌우 방향키 & Escape (모달 / 언어 메뉴 닫기)
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && shareModal.classList.contains('open')) {
-          closeShareModal();
-          return;
+        if (e.key === 'Escape') {
+          if (langWrap.classList.contains('open')) {
+            setLangMenuOpen(false);
+            return;
+          }
+          if (shareModal.classList.contains('open')) {
+            closeShareModal();
+            return;
+          }
         }
         if (shareModal.classList.contains('open')) return;
         if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
@@ -1852,6 +2380,9 @@
         if (fromVal) params.set('from', fromVal);
         if (msgVal) params.set('msg', msgVal);
         if (sIdx > 0) params.set('s', String(sIdx));
+        if (toVal || fromVal || msgVal || currentLang !== 'ko') {
+          params.set('lang', currentLang);
+        }
         return params.toString();
       }
 
@@ -1872,13 +2403,15 @@
       }
 
       function openShareModal() {
+        const L = I18N[currentLang] || I18N.en;
+        setLangMenuOpen(false);
         inputTo.value = customState.to;
         inputFrom.value = customState.from;
         inputMsg.value = customState.msg;
         modalSceneIdx = activeIdx;
         syncModalSceneUI();
         updateShareUrlOutput();
-        btnCopyUrl.textContent = '링크 복사';
+        btnCopyUrl.textContent = L.copyBtn;
         btnCopyUrl.classList.remove('copied');
         shareModal.classList.add('open');
       }
@@ -1924,7 +2457,8 @@
 
       presetButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
-          const text = PRESETS[btn.dataset.preset];
+          const L = I18N[currentLang] || I18N.en;
+          const text = L.presets[btn.dataset.preset];
           if (text) {
             inputMsg.value = text;
             updateShareUrlOutput();
@@ -1948,6 +2482,7 @@
       });
 
       btnCopyUrl.addEventListener('click', async () => {
+        const L = I18N[currentLang] || I18N.en;
         updateShareUrlOutput();
         const url = shareUrlOutput.value;
         try {
@@ -1957,27 +2492,20 @@
           shareUrlOutput.select();
           try { document.execCommand('copy'); } catch (__) {}
         }
-        btnCopyUrl.textContent = '복사 완료!';
+        btnCopyUrl.textContent = L.copiedBtn;
         btnCopyUrl.classList.add('copied');
-        setTimeout(() => {
-          btnCopyUrl.textContent = '링크 복사';
+        clearTimeout(copyResetTimer);
+        copyResetTimer = setTimeout(() => {
+          const latest = I18N[currentLang] || I18N.en;
+          btnCopyUrl.textContent = latest.copyBtn;
           btnCopyUrl.classList.remove('copied');
         }, 1800);
       });
 
-      // 초기 텍스트 반영 & 장면 1개 즉시 베이크
-      applyCardText();
+      // 초기 언어 & 텍스트 반영 & 현재 장면 즉시 베이크 후 인접 장면 지연 베이크
+      applyLanguageUI();
       scenes[activeIdx].ensureReady();
-      // 나머지 장면은 유휴 시간에 지연 베이크
-      const prebakeRest = () => {
-        for (let i = 0; i < scenes.length; i++) {
-          if (i !== activeIdx) {
-            try { scenes[i].ensureReady(); } catch (_) {}
-          }
-        }
-      };
-      if (typeof requestIdleCallback === 'function') requestIdleCallback(prebakeRest, { timeout: 1400 });
-      else setTimeout(prebakeRest, 220);
+      scheduleAdjacentPrebake();
 
       // =========================================================================
       // 6. 메인 렌더링 루프 & 백그라운드 절전

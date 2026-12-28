@@ -1,7 +1,14 @@
-/* scenes.js — Nový rok 2027 연하장 3장면 레지스트리 (200x86 프리베이크 조명 & 지연 베이크)
- *  0: desk    — 한 해를 정리하는 밤 (창가 책상, 촛불, 찻잔 김, 12월 31일 달력, 겨울 밤하늘과 별똥별)
- *  1: prague  — 자정의 프라하 (카를교, 프라하성, 성 비투스 대성당, 블타바강 반사, 자정 불꽃놀이)
- *  2: sunrise — 새해 첫 아침 (설산 능선, 겨울 바다 수평선, 여명과 일출, 황금빛 물결, 새 떼) */
+/* scenes.js — Nový rok 2027 대한민국 10대 명소 연하장 레지스트리 (200x86 프리베이크 & 지연 베이크)
+ *  01: bosingak      — 서울 · 보신각 (제야의 종, 팔작지붕, 초롱불, 황금 종소리 파동)
+ *  02: namsan        — 서울 · 남산타워 (N서울타워, 야경 스카이라인, 한강, 불꽃놀이)
+ *  03: gyeongbokgung — 서울 · 경복궁 (설경 근정전, 월대, 북악산, 별똥별)
+ *  04: jeongdongjin  — 강원 · 정동진 (동해 해돋이, 해안 소나무, 바닷가 기차역, 윤슬)
+ *  05: homigot       — 경북 · 호미곶 (상생의 손, 붉은 일출, 동해 파도)
+ *  06: gwangandaegyo — 부산 · 광안대교 (다이아몬드 주탑, 마린시티, 불꽃놀이 바다 반사)
+ *  07: wolji         — 경북 · 경주 동궁과 월지 (신라 누각 데칼코마니, 보름달, 풍등)
+ *  08: jeonju        — 전북 · 전주 한옥마을 (눈 쌓인 기와 처마, 창호지 불빛, 청사초롱, 풍등)
+ *  09: yeosu         — 전남 · 여수 밤바다 (돌산대교 야경, 해상 케이블카, 바다 빛 반사)
+ *  10: seongsan      — 제주 · 성산일출봉 (화산 분화구 실루엣, 현무암 해안, 붉은 해돋이) */
 (() => {
   'use strict';
 
@@ -97,612 +104,334 @@
     }
   }
 
-  // 작은 픽셀 숫자 '31' 마스크 (달력용 7x5 비트맵 × 2글자)
-  const DIGIT_3 = [
-    '11110',
-    '00001',
-    '01110',
-    '00001',
-    '11110',
-  ];
-  const DIGIT_1 = [
-    '00100',
-    '01100',
-    '00100',
-    '00100',
-    '01110',
-  ];
-
-  // =========================================================================
-  // SCENE 0: 한 해를 정리하는 밤 (Adieu 2026 · Dec 31)
-  //  - 따뜻한 오크 책상 + 열린 일기장과 만년필 + 김이 오르는 찻잔
-  //  - 황동 촛대와 흔들리는 불꽃 + 12월 31일 탁상 달력
-  //  - 서리 낀 큰 밤창문 밖 초승달, 별빛, 눈 덮인 산맥, 잔잔한 함박눈
-  //  - 탭 인터랙션: 창밖 밤하늘을 가로지르는 별똥별 발사
-  // =========================================================================
-  function createDeskScene() {
-    let data = null;
-    const shootingStars = [];
-    let lastAutoStar = -10;
-    let shimmerBoost = 0;
-
-    function spawnShootingStar(tTotal, startU, startV, vx, vy) {
-      shootingStars.push({
-        t0: tTotal,
-        dur: 1.15 + Math.random() * 0.45,
-        u0: startU,
-        v0: startV,
-        vx,
-        vy,
-      });
-      if (shootingStars.length > 6) shootingStars.shift();
+  function makeStars(rand, count, maxV, matBuf, skyMat = 2) {
+    const stars = [];
+    for (let i = 0; i < count; i++) {
+      const x = Math.floor(rand() * W);
+      const y = Math.floor(rand() * Math.floor(H * maxV));
+      if (!matBuf || matBuf[y * W + x] === skyMat) {
+        stars.push({ x, y, phase: rand() * Math.PI * 2, spd: 1.4 + rand() * 2.4 });
+      }
     }
-
-    function buildAndBake() {
-      const rand = makeRng(20261231);
-      const albedoRGB = new Float32Array(N_PIX * 3);
-      const normalXYZ = new Float32Array(N_PIX * 3);
-      const aoBuf = new Float32Array(N_PIX);
-      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=desk(refl), 2=windowSky, 3=flame, 4=paper, 5=brass
-
-      const deskY = 0.695;
-      const winX0 = 0.145, winX1 = 0.855, winY0 = 0.085, winY1 = 0.615;
-      const candleU = 0.775, candleFlameV = 0.422;
-
-      for (let y = 0; y < H; y++) {
-        const v = y / (H - 1);
-        for (let x = 0; x < W; x++) {
-          const u = x / (W - 1);
-          const idx = y * W + x;
-          let mat = 0;
-          let nx = 0, ny = 0, nz = 1;
-          let ao = 1.0;
-
-          // 벽면: 딥 미드나잇 인디고 월페이퍼 + 미세 스트라이프
-          const stripe = 0.5 + 0.5 * Math.sin(u * Math.PI * 64);
-          const wallN = noise2(u * 30, v * 28);
-          let r = 24 + 5 * stripe + 4 * wallN;
-          let g = 28 + 6 * stripe + 4 * wallN;
-          let b = 48 + 9 * stripe + 6 * wallN;
-
-          // 창문 위 커튼 봉 (좌우로 걷어진 따뜻한 버건디/인디고 커튼)
-          if (v >= 0.04 && v <= 0.064 && u >= 0.05 && u <= 0.95) {
-            r = 128; g = 98; b = 52; mat = 5;
-          }
-
-          // 큰 아치/격자 겨울 밤창문
-          const winOuter = u >= winX0 - 0.018 && u <= winX1 + 0.018 && v >= winY0 - 0.022 && v <= winY1 + 0.028;
-          const winInner = u >= winX0 && u <= winX1 && v >= winY0 && v <= winY1;
-          const mullionV = Math.abs(u - 0.500) < 0.009 || Math.abs(u - 0.320) < 0.005 || Math.abs(u - 0.680) < 0.005;
-          const mullionH = Math.abs(v - 0.345) < 0.010;
-          if (winInner && !mullionV && !mullionH) {
-            mat = 2;
-            const st = clamp01((v - winY0) / (winY1 - winY0));
-            // 차분한 미드나잇 블루 → 수평선 은빛 블루
-            r = 6 + 18 * Math.pow(st, 1.3);
-            g = 11 + 28 * Math.pow(st, 1.25);
-            b = 30 + 62 * Math.pow(st, 1.1);
-
-            // 은하수/겨울 밤 구름 결
-            const nebula = noise2(u * 9 + v * 4, v * 12);
-            if (nebula > 0.52 && v < 0.42) {
-              const nw = (nebula - 0.52) * 0.42;
-              r += nw * 45; g += nw * 60; b += nw * 115;
-            }
-
-            // 원경 설산 능선
-            const mFar = 0.465 + 0.032 * Math.sin(u * 14 + 0.4) + 0.015 * Math.cos(u * 29);
-            const mMid = 0.515 + 0.022 * Math.sin(u * 21 + 1.9) + 0.012 * Math.cos(u * 43);
-            if (v >= mFar) {
-              const crest = (v - mFar) < 0.022;
-              r = crest ? 132 : 48; g = crest ? 152 : 64; b = crest ? 196 : 104;
-            }
-            if (v >= mMid) {
-              const crest = (v - mMid) < 0.020;
-              r = crest ? 168 : 74; g = crest ? 186 : 94; b = crest ? 222 : 138;
-            }
-
-            // 멀리 보이는 작은 마을 불빛 몇 점
-            if (v >= 0.525 && v <= 0.568) {
-              const vh = hash2(Math.floor(u * 165), Math.floor(v * 85));
-              if (vh > 0.985) {
-                r = 250; g = 198; b = 104;
-              }
-            }
-
-            // 전나무 실루엣 (창문 좌/우 가장자리)
-            const pines = [
-              [0.185, 0.595, 0.145, 0.026],
-              [0.215, 0.605, 0.115, 0.022],
-              [0.265, 0.605, 0.088, 0.018],
-              [0.785, 0.602, 0.125, 0.024],
-              [0.828, 0.608, 0.155, 0.028],
-            ];
-            for (const [px, py, ph, pw] of pines) {
-              if (v >= py - ph && v <= py) {
-                const pr = (v - (py - ph)) / ph;
-                const jit = 0.004 * Math.sin(pr * 26);
-                if (Math.abs(u - px) <= pr * pw + jit) {
-                  r = 12; g = 22; b = 38;
-                }
-              }
-            }
-
-            // 초승달 (좌상단 유리창 안)
-            const mu = 0.238, mv = 0.185;
-            const md = Math.hypot((u - mu) / 0.022, (v - mv) / 0.042);
-            const mCut = Math.hypot((u - (mu + 0.010)) / 0.019, (v - (mv - 0.008)) / 0.036);
-            if (md <= 1.0 && mCut > 0.95) {
-              r = 255; g = 244; b = 200;
-            } else if (md < 3.4) {
-              const mh = Math.exp(-md * 0.9) * 0.34;
-              r += mh * 95; g += mh * 102; b += mh * 138;
-            }
-
-            // 창문 가장자리 얇은 성에(Frost)
-            const edgeD = Math.min(u - winX0, winX1 - u, v - winY0, winY1 - v);
-            if (edgeD < 0.018) {
-              const f = Math.pow(1 - edgeD / 0.018, 1.5) * 0.42;
-              r = r * (1 - f) + 198 * f;
-              g = g * (1 - f) + 216 * f;
-              b = b * (1 - f) + 245 * f;
-            }
-          } else if (winOuter) {
-            mat = 0;
-            const isSill = v > winY1;
-            r = isSill ? 82 : 52;
-            g = isSill ? 56 : 38;
-            b = isSill ? 44 : 34;
-            if (isSill && v < winY1 + 0.012) { ny = -0.8; nz = 0.6; r = 104; g = 74; b = 56; }
-          }
-
-          // 창틀 위 얇게 쌓인 눈 (외부 느낌)
-          if (u >= winX0 && u <= winX1 && v >= winY1 - 0.016 && v <= winY1 && !mullionV) {
-            mat = 0; r = 188; g = 206; b = 232;
-          }
-
-          // 좌/우 드레이프 커튼
-          const cWaveL = 0.014 * Math.sin(v * 11 + 0.6);
-          const cWaveR = 0.014 * Math.sin(v * 11 + 2.1);
-          const inCurtL = u >= 0.045 && u <= 0.148 + cWaveL && v >= 0.055 && v <= deskY + 0.02;
-          const inCurtR = u >= 0.852 - cWaveR && u <= 0.955 && v >= 0.055 && v <= deskY + 0.02;
-          if (inCurtL || inCurtR) {
-            mat = 0;
-            const fold = 0.56 + 0.44 * Math.sin((u + (inCurtL ? 0 : 0.03)) * 155);
-            nx = Math.cos(u * 155) * 0.5; nz = 0.86;
-            r = 86 * fold; g = 32 * fold; b = 42 * fold;
-          }
-
-          // 따뜻한 오크 나무 책상 상판 (원근감)
-          if (v >= deskY) {
-            mat = 1;
-            nx = 0; ny = -0.92; nz = 0.39;
-            const depth = clamp01((v - deskY) / (1 - deskY));
-            const pU = (u - 0.5) / (depth + 0.35);
-            const grain = noise2(pU * 14, depth * 34);
-            const plank = Math.abs(Math.sin(Math.sqrt(depth) * 18.0)) < 0.035;
-            const shade = (0.68 + 0.32 * (1 - depth * 0.35)) * (plank ? 0.62 : 1.0);
-            r = (72 + 24 * grain) * shade;
-            g = (44 + 14 * grain) * shade;
-            b = (28 + 8 * grain) * shade;
-          }
-
-          // 작은 탁상 달력 '31' (좌측 뒤편)
-          const calX0 = 0.145, calX1 = 0.252, calY0 = 0.505, calY1 = 0.692;
-          if (u >= calX0 && u <= calX1 && v >= calY0 && v <= calY1) {
-            mat = 4; ao = 0.95;
-            if (v < calY0 + 0.044) {
-              // 버밀리온 상단 띠 (DEC)
-              r = 186; g = 58; b = 46;
-              // 링 바인더
-              for (const rx of [0.172, 0.198, 0.225]) {
-                if (Math.abs(u - rx) < 0.004 && v < calY0 + 0.020) {
-                  r = 228; g = 200; b = 128;
-                }
-              }
-            } else {
-              // 아이보리 종이
-              const paperTex = noise2(u * 90, v * 90) * 8;
-              r = 236 - paperTex; g = 226 - paperTex; b = 206 - paperTex;
-              // 숫자 '31' 그리기
-              const localU = (u - (calX0 + 0.015)) / (calX1 - calX0 - 0.030);
-              const localV = (v - (calY0 + 0.068)) / 0.090;
-              if (localU >= 0 && localU < 1 && localV >= 0 && localV < 1) {
-                const gy = Math.floor(localV * 5);
-                const gx = Math.floor(localU * 11);
-                let hit = false;
-                if (gx >= 0 && gx < 5 && DIGIT_3[gy][gx] === '1') hit = true;
-                if (gx >= 6 && gx < 11 && DIGIT_1[gy][gx - 6] === '1') hit = true;
-                if (hit) { r = 42; g = 34; b = 38; }
-              }
-              if (v > calY1 - 0.016) ao *= 0.72;
-            }
-          }
-
-          // 펼친 일기장 / 새해 카드 종이 (중앙 앞쪽 원근 사다리꼴)
-          const bookDepth = clamp01((v - 0.725) / 0.195);
-          const bookHW = 0.158 + bookDepth * 0.052;
-          if (v >= 0.725 && v <= 0.922 && Math.abs(u - 0.480) <= bookHW) {
-            mat = 4; ao = 1.0;
-            const spine = Math.abs(u - 0.480);
-            if (v > 0.902) {
-              // 가죽 표지 두께
-              r = 66; g = 36; b = 32;
-            } else if (spine < 0.008) {
-              // 접힌 중앙 골
-              r = 166; g = 152; b = 132;
-            } else {
-              const shade = 0.92 + 0.08 * clamp01(spine / 0.05);
-              const pNoise = noise2(u * 80, v * 80) * 6;
-              r = (238 - pNoise) * shade;
-              g = (229 - pNoise) * shade;
-              b = (208 - pNoise) * shade;
-              // 손글씨 느낌의 잔잔한 줄
-              const linePhase = ((v - 0.745) * 34) % 1;
-              if (v > 0.748 && v < 0.875 && spine > 0.022 && spine < bookHW - 0.026) {
-                if (linePhase > 0.35 && linePhase < 0.62) {
-                  const ink = hash2(Math.floor(u * 140), Math.floor(v * 34));
-                  if (ink > 0.28) {
-                    r = 92; g = 86; b = 96;
-                  }
-                }
-              }
-              // 오른쪽 페이지 붉은 실링 포인트
-              if (Math.hypot((u - 0.584) / 0.014, (v - 0.858) / 0.022) < 1.0) {
-                r = 196; g = 60; b = 46;
-              }
-            }
-          }
-
-          // 만년필 (일기장 오른쪽 대각선 위)
-          const penDist = Math.abs((v - 0.835) + (u - 0.648) * 0.85);
-          if (u >= 0.598 && u <= 0.698 && v >= 0.770 && v <= 0.880 && penDist < 0.009) {
-            mat = 5;
-            if (u < 0.614) { r = 232; g = 196; b = 112; } // 금촉
-            else { r = 28; g = 34; b = 58; } // 네이비 바디
-          }
-
-          // 따뜻한 도자기 찻잔 (달력과 일기장 사이)
-          const cupU = 0.285;
-          const cupTop = 0.688, cupBot = 0.788;
-          const cupIn = Math.abs(u - cupU) <= 0.032 && v >= cupTop && v <= cupBot;
-          const saucerIn = Math.hypot((u - cupU) / 0.050, (v - 0.790) / 0.016) <= 1.0;
-          const handleIn = Math.hypot((u - (cupU - 0.038)) / 0.014, (v - 0.736) / 0.026) <= 1.0
-            && Math.hypot((u - (cupU - 0.038)) / 0.007, (v - 0.736) / 0.014) > 1.0;
-          if (saucerIn) { mat = 0; r = 212; g = 202; b = 186; }
-          if (handleIn) { mat = 0; r = 224; g = 212; b = 194; }
-          if (cupIn) {
-            mat = 0;
-            const cx = (u - cupU) / 0.032;
-            const shade = 0.78 + 0.22 * (1 - cx * cx * 0.8) + (cx > 0.2 ? 0.14 : -0.06);
-            nx = cx * 0.8; nz = 0.6;
-            r = 228 * shade; g = 214 * shade; b = 196 * shade;
-            // 찻잔 금테
-            if (v < cupTop + 0.016) { r = 222; g = 184; b = 102; }
-            if (Math.hypot((u - cupU) / 0.028, (v - (cupTop + 0.006)) / 0.012) <= 1.0 && v < cupTop + 0.014) {
-              r = 128; g = 68; b = 36; // 따뜻한 홍차
-            }
-          }
-
-          // 황동 촛대와 크림 양초 (우측 — 주광원)
-          const candBase = Math.hypot((u - candleU) / 0.044, (v - 0.768) / 0.020) <= 1.0;
-          const candStem = Math.abs(u - candleU) <= 0.009 && v >= 0.636 && v <= 0.768;
-          const candDish = Math.hypot((u - candleU) / 0.028, (v - 0.636) / 0.014) <= 1.0;
-          const waxBody = Math.abs(u - candleU) <= 0.017 && v >= 0.456 && v <= 0.636;
-          const wick = Math.abs(u - candleU) <= 0.003 && v >= 0.438 && v < 0.458;
-          if (candBase || candStem || candDish) {
-            mat = 5;
-            const bs = 0.72 + 0.28 * Math.sin(((u - candleU) / 0.04 + 0.5) * Math.PI);
-            r = 204 * bs; g = 160 * bs; b = 78 * bs;
-          }
-          if (waxBody) {
-            mat = 4;
-            const wx = (u - candleU) / 0.017;
-            const topGlow = Math.exp(-Math.pow((v - 0.485) / 0.055, 2));
-            const ws = 0.80 + 0.20 * (1 - Math.abs(wx));
-            r = (232 + 24 * topGlow) * ws;
-            g = (212 + 12 * topGlow) * ws;
-            b = (176 - 24 * topGlow) * ws;
-            // 살짝 흐른 촛농
-            if (Math.abs(u - (candleU - 0.010)) < 0.004 && v < 0.545) {
-              r = 248; g = 236; b = 204;
-            }
-          }
-          if (wick) { mat = 0; r = 42; g = 28; b = 22; }
-
-          // 촛불 영역 마킹
-          if (Math.hypot((u - candleU) / 0.016, (v - candleFlameV) / 0.038) <= 1.0) {
-            mat = 3; r = 255; g = 210; b = 104;
-          }
-
-          const o = idx * 3;
-          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
-          normalXYZ[o] = nx; normalXYZ[o + 1] = ny; normalXYZ[o + 2] = nz;
-          aoBuf[idx] = ao; matBuf[idx] = mat;
-        }
-      }
-
-      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([2, 3]), 132);
-
-      // 프리베이크 촛불/달빛 계수
-      const candleK = new Float32Array(N_PIX);
-      const moonK = new Float32Array(N_PIX);
-      const deskReflK = new Float32Array(N_PIX);
-
-      for (let y = 0; y < H; y++) {
-        const v = y / (H - 1);
-        for (let x = 0; x < W; x++) {
-          const u = x / (W - 1);
-          const idx = y * W + x;
-          const o = idx * 3;
-          const mat = matBuf[idx];
-          if (mat === 2 || mat === 3) continue;
-
-          const lx = candleU - u;
-          const ly = candleFlameV - v;
-          const d2 = (lx * lx) / 0.24 + (ly * ly) / 0.28;
-          if (d2 < 3.8) {
-            const nx = normalXYZ[o], ny = normalXYZ[o + 1], nz = normalXYZ[o + 2];
-            const invL = 1 / Math.max(0.08, Math.hypot(lx, ly, 0.28));
-            const ndl = Math.max(0.28, (nx * lx + ny * ly + nz * 0.28) * invL);
-            candleK[idx] = Math.exp(-d2 * 1.25) * 0.95 * ndl;
-          }
-          // 창문 달빛(쿨 블루 림 라이트)
-          const dm = Math.pow((u - 0.36) / 0.38, 2) + Math.pow((v - 0.45) / 0.44, 2);
-          if (dm < 2.2) {
-            moonK[idx] = Math.exp(-dm * 1.6) * (mat === 1 ? 0.34 : 0.18);
-          }
-          if (mat === 1) {
-            deskReflK[idx] = Math.exp(-Math.pow((u - candleU) / 0.16, 2)) * clamp01(1 - Math.abs(v - 0.78) * 3.0);
-          }
-        }
-      }
-
-      // 창밖 별 & 눈송이
-      const stars = [];
-      for (let i = 0; i < 64; i++) {
-        stars.push({
-          x: Math.floor((winX0 + 0.015 + rand() * (winX1 - winX0 - 0.03)) * (W - 1)),
-          y: Math.floor((winY0 + 0.015 + rand() * 0.34) * (H - 1)),
-          phase: rand() * Math.PI * 2,
-          spd: 1.5 + rand() * 2.5,
-          warm: rand() > 0.65,
-        });
-      }
-
-      const snow = [];
-      for (let i = 0; i < 58; i++) {
-        const near = i < 24;
-        snow.push({
-          u: winX0 + rand() * (winX1 - winX0),
-          v: winY0 + rand() * (winY1 - winY0),
-          spd: near ? 0.055 + rand() * 0.042 : 0.022 + rand() * 0.024,
-          phase: rand() * Math.PI * 2,
-          bright: near ? 1.0 : 0.6,
-        });
-      }
-
-      data = { albedoRGB, aoBuf, matBuf, edgeGlyph, candleK, moonK, deskReflK, stars, snow, candleU, candleFlameV };
-    }
-
-    return {
-      id: 'desk',
-      title: '한 해를 정리하는 밤',
-      subtitle: 'Adieu 2026 · Dec 31',
-      defaultMessage: '올 한 해도 정말 수고 많았습니다.\n지나온 날들의 온기를 잘 담아, 다가오는 새해를 따뜻하게 맞이하세요.',
-      ensureReady() { if (!data) buildAndBake(); return data; },
-      onTap(u, v, tTotal) {
-        const sx = Math.max(0.20, Math.min(0.76, u));
-        const sy = Math.max(0.11, Math.min(0.32, v));
-        spawnShootingStar(tTotal, sx, sy, 0.28, 0.13);
-        shimmerBoost = 1.0;
-        return true;
-      },
-      renderDynamic(frameRGB, st) {
-        const d = data || buildAndBake() || data;
-        const { tTotal } = st;
-        const flick = 0.88 + 0.07 * Math.sin(tTotal * 7.8) + 0.05 * Math.sin(tTotal * 13.4);
-        const amb = 0.42 + 0.14 * flick;
-        shimmerBoost = Math.max(0, shimmerBoost - 0.025);
-
-        // 가끔 자동으로 창밖 별똥별 지나감
-        if (tTotal - lastAutoStar > 11.5) {
-          lastAutoStar = tTotal;
-          spawnShootingStar(tTotal, 0.28 + (Math.sin(tTotal * 1.7) * 0.5 + 0.5) * 0.26, 0.13, 0.26, 0.12);
-        }
-
-        for (let i = 0; i < N_PIX; i++) {
-          const o = i * 3;
-          const mat = d.matBuf[i];
-          let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
-          if (mat === 2) {
-            frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
-            continue;
-          }
-          if (mat === 3) {
-            frameRGB[o] = 260 * flick; frameRGB[o + 1] = 212 * flick; frameRGB[o + 2] = 96 * flick;
-            continue;
-          }
-          const k = amb * d.aoBuf[i];
-          r *= k; g *= k; b *= k;
-
-          const ck = d.candleK[i] * flick;
-          if (ck > 0) {
-            r += ck * 198;
-            g += ck * 124;
-            b += ck * 48;
-          }
-          const mk = d.moonK[i];
-          if (mk > 0) {
-            r += mk * 62;
-            g += mk * 92;
-            b += mk * 158;
-          }
-          const dr = d.deskReflK[i] * flick;
-          if (dr > 0) {
-            r += dr * 92; g += dr * 54; b += dr * 18;
-          }
-          frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
-        }
-
-        // 창밖 반짝이는 별들
-        for (let i = 0; i < d.stars.length; i++) {
-          const s = d.stars[i];
-          const idx = s.y * W + s.x;
-          if (d.matBuf[idx] !== 2) continue;
-          const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(tTotal * s.spd + s.phase)) + shimmerBoost * 0.45;
-          const o = idx * 3;
-          if (s.warm) {
-            frameRGB[o] += 230 * tw; frameRGB[o + 1] += 205 * tw; frameRGB[o + 2] += 145 * tw;
-          } else {
-            frameRGB[o] += 195 * tw; frameRGB[o + 1] += 218 * tw; frameRGB[o + 2] += 255 * tw;
-          }
-        }
-
-        // 별똥별 렌더링
-        for (let k = shootingStars.length - 1; k >= 0; k--) {
-          const ss = shootingStars[k];
-          const p = (tTotal - ss.t0) / ss.dur;
-          if (p < 0 || p > 1) {
-            if (p > 1) shootingStars.splice(k, 1);
-            continue;
-          }
-          const headU = ss.u0 + ss.vx * p;
-          const headV = ss.v0 + ss.vy * p;
-          const alpha = Math.sin(p * Math.PI);
-          for (let t = 0; t < 18; t++) {
-            const tf = t / 18;
-            const tu = headU - ss.vx * tf * 0.34;
-            const tv = headV - ss.vy * tf * 0.34;
-            const px = Math.floor(tu * (W - 1));
-            const py = Math.floor(tv * (H - 1));
-            if (px >= 0 && px < W && py >= 0 && py < H && d.matBuf[py * W + px] === 2) {
-              const fade = (1 - tf) * alpha;
-              const o = (py * W + px) * 3;
-              frameRGB[o] += 290 * fade;
-              frameRGB[o + 1] += 265 * fade;
-              frameRGB[o + 2] += 210 * fade;
-            }
-          }
-          const hx = Math.round(headU * (W - 1));
-          const hy = Math.round(headV * (H - 1));
-          if (hx >= 0 && hx < W && hy >= 0 && hy < H && d.matBuf[hy * W + hx] === 2) {
-            addGlow(frameRGB, hx, hy, 260 * alpha, 240 * alpha, 190 * alpha, 3, 1.3);
-          }
-        }
-
-        // 창밖 잔잔한 눈
-        for (let i = 0; i < d.snow.length; i++) {
-          const s = d.snow[i];
-          const spanV = 0.530;
-          const cv = 0.085 + ((s.v - 0.085 + s.spd * tTotal) % spanV);
-          const cu = s.u + 0.008 * Math.sin(tTotal * 1.6 + s.phase);
-          const sx = Math.floor(cu * (W - 1));
-          const sy = Math.floor(cv * (H - 1));
-          if (sx >= 0 && sx < W && sy >= 0 && sy < H && d.matBuf[sy * W + sx] === 2) {
-            const o = (sy * W + sx) * 3;
-            frameRGB[o] = Math.max(frameRGB[o], 225 * s.bright);
-            frameRGB[o + 1] = Math.max(frameRGB[o + 1], 238 * s.bright);
-            frameRGB[o + 2] = Math.max(frameRGB[o + 2], 260 * s.bright);
-          }
-        }
-
-        // 찻잔 위 피어오르는 부드러운 김
-        for (let k = 0; k < 6; k++) {
-          const prog = (tTotal * 0.42 + k / 6) % 1.0;
-          const su = 0.285 + 0.008 * Math.sin(tTotal * 2.4 + k * 1.6 + prog * 5.2);
-          const sv = 0.680 - prog * 0.095;
-          const px = Math.round(su * (W - 1));
-          const py = Math.round(sv * (H - 1));
-          if (px >= 0 && px < W && py >= 0 && py < H) {
-            const fade = Math.sin(prog * Math.PI) * 76;
-            const o = (py * W + px) * 3;
-            frameRGB[o] += fade;
-            frameRGB[o + 1] += fade * 0.98;
-            frameRGB[o + 2] += fade * 1.06;
-          }
-        }
-
-        // 촛불 광채(코어 & 따뜻한 후광)
-        const cx = Math.round(d.candleU * (W - 1)) + Math.round(Math.sin(tTotal * 9.2) * 0.35);
-        const cy = Math.round(d.candleFlameV * (H - 1));
-        addGlow(frameRGB, cx, cy, 290 * flick, 205 * flick, 92 * flick, 8, 1.35);
-        addGlow(frameRGB, cx, cy - 1, 255 * flick, 240 * flick, 165 * flick, 3, 1.0);
-      },
-    };
+    return stars;
   }
 
-  // =========================================================================
-  // SCENE 1: 자정의 프라하 (Nový rok · Prague)
-  //  - 블타바강 위 카를교(석조 아치 & 고딕 교탑) + 좌상단 프라하성과 성 비투스 대성당
-  //  - 밤하늘에 피어오르는 컬러 아스키 불꽃놀이와 강물 위 실시간 빛 반사
-  //  - 탭 인터랙션: 클릭한 밤하늘 위치에서 즉시 맞춤 불꽃놀이 폭발
-  // =========================================================================
-  function createPragueScene() {
-    let data = null;
+  function drawStars(frameRGB, stars, tTotal, boost = 0) {
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tTotal * s.spd + s.phase)) + boost;
+      const o = (s.y * W + s.x) * 3;
+      frameRGB[o] += 210 * tw;
+      frameRGB[o + 1] += 220 * tw;
+      frameRGB[o + 2] += 250 * tw;
+    }
+  }
+
+  function makeSnow(rand, count, u0 = 0, u1 = 1, v0 = 0, v1 = 1) {
+    const snow = [];
+    for (let i = 0; i < count; i++) {
+      const near = i < count * 0.42;
+      snow.push({
+        u: u0 + rand() * (u1 - u0),
+        v: v0 + rand() * (v1 - v0),
+        spd: near ? 0.062 + rand() * 0.044 : 0.025 + rand() * 0.028,
+        phase: rand() * Math.PI * 2,
+        bright: near ? 1.0 : 0.62,
+      });
+    }
+    return snow;
+  }
+
+  function drawSnow(frameRGB, snow, tTotal, matBuf, onlySky = false, skyMat = 2) {
+    for (let i = 0; i < snow.length; i++) {
+      const s = snow[i];
+      const cv = (s.v + s.spd * tTotal) % 1.0;
+      const cu = (s.u + 0.011 * Math.sin(tTotal * 1.5 + s.phase) + 1.0) % 1.0;
+      const sx = Math.floor(cu * (W - 1));
+      const sy = Math.floor(cv * (H - 1));
+      const idx = sy * W + sx;
+      if (onlySky && matBuf[idx] !== skyMat) continue;
+      const o = idx * 3;
+      const add = 216 * s.bright;
+      frameRGB[o] = Math.max(frameRGB[o], add);
+      frameRGB[o + 1] = Math.max(frameRGB[o + 1], add * 1.04);
+      frameRGB[o + 2] = Math.max(frameRGB[o + 2], add * 1.12);
+    }
+  }
+
+  const FW_PALETTES = [
+    [[255, 224, 128], [255, 174, 82]],   // 샴페인 골드
+    [[255, 102, 88],  [255, 210, 120]],  // 버밀리온 & 골드
+    [[112, 198, 255], [228, 244, 255]],  // 사파이어 & 펄
+    [[98, 238, 178],  [255, 224, 132]],  // 에메랄드 & 골드
+    [[255, 168, 216], [255, 234, 170]],  // 로즈 샴페인
+  ];
+
+  function createFireworkSystem(horizonV, reflect = true) {
     const rockets = [];
     const sparks = [];
-    let nextLaunchT = 0.6;
+    let nextLaunchT = 0.2;
     let colorCycle = 0;
-
-    const FW_PALETTES = [
-      [[255, 224, 128], [255, 174, 82]],   // 샴페인 골드
-      [[255, 102, 88],  [255, 210, 120]],  // 버밀리온 & 골드
-      [[112, 198, 255], [228, 244, 255]],  // 사파이어 & 펄
-      [[98, 238, 178],  [255, 224, 132]],  // 에메랄드 & 골드
-      [[255, 170, 210], [255, 236, 170]],  // 로즈 샴페인
-    ];
 
     function explodeAt(u, v, tTotal, paletteIdx) {
       const pal = FW_PALETTES[paletteIdx % FW_PALETTES.length];
-      const count = 48;
-      const aspectY = (W * 6) / (H * 9); // 화면 비율에 맞는 원형 폭죽 보정
+      const count = 46;
+      const aspectY = (W * 6) / (H * 9);
       for (let i = 0; i < count; i++) {
-        const ring = i < 32 ? 1.0 : 0.56;
-        const ang = (i / (i < 32 ? 32 : 16)) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
-        const spd = (0.145 + Math.random() * 0.068) * ring;
+        const ring = i < 30 ? 1.0 : 0.56;
+        const ang = (i / (i < 30 ? 30 : 16)) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
+        const spd = (0.14 + Math.random() * 0.068) * ring;
         sparks.push({
-          u0: u,
-          v0: v,
+          u0: u, v0: v,
           vx: Math.cos(ang) * spd,
           vy: Math.sin(ang) * spd * aspectY * 0.68,
           t0: tTotal,
-          dur: 1.75 + Math.random() * 0.65,
+          dur: 1.7 + Math.random() * 0.6,
           col: i % 3 === 0 ? pal[1] : pal[0],
         });
       }
-      // 폭발 섬광
       sparks.push({
         u0: u, v0: v, vx: 0, vy: 0, t0: tTotal, dur: 0.55,
         col: [255, 248, 220], isFlash: true,
       });
-      if (sparks.length > 320) {
-        sparks.splice(0, sparks.length - 320);
-      }
+      if (sparks.length > 300) sparks.splice(0, sparks.length - 300);
     }
 
-    function launchRocket(targetU, targetV, tTotal) {
+    function launch(u, v, tTotal) {
       rockets.push({
-        u0: targetU + (Math.random() - 0.5) * 0.05,
-        v0: 0.61,
-        u1: targetU,
-        v1: targetV,
+        u0: u + (Math.random() - 0.5) * 0.05,
+        v0: horizonV - 0.04,
+        u1: u, v1: v,
         t0: tTotal,
-        dur: 0.72 + Math.random() * 0.25,
+        dur: 0.68 + Math.random() * 0.24,
         pal: colorCycle++,
       });
     }
 
-    function buildAndBake() {
-      const rand = makeRng(20270101);
-      const albedoRGB = new Float32Array(N_PIX * 3);
-      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=water, 2=sky, 3=warmGlow
-      const aoBuf = new Float32Array(N_PIX);
-      aoBuf.fill(1.0);
+    function updateAndDraw(frameRGB, tTotal, matBuf, autoInterval = 1.6) {
+      if (sparks.length === 0 && rockets.length === 0 && nextLaunchT < tTotal) {
+        explodeAt(0.24, 0.20, tTotal - 0.28, colorCycle++);
+        explodeAt(0.76, 0.22, tTotal - 0.12, colorCycle++);
+        nextLaunchT = tTotal + autoInterval * 0.75;
+      } else if (tTotal >= nextLaunchT) {
+        launch(0.14 + Math.random() * 0.72, 0.11 + Math.random() * 0.22, tTotal);
+        if (Math.random() > 0.5) {
+          launch(0.14 + Math.random() * 0.72, 0.10 + Math.random() * 0.21, tTotal + 0.18);
+        }
+        nextLaunchT = tTotal + autoInterval + Math.random() * 0.9;
+      }
 
-      const riverY = 0.665;
-      const bridgeTop = 0.592;
-      const bridgeBot = 0.678;
+      const maxSkyRow = Math.floor(horizonV * (H - 1));
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const rk = rockets[i];
+        const p = (tTotal - rk.t0) / rk.dur;
+        if (p >= 1) {
+          explodeAt(rk.u1, rk.v1, tTotal, rk.pal);
+          rockets.splice(i, 1);
+          continue;
+        }
+        if (p < 0) continue;
+        const ease = 1 - Math.pow(1 - p, 2);
+        const cu = rk.u0 + (rk.u1 - rk.u0) * ease;
+        const cv = rk.v0 + (rk.v1 - rk.v0) * ease;
+        addGlow(frameRGB, Math.round(cu * (W - 1)), Math.round(cv * (H - 1)), 255, 224, 150, 2, 1.0);
+        for (let t = 1; t < 7; t++) {
+          const tp = Math.max(0, ease - t * 0.032);
+          const tx = Math.round((rk.u0 + (rk.u1 - rk.u0) * tp) * (W - 1));
+          const ty = Math.round((rk.v0 + (rk.v1 - rk.v0) * tp) * (H - 1));
+          if (tx >= 0 && tx < W && ty >= 0 && ty < maxSkyRow && (!matBuf || matBuf[ty * W + tx] === 2)) {
+            const fade = (1 - t / 7) * 140;
+            const o = (ty * W + tx) * 3;
+            frameRGB[o] += fade; frameRGB[o + 1] += fade * 0.85; frameRGB[o + 2] += fade * 0.52;
+          }
+        }
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        const dt = tTotal - sp.t0;
+        if (dt > sp.dur) { sparks.splice(i, 1); continue; }
+        if (dt < 0) continue;
+        const fade = Math.pow(1 - dt / sp.dur, 1.35);
+        if (sp.isFlash) {
+          addGlow(
+            frameRGB,
+            Math.round(sp.u0 * (W - 1)),
+            Math.round(sp.v0 * (H - 1)),
+            sp.col[0] * fade * 1.1,
+            sp.col[1] * fade * 1.1,
+            sp.col[2] * fade * 1.1,
+            6, 1.1
+          );
+          continue;
+        }
+        const drag = 1 - Math.exp(-dt * 2.1);
+        const su = sp.u0 + sp.vx * drag * 0.92;
+        const sv = sp.v0 + sp.vy * drag * 0.92 + 0.072 * dt * dt;
+        const sx = Math.round(su * (W - 1));
+        const sy = Math.round(sv * (H - 1));
+        if (sx >= 0 && sx < W && sy >= 0 && sy < maxSkyRow) {
+          addGlow(
+            frameRGB, sx, sy,
+            sp.col[0] * fade * 1.15,
+            sp.col[1] * fade * 1.15,
+            sp.col[2] * fade * 1.15,
+            2, 0.85
+          );
+        }
+        if (reflect && i % 3 === 0 && sx >= 0 && sx < W) {
+          const refY = Math.round((horizonV + (horizonV - sv) * 0.48) * (H - 1));
+          if (refY >= maxSkyRow && refY < H) {
+            const rx = Math.max(0, Math.min(W - 1, sx + Math.round(Math.sin(tTotal * 6 + i) * 1.2)));
+            const o = (refY * W + rx) * 3;
+            const rf = fade * 0.56;
+            frameRGB[o] += sp.col[0] * rf;
+            frameRGB[o + 1] += sp.col[1] * rf;
+            frameRGB[o + 2] += sp.col[2] * rf;
+          }
+        }
+      }
+    }
+
+    return {
+      burst(u, v, tTotal) {
+        explodeAt(Math.max(0.08, Math.min(0.92, u)), Math.max(0.08, Math.min(horizonV - 0.16, v)), tTotal, colorCycle++);
+      },
+      updateAndDraw,
+    };
+  }
+
+  function createFlockSystem(horizonV) {
+    const birds = [];
+    return {
+      spawn(tTotal, startU, startV) {
+        for (let i = 0; i < 5; i++) {
+          birds.push({
+            u0: startU - i * 0.024,
+            v0: startV + Math.sin(i * 1.3) * 0.024,
+            spd: 0.068 + Math.random() * 0.025,
+            t0: tTotal,
+            dur: 9.0,
+            phase: i * 1.15,
+          });
+        }
+        if (birds.length > 20) birds.splice(0, birds.length - 20);
+      },
+      draw(frameRGB, tTotal) {
+        const maxY = Math.floor(horizonV * H);
+        for (let i = birds.length - 1; i >= 0; i--) {
+          const fl = birds[i];
+          const dt = tTotal - fl.t0;
+          if (dt > fl.dur) { birds.splice(i, 1); continue; }
+          const bx = Math.round((fl.u0 + fl.spd * dt) * (W - 1));
+          const by = Math.round((fl.v0 - 0.008 * dt + Math.sin(dt * 1.9 + fl.phase) * 0.012) * (H - 1));
+          const flap = Math.sin(dt * 9.0 + fl.phase) > 0 ? -1 : 0;
+          for (const [dx, dy] of [[0, 0], [-1, flap], [1, flap]]) {
+            const px = bx + dx, py = by + dy;
+            if (px >= 0 && px < W && py >= 0 && py < maxY) {
+              const o = (py * W + px) * 3;
+              frameRGB[o] = 28; frameRGB[o + 1] = 24; frameRGB[o + 2] = 42;
+            }
+          }
+        }
+      },
+    };
+  }
+
+  function createLanternSystem() {
+    const lanterns = [];
+    return {
+      spawn(u, v, tTotal) {
+        lanterns.push({
+          u0: Math.max(0.08, Math.min(0.92, u)),
+          v0: Math.max(0.28, Math.min(0.68, v)),
+          t0: tTotal,
+          dur: 10 + Math.random() * 4,
+          phase: Math.random() * Math.PI * 2,
+          spd: 0.036 + Math.random() * 0.018,
+        });
+        if (lanterns.length > 18) lanterns.shift();
+      },
+      seed(tTotal, count = 4) {
+        for (let i = 0; i < count; i++) {
+          lanterns.push({
+            u0: 0.16 + (i / Math.max(1, count - 1)) * 0.68 + (Math.random() - 0.5) * 0.06,
+            v0: 0.34 + Math.random() * 0.18,
+            t0: tTotal - Math.random() * 3,
+            dur: 12,
+            phase: Math.random() * Math.PI * 2,
+            spd: 0.025 + Math.random() * 0.012,
+          });
+        }
+      },
+      draw(frameRGB, tTotal, waterY = 1.0) {
+        for (let i = lanterns.length - 1; i >= 0; i--) {
+          const lt = lanterns[i];
+          const dt = tTotal - lt.t0;
+          if (dt > lt.dur) { lanterns.splice(i, 1); continue; }
+          if (dt < 0) continue;
+          const lu = lt.u0 + 0.024 * Math.sin(dt * 0.9 + lt.phase);
+          const lv = lt.v0 - lt.spd * dt;
+          if (lv < 0.03) { lanterns.splice(i, 1); continue; }
+          const fade = Math.min(1, dt * 1.6) * (1 - Math.pow(dt / lt.dur, 2));
+          const lx = Math.round(lu * (W - 1));
+          const ly = Math.round(lv * (H - 1));
+          addGlow(frameRGB, lx, ly, 255 * fade, 196 * fade, 92 * fade, 3, 0.95);
+          if (waterY < 0.95 && lv < waterY) {
+            const ry = Math.round((waterY + (waterY - lv) * 0.52) * (H - 1));
+            if (ry >= Math.floor(waterY * (H - 1)) && ry < H) {
+              const o = (ry * W + lx) * 3;
+              frameRGB[o] += 180 * fade * 0.45;
+              frameRGB[o + 1] += 130 * fade * 0.45;
+              frameRGB[o + 2] += 55 * fade * 0.45;
+            }
+          }
+        }
+      },
+    };
+  }
+
+  // 전통 한옥 팔작지붕(곡선 처마) 판별 헬퍼
+  function inCurvedRoof(u, v, cx, topY, botY, topHalfW, botHalfW, flare = 0.032) {
+    if (v < topY || v > botY) return false;
+    const p = (v - topY) / Math.max(0.001, botY - topY);
+    const hw = topHalfW + (botHalfW - topHalfW) * Math.pow(p, 0.85) + flare * p * p;
+    const eaveLift = Math.pow(Math.max(0, Math.abs(u - cx) / Math.max(0.01, botHalfW) - 0.65), 2) * 0.055;
+    return Math.abs(u - cx) <= hw && v <= botY - eaveLift * 0.35;
+  }
+
+  // 새벽 하늘 그라데이션 헬퍼
+  function sampleDawnSky(t) {
+    if (t < 0.46) {
+      const p = t / 0.46;
+      return [12 + p * 68, 22 + p * 26, 56 + p * 38];
+    }
+    if (t < 0.78) {
+      const p = (t - 0.46) / 0.32;
+      return [80 + p * 128, 48 + p * 64, 94 - p * 30];
+    }
+    const p = (t - 0.78) / 0.22;
+    return [208 + p * 44, 112 + p * 86, 64 + p * 38];
+  }
+
+  // =========================================================================
+  // 01. 서울 · 보신각 (Bosingak Bell Pavilion)
+  // =========================================================================
+  function createBosingakScene() {
+    let data = null;
+    const rings = [];
+    let nextAutoBell = 1.4;
+
+    function ringBell(tTotal) {
+      rings.push({ t0: tTotal, dur: 2.8 });
+      if (rings.length > 5) rings.shift();
+    }
+
+    function buildAndBake() {
+      const rand = makeRng(20270001);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX); // 0=solid, 1=snowground, 2=sky, 3=warmGlow
+      const groundY = 0.775;
 
       for (let y = 0; y < H; y++) {
         const v = y / (H - 1);
@@ -712,138 +441,118 @@
           let mat = 2;
           let r = 0, g = 0, b = 0;
 
-          // 자정 프라하 밤하늘 (딥 미드나잇 블루 → 옅은 바이올렛/남색 지평선)
-          const st = clamp01(v / riverY);
-          r = 7 + 20 * st * st;
-          g = 11 + 22 * st;
-          b = 28 + 56 * st;
+          // 깊은 겨울밤 하늘
+          const st = clamp01(v / groundY);
+          r = 8 + 18 * st; g = 13 + 22 * st; b = 34 + 52 * st;
 
-          // 원경 페트린 언덕 & 프라하성 언덕 실루엣 (성 궁전 하단과 빈틈 없이 연결)
-          const hillTop =
-            0.448 +
-            0.022 * Math.sin(u * 5.8 - 0.9) +
-            0.105 * Math.pow(Math.max(0, u - 0.45), 1.35) +
-            0.012 * Math.sin(u * 23);
-          const hillH = v < riverY && v >= hillTop;
-          if (hillH) {
-            mat = 0;
-            r = 22; g = 27; b = 44;
+          // 종로 뒤편 인왕산·북악산 희미한 능선
+          const mH = 0.565 + 0.032 * Math.sin(u * 6.4 + 0.6) + 0.016 * Math.cos(u * 17);
+          if (v >= mH && v < groundY) {
+            mat = 0; r = 20; g = 25; b = 42;
           }
 
-          // 프라하성 궁전 (좌측~중앙 언덕 위, 따뜻하게 조명된 바로크 외벽 — 언덕과 밀착)
-          if (u >= 0.14 && u <= 0.49 && v >= 0.392 && v <= 0.502) {
-            mat = 0;
-            const winC = Math.abs(Math.sin((u - 0.14) * 230)) < 0.36;
-            const winR = Math.abs(Math.sin((v - 0.40) * 145)) < 0.34;
-            if (v < 0.408) { r = 98; g = 58; b = 52; } // 테라코타 지붕
-            else {
-              r = 148; g = 116; b = 78;
-              if (winC && winR && v > 0.415 && v < 0.478) {
-                mat = 3; r = 250; g = 212; b = 128;
-              }
-            }
-          }
-
-          // 성 비투스 대성당(St. Vitus) 고딕 첨탑들 (u=0.255..0.370)
-          const inNave = u >= 0.245 && u <= 0.382 && v >= 0.335 && v <= 0.415;
-          if (inNave) {
-            mat = 0; r = 138; g = 112; b = 82;
-            const rib = Math.abs(Math.sin(u * 260)) < 0.18;
-            if (rib) { r *= 0.72; g *= 0.72; b *= 0.75; }
-          }
-          const spires = [
-            [0.268, 0.232, 0.345, 0.014],
-            [0.296, 0.238, 0.345, 0.013],
-            [0.336, 0.188, 0.345, 0.020], // 메인 시계탑/남탑
-            [0.364, 0.268, 0.345, 0.011],
-          ];
-          for (const [sx, sTop, sBot, sw] of spires) {
-            if (v >= sTop && v <= sBot) {
-              const pr = (v - sTop) / (sBot - sTop);
-              if (Math.abs(u - sx) <= pr * sw) {
-                mat = 0;
-                const lit = (u - sx) < 0 ? 1.15 : 0.78;
-                r = (v < sTop + 0.022 ? 242 : 146) * lit;
-                g = (v < sTop + 0.022 ? 204 : 118) * lit;
-                b = (v < sTop + 0.022 ? 112 : 84) * lit;
-              }
-            }
-          }
-
-          // 우측 구시가지(Malá Strana / Old Town) 테라코타 지붕과 황금빛 창문 스카이라인
-          if (u >= 0.52 && u <= 0.99 && v >= 0.48 && v < riverY) {
-            const bIdx = Math.floor((u - 0.52) / 0.052);
-            const bLoc = ((u - 0.52) % 0.052) / 0.052;
-            const rTop = 0.505 + ((bIdx * 17) % 5) * 0.012;
-            const gable = rTop - 0.018 * Math.sin(bLoc * Math.PI);
-            if (v >= gable) {
-              mat = 0;
-              if (v < rTop + 0.022) {
-                r = 112; g = 52; b = 46; // 프라하 붉은 지붕
-              } else {
-                const pal = [[74, 62, 68], [86, 68, 60], [68, 58, 70]][bIdx % 3];
-                r = pal[0]; g = pal[1]; b = pal[2];
-                const wc = (bLoc * 3) % 1;
-                const wr = ((v - rTop) * 26) % 1;
-                if (v > rTop + 0.035 && wc > 0.28 && wc < 0.72 && wr > 0.25 && wr < 0.74) {
-                  if ((bIdx * 5 + Math.floor(bLoc * 3) + Math.floor(v * 28)) % 3 !== 0) {
-                    mat = 3; r = 248; g = 200; b = 108;
-                  }
-                }
-              }
-            }
-          }
-
-          // 좌측 강변 주택 실루엣
-          if (u >= 0.0 && u <= 0.17 && v >= 0.495 && v < riverY) {
-            const bIdx = Math.floor(u / 0.042);
-            const rTop = 0.515 + ((bIdx * 13) % 3) * 0.016;
-            if (v >= rTop) {
-              mat = 0;
-              if (v < rTop + 0.020) { r = 102; g = 48; b = 46; }
-              else {
-                r = 68; g = 58; b = 64;
-                const wl = hash2(Math.floor(u * 90), Math.floor(v * 35));
-                if (wl > 0.86 && v > rTop + 0.03) { mat = 3; r = 242; g = 194; b = 106; }
-              }
-            }
-          }
-
-          // 카를교 (Charles Bridge) — 석조 아치 & 좌우 고딕 교탑
-          if (v >= bridgeTop && v <= bridgeBot) {
-            const archCount = 8;
-            const au = (u * archCount) % 1;
-            const archDist = Math.hypot((au - 0.5) / 0.36, (v - bridgeBot) / 0.056);
-            const inArchHole = v > bridgeTop + 0.028 && archDist < 1.0 && u > 0.04 && u < 0.96;
-            if (!inArchHole) {
-              mat = 0;
-              const stoneN = noise2(u * 120, v * 90);
-              const parapet = v < bridgeTop + 0.016;
-              r = (parapet ? 66 : 44) + 14 * stoneN;
-              g = (parapet ? 58 : 38) + 10 * stoneN;
-              b = (parapet ? 68 : 48) + 12 * stoneN;
-            }
-          }
-          // 카를교 좌측 말라스트라나 교탑 & 우측 구시가지 교탑
-          for (const [tx, tw, tTop] of [[0.145, 0.022, 0.435], [0.805, 0.026, 0.405]]) {
-            if (Math.abs(u - tx) <= tw && v >= tTop + 0.065 && v <= bridgeBot) {
-              mat = 0; r = 52; g = 46; b = 56;
-              if (v >= tTop + 0.095 && v <= tTop + 0.125 && Math.abs(u - tx) < 0.007) {
-                mat = 3; r = 244; g = 196; b = 108;
-              }
-            }
-            if (v >= tTop && v < tTop + 0.068 && Math.abs(u - tx) <= ((v - tTop) / 0.068) * (tw + 0.006)) {
-              mat = 0; r = 28; g = 34; b = 52;
-            }
-          }
-
-          // 블타바강 (Vltava River) — 반사 전용 머티리얼
-          if (v >= riverY) {
+          // 눈 쌓인 광장 바닥
+          if (v >= groundY) {
             mat = 1;
-            const d = clamp01((v - riverY) / (1 - riverY));
-            r = 8 + 10 * (1 - d);
-            g = 14 + 16 * (1 - d);
-            b = 34 + 30 * (1 - d);
+            const d = clamp01((v - groundY) / (1 - groundY));
+            const grain = noise2(u * 40, v * 50) * 14;
+            r = 128 - d * 42 + grain;
+            g = 140 - d * 42 + grain;
+            b = 172 - d * 36 + grain;
+          }
+
+          // 보신각 석축 기단
+          if (u >= 0.23 && u <= 0.77 && v >= 0.695 && v <= groundY) {
+            mat = 0;
+            const seam = Math.abs(Math.sin(u * 95)) < 0.08 || Math.abs(Math.sin(v * 65)) < 0.12;
+            r = seam ? 48 : 88; g = seam ? 48 : 86; b = seam ? 56 : 94;
+            if (v < 0.712) { r = 196; g = 210; b = 232; } // 기단 위 눈
+          }
+
+          // 1층 기둥 & 난간
+          if (u >= 0.26 && u <= 0.74 && v >= 0.56 && v <= 0.695) {
+            // 내부 어두운 그림자
+            if (u >= 0.29 && u <= 0.71 && v >= 0.56 && v <= 0.695) {
+              mat = 0; r = 34; g = 20; b = 18;
+            }
+            // 주황/붉은 둥근 기둥 4개
+            for (const px of [0.28, 0.41, 0.59, 0.72]) {
+              if (Math.abs(u - px) <= 0.014) {
+                mat = 0; r = 138; g = 46; b = 36;
+              }
+            }
+            // 하단 계단 난간
+            if (v >= 0.652 && v <= 0.668 && u >= 0.25 && u <= 0.75) {
+              mat = 0; r = 122; g = 44; b = 34;
+            }
+          }
+
+          // 2층 내부 & 보신각 종(중앙 황동 종)
+          if (u >= 0.30 && u <= 0.70 && v >= 0.39 && v <= 0.56) {
+            mat = 0; r = 28; g = 18; b = 16;
+            for (const px of [0.315, 0.425, 0.575, 0.685]) {
+              if (Math.abs(u - px) <= 0.012) { r = 148; g = 48; b = 38; }
+            }
+            // 단청 띠 (청록 + 주홍)
+            if (v >= 0.39 && v <= 0.412) { r = 46; g = 112; b = 96; }
+            if (v >= 0.412 && v <= 0.426) { r = 178; g = 58; b = 42; }
+            // 보신각 대종 실루엣 (사다리꼴/종형)
+            const bellP = clamp01((v - 0.435) / 0.175);
+            const bellW = 0.032 + Math.pow(bellP, 1.35) * 0.030;
+            if (v >= 0.435 && v <= 0.625 && Math.abs(u - 0.500) <= bellW) {
+              const bx = (u - 0.500) / Math.max(0.01, bellW);
+              const shade = 0.70 + 0.35 * (1 - bx * bx);
+              r = 212 * shade; g = 168 * shade; b = 82 * shade;
+              if (Math.abs(v - 0.595) < 0.008 || Math.abs(v - 0.475) < 0.007) {
+                r = 248; g = 214; b = 124;
+              }
+            }
+          }
+          // 1층까지 살짝 내려오는 보신각 종 하단
+          if (v > 0.56 && v <= 0.628) {
+            const bellP = clamp01((v - 0.435) / 0.193);
+            const bellW = 0.032 + Math.pow(bellP, 1.35) * 0.030;
+            if (Math.abs(u - 0.500) <= bellW) {
+              mat = 0;
+              const bx = (u - 0.500) / Math.max(0.01, bellW);
+              const shade = 0.72 + 0.32 * (1 - bx * bx);
+              r = 220 * shade; g = 176 * shade; b = 88 * shade;
+            }
+          }
+
+          // 현판 '普信閣' (2층 처마 아래 금빛 테두리)
+          if (u >= 0.445 && u <= 0.555 && v >= 0.365 && v <= 0.402) {
+            mat = 3; r = 244; g = 198; b = 104;
+            if (u >= 0.455 && u <= 0.545 && v >= 0.373 && v <= 0.394) {
+              mat = 0; r = 26; g = 26; b = 34;
+            }
+          }
+
+          // 1층 처마 지붕 (기와 + 흰 눈)
+          if (inCurvedRoof(u, v, 0.500, 0.478, 0.560, 0.195, 0.285, 0.045) && Math.abs(u - 0.500) > 0.115) {
+            mat = 0;
+            const tile = 0.8 + 0.2 * Math.sin(u * 210);
+            const snowTop = v < 0.502;
+            r = snowTop ? 204 : 52 * tile; g = snowTop ? 216 : 56 * tile; b = snowTop ? 236 : 72 * tile;
+          }
+          // 2층 팔작지붕 (상부 메인 기와지붕 + 흰 눈)
+          if (inCurvedRoof(u, v, 0.500, 0.235, 0.382, 0.120, 0.268, 0.055)) {
+            mat = 0;
+            const tile = 0.78 + 0.22 * Math.sin(u * 220);
+            const snowLayer = v < 0.292 + 0.006 * Math.sin(u * 35);
+            if (snowLayer) { r = 208; g = 220; b = 238; }
+            else { r = 46 * tile; g = 52 * tile; b = 68 * tile; }
+            // 용마루 금장식
+            if (v < 0.248 && Math.abs(u - 0.500) < 0.135) {
+              r = 228; g = 192; b = 114;
+            }
+          }
+
+          // 좌/우 처마 밑 초롱불
+          for (const lx of [0.295, 0.705]) {
+            if (Math.hypot((u - lx) / 0.012, (v - 0.595) / 0.025) <= 1.0) {
+              mat = 3; r = 255; g = 186; b = 96;
+            }
           }
 
           const o = idx * 3;
@@ -852,234 +561,421 @@
         }
       }
 
-      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 138);
-
-      // 밤하늘 별 좌표
-      const stars = [];
-      for (let i = 0; i < 62; i++) {
-        const sx = Math.floor(rand() * W);
-        const sy = Math.floor(rand() * Math.floor(H * 0.44));
-        if (matBuf[sy * W + sx] === 2) {
-          stars.push({ x: sx, y: sy, phase: rand() * Math.PI * 2, spd: 1.4 + rand() * 2.4 });
-        }
-      }
-
-      // 카를교 가로등 위치
-      const lamps = [];
-      for (let i = 0; i < 9; i++) {
-        lamps.push(0.08 + i * 0.105);
-      }
-
-      data = { albedoRGB, aoBuf, matBuf, edgeGlyph, stars, lamps, riverY };
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 132);
+      const stars = makeStars(rand, 52, 0.48, matBuf);
+      const snow = makeSnow(rand, 64);
+      data = { albedoRGB, matBuf, edgeGlyph, stars, snow };
     }
 
     return {
-      id: 'prague',
-      title: '자정의 프라하',
-      subtitle: 'Nový rok · Prague',
-      defaultMessage: '블타바강 위로 새해의 첫 불꽃이 피어오릅니다.\n새해에는 웃음과 행운이 오래도록 머물기를 바랍니다. Šťastný nový rok!',
+      id: 'bosingak',
+      num: '01/10',
+      region: '서울',
+      title: '서울 · 보신각',
+      titles: {
+        ko: '서울 · 보신각',
+        en: 'Seoul · Bosingak Bell',
+        es: 'Seúl · Bosingak',
+        cs: 'Soul · Bosingak',
+      },
+      subtitle: '01/10 · 서울 · 보신각',
+      ambience: 'quiet',
+      tapSound: 'bell',
+      defaultMessage: '서른세 번의 제야의 종소리와 함께 한 해를 보냅니다.\n묵은 걱정은 모두 내려놓고, 평안하고 힘찬 새해를 맞이하시길 바랍니다.',
+      messages: {
+        ko: '서른세 번의 제야의 종소리와 함께 한 해를 보냅니다.\n묵은 걱정은 모두 내려놓고, 평안하고 힘찬 새해를 맞이하시길 바랍니다.',
+        en: 'As Bosingak rings thirty-three times to bid farewell to the year,\nmay you leave worries behind and welcome a peaceful, bright 2027.',
+        es: 'Con las treinta y tres campanadas de Bosingak despedimos el año.\nDeja atrás las preocupaciones y recibe un 2027 lleno de paz y fuerza.',
+        cs: 'Třiatřicet úderů zvonu Bosingak provází konec starého roku.\nOdložte všechny starosti a vykročte do klidného a radostného roku 2027.',
+      },
       ensureReady() { if (!data) buildAndBake(); return data; },
-      onTap(u, v, tTotal) {
-        const tu = Math.max(0.08, Math.min(0.92, u));
-        const tv = Math.max(0.08, Math.min(0.46, v));
-        explodeAt(tu, tv, tTotal, colorCycle++);
+      onTap(_u, _v, tTotal) {
+        ringBell(tTotal);
         return true;
       },
       renderDynamic(frameRGB, st) {
         const d = data || buildAndBake() || data;
         const { tTotal } = st;
-
-        // 자동 불꽃 발사 (처음 진입할 때 바로 피어오르는 불꽃 2개 포함)
-        if (sparks.length === 0 && rockets.length === 0 && nextLaunchT < tTotal) {
-          explodeAt(0.62, 0.20, tTotal - 0.32, colorCycle++);
-          explodeAt(0.20, 0.22, tTotal - 0.14, colorCycle++);
-          nextLaunchT = tTotal + 1.15;
-        } else if (tTotal >= nextLaunchT) {
-          const tu = 0.14 + Math.random() * 0.72;
-          const tv = 0.11 + Math.random() * 0.24;
-          launchRocket(tu, tv, tTotal);
-          if (Math.random() > 0.45) {
-            launchRocket(0.14 + Math.random() * 0.72, 0.10 + Math.random() * 0.22, tTotal + 0.18);
-          }
-          nextLaunchT = tTotal + 1.35 + Math.random() * 1.05;
+        if (tTotal >= nextAutoBell) {
+          ringBell(tTotal);
+          nextAutoBell = tTotal + 4.8;
         }
 
-        // 베이스 복사 + 강물 가로 잔물결 베이스 (대각선 줄무늬 제거)
-        for (let y = 0; y < H; y++) {
-          const v = y / (H - 1);
-          const rowWave = 0.62 + 0.38 * Math.sin(y * 1.85 + tTotal * 3.2);
-          for (let x = 0; x < W; x++) {
-            const idx = y * W + x;
-            const o = idx * 3;
-            const mat = d.matBuf[idx];
-            let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
-            if (mat === 1) {
-              const depth = clamp01((v - d.riverY) / (1 - d.riverY));
-              const castleRef = Math.exp(-Math.pow((x / (W - 1) - 0.31) / 0.16, 2)) * (1 - depth * 0.68);
-              const bridgeRef = Math.exp(-Math.pow((x / (W - 1) - 0.68) / 0.22, 2)) * (1 - depth * 0.72);
-              const rip = rowWave * (0.72 + 0.28 * Math.sin(x * 0.28 - tTotal * 1.4 + y * 0.15));
-              r += (castleRef * 92 + bridgeRef * 54) * rip;
-              g += (castleRef * 68 + bridgeRef * 40) * rip;
-              b += (castleRef * 34 + bridgeRef * 26) * rip;
-            }
-            frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
-          }
-        }
+        frameRGB.set(d.albedoRGB);
+        drawStars(frameRGB, d.stars, tTotal);
 
-        // 밤하늘 별 반짝임
-        for (let i = 0; i < d.stars.length; i++) {
-          const s = d.stars[i];
-          const tw = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tTotal * s.spd + s.phase));
-          const o = (s.y * W + s.x) * 3;
-          frameRGB[o] += 210 * tw;
-          frameRGB[o + 1] += 222 * tw;
-          frameRGB[o + 2] += 250 * tw;
-        }
+        const flick = 0.88 + 0.12 * Math.sin(tTotal * 5.2);
+        addGlow(frameRGB, Math.round(W * 0.295), Math.round(H * 0.595), 255 * flick, 178 * flick, 82 * flick, 6, 0.85);
+        addGlow(frameRGB, Math.round(W * 0.705), Math.round(H * 0.595), 255 * flick, 178 * flick, 82 * flick, 6, 0.85);
+        addGlow(frameRGB, Math.round(W * 0.500), Math.round(H * 0.540), 210 * flick, 166 * flick, 78 * flick, 9, 0.6);
 
-        // 프라하성 은은한 야간 조명 후광
-        const castlePulse = 0.85 + 0.15 * Math.sin(tTotal * 1.4);
-        addGlow(frameRGB, Math.round(W * 0.33), Math.round(H * 0.40), 165 * castlePulse, 128 * castlePulse, 66 * castlePulse, 11, 0.45);
-
-        // 카를교 가로등 & 강물 수직 반사
-        for (let i = 0; i < d.lamps.length; i++) {
-          const lu = d.lamps[i];
-          const lx = Math.round(lu * (W - 1));
-          const ly = Math.round(0.582 * (H - 1));
-          const flick = 0.88 + 0.12 * Math.sin(tTotal * 3.8 + i * 1.7);
-          addGlow(frameRGB, lx, ly, 250 * flick, 198 * flick, 96 * flick, 3, 0.85);
-          // 강물에 길게 내려앉는 불빛
-          for (let ry = Math.ceil(d.riverY * (H - 1)); ry < H; ry++) {
-            const p = (ry / (H - 1) - d.riverY) / (1 - d.riverY);
-            const sx = lx + Math.round(Math.sin(ry * 0.9 + tTotal * 4.2 + i) * (0.8 + p * 1.4));
-            if (sx >= 0 && sx < W) {
-              const fade = Math.exp(-p * 2.8) * (0.65 + 0.35 * Math.sin(ry * 1.9 + tTotal * 5.2)) * 0.85;
-              const o = (ry * W + sx) * 3;
-              frameRGB[o] += 210 * fade;
-              frameRGB[o + 1] += 155 * fade;
-              frameRGB[o + 2] += 70 * fade;
-            }
-          }
-        }
-
-        // 로켓 상승 궤적
-        for (let i = rockets.length - 1; i >= 0; i--) {
-          const rk = rockets[i];
-          const p = (tTotal - rk.t0) / rk.dur;
-          if (p >= 1) {
-            explodeAt(rk.u1, rk.v1, tTotal, rk.pal);
-            rockets.splice(i, 1);
-            continue;
-          }
+        // 보신각 종소리 황금빛 동심원 파동
+        const cx = Math.round(W * 0.500);
+        const cy = Math.round(H * 0.535);
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const rg = rings[i];
+          const p = (tTotal - rg.t0) / rg.dur;
+          if (p > 1) { rings.splice(i, 1); continue; }
           if (p < 0) continue;
-          const ease = 1 - Math.pow(1 - p, 2);
-          const cu = rk.u0 + (rk.u1 - rk.u0) * ease;
-          const cv = rk.v0 + (rk.v1 - rk.v0) * ease;
-          const rx = Math.round(cu * (W - 1));
-          const ry = Math.round(cv * (H - 1));
-          addGlow(frameRGB, rx, ry, 255, 224, 150, 2, 1.0);
-          for (let t = 1; t < 7; t++) {
-            const tp = Math.max(0, ease - t * 0.032);
-            const tx = Math.round((rk.u0 + (rk.u1 - rk.u0) * tp) * (W - 1));
-            const ty = Math.round((rk.v0 + (rk.v1 - rk.v0) * tp) * (H - 1));
-            if (tx >= 0 && tx < W && ty >= 0 && ty < H && d.matBuf[ty * W + tx] === 2) {
-              const fade = (1 - t / 7) * 145;
-              const o = (ty * W + tx) * 3;
-              frameRGB[o] += fade; frameRGB[o + 1] += fade * 0.85; frameRGB[o + 2] += fade * 0.52;
-            }
-          }
-        }
-
-        // 불꽃 스파크 & 강물 반사
-        for (let i = sparks.length - 1; i >= 0; i--) {
-          const sp = sparks[i];
-          const dt = tTotal - sp.t0;
-          if (dt > sp.dur) {
-            sparks.splice(i, 1);
-            continue;
-          }
-          if (dt < 0) continue;
-          const p = dt / sp.dur;
-          const fade = Math.pow(1 - p, 1.35);
-
-          if (sp.isFlash) {
-            const fx = Math.round(sp.u0 * (W - 1));
-            const fy = Math.round(sp.v0 * (H - 1));
-            addGlow(frameRGB, fx, fy, sp.col[0] * fade * 1.15, sp.col[1] * fade * 1.15, sp.col[2] * fade * 1.15, 7, 1.2);
-            continue;
-          }
-
-          const drag = 1 - Math.exp(-dt * 2.1);
-          const su = sp.u0 + sp.vx * drag * 0.92;
-          const sv = sp.v0 + sp.vy * drag * 0.92 + 0.072 * dt * dt;
-          const sx = Math.round(su * (W - 1));
-          const sy = Math.round(sv * (H - 1));
-          if (sx >= 0 && sx < W && sy >= 0 && sy < Math.floor(d.riverY * (H - 1))) {
-            addGlow(frameRGB, sx, sy, sp.col[0] * fade * 1.2, sp.col[1] * fade * 1.2, sp.col[2] * fade * 1.2, 2, 0.9);
-            // 짧은 꼬리 잔상
-            const prevDt = Math.max(0, dt - 0.08);
-            const pDrag = 1 - Math.exp(-prevDt * 2.1);
-            const pu = sp.u0 + sp.vx * pDrag * 0.92;
-            const pv = sp.v0 + sp.vy * pDrag * 0.92 + 0.072 * prevDt * prevDt;
-            const px = Math.round(pu * (W - 1));
-            const py = Math.round(pv * (H - 1));
+          const rad = 0.05 + p * 0.44;
+          const alpha = Math.pow(1 - p, 1.45) * 195;
+          for (let a = 0; a < 64; a++) {
+            const ang = (a / 64) * Math.PI * 2;
+            const px = cx + Math.round(Math.cos(ang) * rad * W);
+            const py = cy + Math.round(Math.sin(ang) * rad * H * 0.64);
             if (px >= 0 && px < W && py >= 0 && py < H) {
               const o = (py * W + px) * 3;
-              frameRGB[o] += sp.col[0] * fade * 0.65;
-              frameRGB[o + 1] += sp.col[1] * fade * 0.65;
-              frameRGB[o + 2] += sp.col[2] * fade * 0.65;
-            }
-          }
-          // 강물 위 불꽃 색 반사 (희미하게 흔들리는 빛)
-          if (i % 3 === 0 && sx >= 0 && sx < W) {
-            const refY = Math.round((d.riverY + (d.riverY - sv) * 0.48) * (H - 1));
-            if (refY >= Math.ceil(d.riverY * (H - 1)) && refY < H) {
-              const wob = Math.round(Math.sin(tTotal * 7 + i) * 1.2);
-              const rx = Math.max(0, Math.min(W - 1, sx + wob));
-              const o = (refY * W + rx) * 3;
-              const rf = fade * 0.58;
-              frameRGB[o] += sp.col[0] * rf;
-              frameRGB[o + 1] += sp.col[1] * rf;
-              frameRGB[o + 2] += sp.col[2] * rf;
+              frameRGB[o] += alpha;
+              frameRGB[o + 1] += alpha * 0.82;
+              frameRGB[o + 2] += alpha * 0.40;
             }
           }
         }
+
+        drawSnow(frameRGB, d.snow, tTotal, d.matBuf, false);
       },
     };
   }
 
   // =========================================================================
-  // SCENE 2: 새해 첫 아침 (First Sunrise · Jan 1)
-  //  - 깊은 인디고 새벽하늘 → 버밀리온/앰버/샴페인 골드 일출 그라데이션
-  //  - 눈 덮인 원경 능선, 잔잔한 겨울 바다와 황금빛 윤슬(햇빛 반사 길)
-  //  - 천천히 떠가는 새벽 구름과 탭 시 날아오르는 새 떼 + 빛 파동
+  // 02. 서울 · 남산타워 (N Seoul Tower)
   // =========================================================================
-  function createSunriseScene() {
+  function createNamsanScene() {
     let data = null;
-    let pulseT0 = -10;
-    const flocks = [];
-
-    function spawnFlock(tTotal, startU, startV) {
-      for (let i = 0; i < 5; i++) {
-        flocks.push({
-          u0: startU - i * 0.022,
-          v0: startV + Math.sin(i * 1.3) * 0.025,
-          spd: 0.065 + Math.random() * 0.025,
-          t0: tTotal,
-          dur: 9.0,
-          phase: i * 1.1,
-        });
-      }
-      if (flocks.length > 20) flocks.splice(0, flocks.length - 20);
-    }
+    const fw = createFireworkSystem(0.68, false);
 
     function buildAndBake() {
-      const rand = makeRng(20270102);
+      const rand = makeRng(20270002);
       const albedoRGB = new Float32Array(N_PIX * 3);
-      const matBuf = new Uint8Array(N_PIX); // 0=ridge, 1=water, 2=sky
-      const aoBuf = new Float32Array(N_PIX);
-      aoBuf.fill(1.0);
+      const matBuf = new Uint8Array(N_PIX);
 
-      const horizonY = 0.620;
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          const st = clamp01(v / 0.72);
+          r = 8 + 20 * st * st; g = 12 + 22 * st; b = 32 + 54 * st;
+
+          // 먼 서울 강북/강남 야경 스카이라인
+          if (v >= 0.59 && v < 0.74) {
+            const bIdx = Math.floor(u * 38);
+            const bTop = 0.61 + ((bIdx * 17 + 3) % 7) * 0.014;
+            if (v >= bTop) {
+              mat = 0; r = 24; g = 28; b = 46;
+              const lit = hash2(Math.floor(u * 130), Math.floor(v * 60));
+              if (lit > 0.74 && v > bTop + 0.012) {
+                mat = 3;
+                const warm = lit > 0.86;
+                r = warm ? 248 : 168; g = warm ? 204 : 210; b = warm ? 116 : 252;
+              }
+            }
+          }
+
+          // 한강 야경 리본
+          if (v >= 0.74 && v < 0.80) {
+            mat = 1;
+            const d = clamp01((v - 0.74) / 0.06);
+            r = 14 + 8 * (1 - d); g = 20 + 12 * (1 - d); b = 48 + 22 * (1 - d);
+          }
+
+          // 남산 정상 언덕 실루엣
+          const hill = 0.81 - 0.31 * Math.exp(-Math.pow((u - 0.50) / 0.25, 2)) - 0.02 * Math.sin(u * 18);
+          if (v >= hill) {
+            mat = 0;
+            const ridge = (v - hill) < 0.02;
+            r = ridge ? 38 : 14; g = ridge ? 44 : 20; b = ridge ? 64 : 34;
+            // 남산 아래 흩어진 서울 불빛
+            if (v > 0.79) {
+              const city = hash2(Math.floor(u * 115), Math.floor(v * 52));
+              if (city > 0.84) {
+                mat = 3; r = 246; g = 198; b = 108;
+              }
+            }
+          }
+
+          // N서울타워 (기둥 + 전망대 포드 + 상부 첨탑)
+          const tx = 0.500;
+          if (Math.abs(u - tx) <= 0.022 && v >= 0.45 && v <= 0.52) {
+            mat = 0; r = 72; g = 78; b = 96; // 팔각정/타워 기단
+          }
+          if (Math.abs(u - tx) <= 0.008 && v >= 0.285 && v <= 0.49) {
+            mat = 0; r = 178; g = 188; b = 212;
+          }
+          // 전망대 링 (2단)
+          if (v >= 0.245 && v <= 0.292 && Math.abs(u - tx) <= 0.032) {
+            const pod = v < 0.268 ? 1.0 : 0.78;
+            mat = 3; r = 246 * pod; g = 210 * pod; b = 128 * pod;
+            if (v >= 0.258 && v <= 0.270) { r = 102; g = 196; b = 255; } // 시그니처 블루 링
+          }
+          // 타워 상부 붉은/금색 안테나 첨탑
+          if (v >= 0.135 && v < 0.245 && Math.abs(u - tx) <= 0.003 + ((v - 0.135) / 0.11) * 0.009) {
+            mat = 0; r = 218; g = 224; b = 238;
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 140);
+      const stars = makeStars(rand, 58, 0.50, matBuf);
+      data = { albedoRGB, matBuf, edgeGlyph, stars };
+    }
+
+    return {
+      id: 'namsan',
+      num: '02/10',
+      region: '서울',
+      title: '서울 · 남산타워',
+      titles: {
+        ko: '서울 · 남산타워',
+        en: 'Seoul · Namsan Tower',
+        es: 'Seúl · Torre Namsan',
+        cs: 'Soul · Věž Namsan',
+      },
+      subtitle: '02/10 · 서울 · 남산타워',
+      ambience: 'city',
+      tapSound: 'firework',
+      defaultMessage: '서울의 밤하늘을 수놓는 불빛처럼,\n다가오는 2027년에는 반짝이는 일들이 매일 찾아오길 응원합니다.',
+      messages: {
+        ko: '서울의 밤하늘을 수놓는 불빛처럼,\n다가오는 2027년에는 반짝이는 일들이 매일 찾아오길 응원합니다.',
+        en: 'Like the city lights shimmering beneath Namsan Tower,\nmay sparkling moments find you every single day of 2027.',
+        es: 'Como las luces que iluminan el cielo nocturno de Seúl,\nque cada día de 2027 llegue lleno de momentos brillantes.',
+        cs: 'Jako světla, která rozzáří noční oblohu nad Soulem,\nkéž vám rok 2027 přináší zářivé chvíle každý den.',
+      },
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      onTap(u, v, tTotal) {
+        fw.burst(u, v, tTotal);
+        return true;
+      },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal } = st;
+        frameRGB.set(d.albedoRGB);
+        drawStars(frameRGB, d.stars, tTotal);
+
+        // N서울타워 전망대 색상 호흡(청명한 블루 → 샴페인 골드)
+        const pulse = 0.5 + 0.5 * Math.sin(tTotal * 1.1);
+        addGlow(
+          frameRGB,
+          Math.round(W * 0.500),
+          Math.round(H * 0.268),
+          95 + pulse * 145,
+          175 + pulse * 30,
+          245 - pulse * 105,
+          8, 1.1
+        );
+        // 정상 항공등 깜빡임
+        const beacon = 0.4 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(tTotal * 4.2), 3);
+        addGlow(frameRGB, Math.round(W * 0.500), Math.round(H * 0.132), 255 * beacon, 72 * beacon, 68 * beacon, 4, 1.2);
+
+        // 한강 불빛 일렁임
+        for (let x = 0; x < W; x += 3) {
+          const sh = 0.45 + 0.55 * Math.sin(x * 0.35 + tTotal * 3.1);
+          if (sh > 0.7) {
+            const ry = Math.round(0.77 * (H - 1));
+            const o = (ry * W + x) * 3;
+            frameRGB[o] += 135 * sh; frameRGB[o + 1] += 108 * sh; frameRGB[o + 2] += 60 * sh;
+          }
+        }
+
+        fw.updateAndDraw(frameRGB, tTotal, d.matBuf, 1.7);
+      },
+    };
+  }
+
+  // =========================================================================
+  // 03. 서울 · 경복궁 (Gyeongbokgung Geunjeongjeon in Snow)
+  // =========================================================================
+  function createGyeongbokgungScene() {
+    let data = null;
+    const starsList = [];
+    const shooting = [];
+    let lastAuto = -10;
+
+    function buildAndBake() {
+      const rand = makeRng(20270003);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX);
+      const courtY = 0.735;
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          const st = clamp01(v / courtY);
+          r = 9 + 18 * st; g = 14 + 24 * st; b = 36 + 56 * st;
+
+          // 초승달 (좌상단)
+          const mu = 0.16, mv = 0.18;
+          const md = Math.hypot((u - mu) / 0.022, (v - mv) / 0.042);
+          const mCut = Math.hypot((u - (mu + 0.010)) / 0.019, (v - (mv - 0.008)) / 0.036);
+          if (md <= 1.0 && mCut > 0.95) { r = 255; g = 246; b = 205; }
+          else if (md < 3.0) {
+            const mh = Math.exp(-md * 0.9) * 0.30;
+            r += mh * 90; g += mh * 100; b += mh * 140;
+          }
+
+          // 북악산 능선 (경복궁 뒤편)
+          const bukak = 0.45 - 0.13 * Math.exp(-Math.pow((u - 0.48) / 0.32, 2)) - 0.025 * Math.sin(u * 14);
+          if (v >= bukak && v < courtY) {
+            mat = 0;
+            const snowCrest = (v - bukak) < 0.022;
+            r = snowCrest ? 110 : 22; g = snowCrest ? 124 : 28; b = snowCrest ? 156 : 48;
+          }
+
+          // 눈 쌓인 근정전 마당(조정) & 품계석
+          if (v >= courtY) {
+            mat = 1;
+            const grain = noise2(u * 42, v * 48) * 14;
+            const path = Math.abs(u - 0.50) < 0.055;
+            r = (path ? 168 : 132) + grain;
+            g = (path ? 178 : 146) + grain;
+            b = (path ? 204 : 182) + grain;
+            for (const py of [0.78, 0.83, 0.89]) {
+              for (const px of [0.39, 0.61]) {
+                if (Math.abs(u - px) < 0.008 && Math.abs(v - py) < 0.015) {
+                  mat = 0; r = 74; g = 74; b = 84;
+                }
+              }
+            }
+          }
+
+          // 2단 석조 월대(테라스)
+          if (u >= 0.16 && u <= 0.84 && v >= 0.66 && v <= courtY) {
+            mat = 0;
+            const snow = v < 0.674 || Math.abs(v - 0.702) < 0.009;
+            r = snow ? 202 : 98; g = snow ? 214 : 96; b = snow ? 236 : 108;
+            if (Math.abs(u - 0.50) < 0.045) { r = 132; g = 122; b = 116; } // 어도
+          }
+
+          // 근정전 본체(하층/상층 기둥 & 은은한 창호 조명)
+          if (u >= 0.21 && u <= 0.79 && v >= 0.545 && v <= 0.66) {
+            mat = 0;
+            const col = Math.abs(Math.sin((u - 0.21) * 110)) < 0.24;
+            if (col) { r = 148; g = 52; b = 40; }
+            else { mat = 3; r = 214; g = 158; b = 88; }
+          }
+          if (u >= 0.27 && u <= 0.73 && v >= 0.425 && v <= 0.49) {
+            mat = 0;
+            const col = Math.abs(Math.sin((u - 0.27) * 105)) < 0.25;
+            if (col) { r = 146; g = 52; b = 40; }
+            else { mat = 3; r = 204; g = 150; b = 82; }
+          }
+
+          // 하층 처마 지붕 + 상층 중층 팔작지붕 (하얀 눈 이불)
+          if (inCurvedRoof(u, v, 0.500, 0.485, 0.558, 0.24, 0.34, 0.048)) {
+            mat = 0;
+            const snow = v < 0.515;
+            r = snow ? 212 : 48; g = snow ? 224 : 54; b = snow ? 244 : 74;
+          }
+          if (inCurvedRoof(u, v, 0.500, 0.295, 0.428, 0.145, 0.292, 0.056)) {
+            mat = 0;
+            const snow = v < 0.352;
+            const tile = 0.8 + 0.2 * Math.sin(u * 230);
+            r = snow ? 216 : 44 * tile; g = snow ? 228 : 50 * tile; b = snow ? 246 : 68 * tile;
+            if (v < 0.310 && Math.abs(u - 0.500) < 0.155) { r = 224; g = 232; b = 248; }
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 136);
+      starsList.push(...makeStars(rand, 58, 0.42, matBuf));
+      const snow = makeSnow(rand, 60);
+      data = { albedoRGB, matBuf, edgeGlyph, snow };
+    }
+
+    return {
+      id: 'gyeongbokgung',
+      num: '03/10',
+      region: '서울',
+      title: '서울 · 경복궁',
+      titles: {
+        ko: '서울 · 경복궁',
+        en: 'Seoul · Gyeongbokgung',
+        es: 'Seúl · Gyeongbokgung',
+        cs: 'Soul · Palác Kjongbokkung',
+      },
+      subtitle: '03/10 · 서울 · 경복궁',
+      ambience: 'quiet',
+      tapSound: 'star',
+      defaultMessage: '하얀 눈이 소복이 쌓인 고궁의 고요한 겨울밤처럼,\n올 한 해 수고한 마음에 따뜻한 쉼과 온기가 가득하길 바랍니다.',
+      messages: {
+        ko: '하얀 눈이 소복이 쌓인 고궁의 고요한 겨울밤처럼,\n올 한 해 수고한 마음에 따뜻한 쉼과 온기가 가득하길 바랍니다.',
+        en: 'Like a quiet snowy winter night at Gyeongbokgung Palace,\nmay your heart find gentle rest and lasting warmth after this year.',
+        es: 'Como una tranquila noche de nieve en el palacio Gyeongbokgung,\nque tu corazón encuentre descanso sereno y calidez este nuevo año.',
+        cs: 'Jako tichá zasněžená noc v paláci Kjongbokkung,\nkéž vaše srdce najde po celém roce klidný odpočinek a hřejivé teplo.',
+      },
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      onTap(u, v, tTotal) {
+        shooting.push({ u0: Math.max(0.12, Math.min(0.75, u)), v0: Math.max(0.08, Math.min(0.28, v)), t0: tTotal, dur: 1.2 });
+        return true;
+      },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal } = st;
+        if (tTotal - lastAuto > 9.5) {
+          lastAuto = tTotal;
+          shooting.push({ u0: 0.25 + Math.random() * 0.3, v0: 0.10, t0: tTotal, dur: 1.2 });
+        }
+        frameRGB.set(d.albedoRGB);
+        drawStars(frameRGB, starsList, tTotal);
+
+        // 월대 야간 경관 조명
+        const warm = 0.85 + 0.15 * Math.sin(tTotal * 1.6);
+        addGlow(frameRGB, Math.round(W * 0.50), Math.round(H * 0.60), 215 * warm, 162 * warm, 88 * warm, 10, 0.5);
+
+        // 별똥별
+        for (let i = shooting.length - 1; i >= 0; i--) {
+          const ss = shooting[i];
+          const p = (tTotal - ss.t0) / ss.dur;
+          if (p > 1) { shooting.splice(i, 1); continue; }
+          if (p < 0) continue;
+          const alpha = Math.sin(p * Math.PI);
+          const hu = ss.u0 + 0.28 * p;
+          const hv = ss.v0 + 0.14 * p;
+          for (let t = 0; t < 16; t++) {
+            const tf = t / 16;
+            const px = Math.floor((hu - 0.11 * tf) * (W - 1));
+            const py = Math.floor((hv - 0.055 * tf) * (H - 1));
+            if (px >= 0 && px < W && py >= 0 && py < H && d.matBuf[py * W + px] === 2) {
+              const f = (1 - tf) * alpha;
+              const o = (py * W + px) * 3;
+              frameRGB[o] += 270 * f; frameRGB[o + 1] += 250 * f; frameRGB[o + 2] += 205 * f;
+            }
+          }
+        }
+        drawSnow(frameRGB, d.snow, tTotal, d.matBuf, false);
+      },
+    };
+  }
+
+  // =========================================================================
+  // 04. 강원 · 정동진 (Jeongdongjin East Sea Sunrise & Pine)
+  // =========================================================================
+  function createJeongdongjinScene() {
+    let data = null;
+    let pulseT0 = -10;
+    const flock = createFlockSystem(0.62);
+
+    function buildAndBake() {
+      const rand = makeRng(20270004);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX);
+      const horizonY = 0.62;
 
       for (let y = 0; y < H; y++) {
         const v = y / (H - 1);
@@ -1090,58 +986,29 @@
           let r = 0, g = 0, b = 0;
 
           if (v < horizonY) {
-            // 새벽 하늘 수직 그라데이션 (인디고 → 플럼/버밀리온 → 골드)
-            const t = clamp01(v / horizonY);
-            if (t < 0.48) {
-              const p = t / 0.48;
-              r = 14 + p * 68;
-              g = 24 + p * 26;
-              b = 58 + p * 36;
-            } else if (t < 0.80) {
-              const p = (t - 0.48) / 0.32;
-              r = 82 + p * 124;
-              g = 50 + p * 62;
-              b = 94 - p * 28;
-            } else {
-              const p = (t - 0.80) / 0.20;
-              r = 206 + p * 46;
-              g = 112 + p * 84;
-              b = 66 + p * 36;
-            }
-
-            // 좌/우 눈 덮인 설산 실루엣 (해가 뜨는 중앙은 탁 트인 수평선)
-            const leftPeak =
-              0.15 * Math.exp(-Math.pow((u - 0.08) / 0.14, 2)) +
-              0.08 * Math.exp(-Math.pow((u - 0.25) / 0.10, 2));
-            const rightPeak =
-              0.16 * Math.exp(-Math.pow((u - 0.92) / 0.15, 2)) +
-              0.09 * Math.exp(-Math.pow((u - 0.74) / 0.11, 2));
-            const ridgeFar =
-              horizonY - leftPeak - rightPeak - 0.012 * Math.sin(u * 21 + 0.5);
-            const ridgeNear =
-              horizonY -
-              0.11 * Math.exp(-Math.pow((u - 0.03) / 0.11, 2)) -
-              0.12 * Math.exp(-Math.pow((u - 0.97) / 0.12, 2)) -
-              0.008 * Math.cos(u * 31);
-            if (v >= ridgeFar && (leftPeak > 0.015 || rightPeak > 0.015)) {
-              mat = 0;
-              const edgeGlow = Math.exp(-Math.abs(u - 0.5) * 3.8);
-              const snow = (v - ridgeFar) < 0.024;
-              r = (snow ? 190 : 48) + edgeGlow * 72;
-              g = (snow ? 152 : 38) + edgeGlow * 36;
-              b = (snow ? 154 : 66) + edgeGlow * 14;
-            }
-            if (v >= ridgeNear && (u < 0.24 || u > 0.76)) {
-              mat = 0;
-              r = 26; g = 28; b = 46;
-            }
+            [r, g, b] = sampleDawnSky(clamp01(v / horizonY));
           } else {
-            // 잔잔한 새해 첫 겨울 바다
             mat = 1;
             const d = clamp01((v - horizonY) / (1 - horizonY));
-            r = 164 - d * 128;
-            g = 96 - d * 68;
-            b = 76 - d * 24;
+            r = 166 - d * 126; g = 98 - d * 68; b = 78 - d * 28;
+          }
+
+          // 좌측 해변 언덕 & 모래사장
+          if (u < 0.29 && v > 0.60) {
+            const sandTop = 0.61 + u * 0.26;
+            if (v >= sandTop) { mat = 0; r = 46; g = 34; b = 36; }
+          }
+          // 해변 기차역/정동진 소나무 실루엣
+          const trunk = Math.abs(u - (0.145 + 0.025 * Math.sin(v * 14))) < 0.011 && v >= 0.34 && v <= 0.68;
+          const canopy1 = Math.hypot((u - 0.16) / 0.095, (v - 0.33) / 0.048) <= 1.0;
+          const canopy2 = Math.hypot((u - 0.23) / 0.068, (v - 0.39) / 0.036) <= 1.0;
+          if (trunk || canopy1 || canopy2) {
+            mat = 0;
+            r = 16; g = 22; b = 30;
+          }
+          // 우측 작은 해안 바위
+          if (u > 0.78 && v > horizonY - 0.045 * Math.exp(-Math.pow((u - 0.88) / 0.08, 2))) {
+            mat = 0; r = 24; g = 24; b = 36;
           }
 
           const o = idx * 3;
@@ -1151,50 +1018,44 @@
       }
 
       const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2]), 145);
-
-      const stars = [];
-      for (let i = 0; i < 28; i++) {
-        stars.push({
-          x: Math.floor(rand() * W),
-          y: Math.floor(rand() * Math.floor(H * 0.26)),
-          phase: rand() * Math.PI * 2,
-        });
-      }
-
-      const motes = [];
-      for (let i = 0; i < 26; i++) {
-        motes.push({
-          u: 0.2 + rand() * 0.6,
-          v: 0.2 + rand() * 0.7,
-          spd: 0.015 + rand() * 0.022,
-          phase: rand() * Math.PI * 2,
-        });
-      }
-
-      data = { albedoRGB, aoBuf, matBuf, edgeGlyph, stars, motes, horizonY };
+      const stars = makeStars(rand, 22, 0.24, matBuf);
+      data = { albedoRGB, matBuf, edgeGlyph, stars, horizonY };
     }
 
     return {
-      id: 'sunrise',
-      title: '새해 첫 아침',
-      subtitle: 'First Sunrise · Jan 1',
-      defaultMessage: '새해 첫 해가 잔잔하게 떠오릅니다.\n올해는 마음이 바라는 곳마다 밝은 빛이 닿기를 응원합니다.',
+      id: 'jeongdongjin',
+      num: '04/10',
+      region: '강원',
+      title: '강원 · 정동진',
+      titles: {
+        ko: '강원 · 정동진',
+        en: 'Gangwon · Jeongdongjin',
+        es: 'Gangwon · Jeongdongjin',
+        cs: 'Kangwon · Čongdongdžin',
+      },
+      subtitle: '04/10 · 강원 · 정동진',
+      ambience: 'sea',
+      tapSound: 'dawn',
+      defaultMessage: '정동진 수평선 너머로 새해의 첫 태양이 떠오릅니다.\n올해는 소망하는 모든 일에 밝은 빛이 환하게 비추기를 바랍니다.',
+      messages: {
+        ko: '정동진 수평선 너머로 새해의 첫 태양이 떠오릅니다.\n올해는 소망하는 모든 일에 밝은 빛이 환하게 비추기를 바랍니다.',
+        en: 'The first sunrise of the year rises over Jeongdongjin sea.\nMay bright light shine generously upon every wish you hold.',
+        es: 'El primer amanecer del año despunta sobre el mar de Jeongdongjin.\nQue una luz brillante ilumine cada uno de tus sueños en 2027.',
+        cs: 'První východ slunce nového roku stoupá nad mořem v Čongdongdžinu.\nKéž jasné světlo provází každé vaše přání po celý rok.',
+      },
       ensureReady() { if (!data) buildAndBake(); return data; },
       onTap(u, v, tTotal) {
         pulseT0 = tTotal;
-        spawnFlock(tTotal, Math.max(0.05, Math.min(0.65, u - 0.08)), Math.max(0.14, Math.min(0.45, v)));
+        flock.spawn(tTotal, Math.max(0.18, Math.min(0.68, u - 0.06)), Math.max(0.16, Math.min(0.45, v)));
         return true;
       },
       renderDynamic(frameRGB, st) {
         const d = data || buildAndBake() || data;
         const { tTotal } = st;
-
-        // 해가 아주 천천히 숨 쉬듯 떠오른 위치 유지
-        const rise = 0.5 + 0.5 * Math.sin(tTotal * 0.14 - 0.8);
-        const sunU = 0.50;
-        const sunV = d.horizonY - 0.068 - rise * 0.042;
-        const pulseAge = tTotal - pulseT0;
-        const pulseBoost = pulseAge >= 0 && pulseAge < 2.2 ? Math.exp(-pulseAge * 1.4) * 0.65 : 0;
+        const sunU = 0.56;
+        const sunV = d.horizonY - 0.072 - 0.032 * (0.5 + 0.5 * Math.sin(tTotal * 0.16 - 0.8));
+        const pAge = tTotal - pulseT0;
+        const pBoost = pAge >= 0 && pAge < 2.2 ? Math.exp(-pAge * 1.4) * 0.65 : 0;
 
         for (let y = 0; y < H; y++) {
           const v = y / (H - 1);
@@ -1204,135 +1065,891 @@
             const o = idx * 3;
             const mat = d.matBuf[idx];
             let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
-
             if (mat === 2) {
-              // 태양 주변 따뜻한 수평선 대기 산란 + 새벽 구름
-              const sd = Math.hypot((u - sunU) / 0.28, (v - sunV) / 0.22);
-              const halo = Math.exp(-sd * 1.9) * (0.65 + pulseBoost * 0.55);
-              r += halo * 115;
-              g += halo * 72;
-              b += halo * 22;
-
-              if (v > 0.24 && v < d.horizonY - 0.02) {
-                const cN = noise2(u * 6.5 - tTotal * 0.032, v * 16.0);
-                if (cN > 0.58) {
-                  const cw = (cN - 0.58) * 1.75;
-                  const nearSun = Math.exp(-Math.pow((u - sunU) / 0.34, 2));
-                  r += cw * (60 + nearSun * 120);
-                  g += cw * (28 + nearSun * 72);
-                  b += cw * (32 + nearSun * 22);
-                }
-              }
+              const halo = Math.exp(-Math.hypot((u - sunU) / 0.28, (v - sunV) / 0.22) * 1.85) * (0.65 + pBoost * 0.5);
+              r += halo * 120; g += halo * 72; b += halo * 22;
             } else if (mat === 1) {
-              // 황금빛 윤슬(바다 위 일출 반사 길)
               const dp = clamp01((v - d.horizonY) / (1 - d.horizonY));
-              const pathW = 0.038 + dp * 0.145;
-              const wob = Math.sin(y * 1.9 - tTotal * 2.8) * 0.014;
-              const inPath = Math.exp(-Math.pow((u - sunU + wob) / pathW, 2));
-              const shimmer = 0.62 + 0.38 * Math.sin(y * 2.6 + tTotal * 4.2 + x * 0.14);
-              const k = inPath * shimmer * (0.95 - dp * 0.32 + pulseBoost * 0.5);
-              r += k * 215;
-              g += k * 148;
-              b += k * 58;
+              const pathW = 0.04 + dp * 0.15;
+              const inPath = Math.exp(-Math.pow((u - sunU + Math.sin(y * 1.9 - tTotal * 2.8) * 0.012) / pathW, 2));
+              const sh = 0.62 + 0.38 * Math.sin(y * 2.5 + tTotal * 4.2 + x * 0.12);
+              const k = inPath * sh * (0.95 - dp * 0.30 + pBoost * 0.5);
+              r += k * 218; g += k * 148; b += k * 56;
             }
             frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
           }
         }
+        drawStars(frameRGB, d.stars, tTotal, -0.2);
 
-        // 상단 하늘에 희미하게 남은 새벽별
-        for (let i = 0; i < d.stars.length; i++) {
-          const s = d.stars[i];
-          const tw = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(tTotal * 1.8 + s.phase));
-          const o = (s.y * W + s.x) * 3;
-          frameRGB[o] += 190 * tw;
-          frameRGB[o + 1] += 200 * tw;
-          frameRGB[o + 2] += 232 * tw;
-        }
-
-        // 태양 원반 (수평선 위)
-        const sunR = 0.056;
-        const aspect = 0.55;
+        // 태양 원반
         for (let y = 0; y < Math.floor(d.horizonY * H); y++) {
           const v = y / (H - 1);
           for (let x = 0; x < W; x++) {
             const u = x / (W - 1);
-            const dist = Math.hypot((u - sunU) / sunR, (v - sunV) / (sunR / aspect));
-            if (dist <= 1.0) {
+            const dist = Math.hypot((u - sunU) / 0.056, (v - sunV) / 0.102);
+            if (dist <= 1.0 && d.matBuf[y * W + x] === 2) {
               const o = (y * W + x) * 3;
-              const core = 1 - dist * 0.32;
-              frameRGB[o] = 285 * core;
-              frameRGB[o + 1] = (232 - dist * 46) * core;
-              frameRGB[o + 2] = (148 - dist * 68) * core;
+              const core = 1 - dist * 0.30;
+              frameRGB[o] = 285 * core; frameRGB[o + 1] = (232 - dist * 46) * core; frameRGB[o + 2] = (146 - dist * 68) * core;
             }
           }
         }
+        addGlow(frameRGB, Math.round(sunU * (W - 1)), Math.round(sunV * (H - 1)), 255, 198, 108, 10, 0.9);
+        flock.draw(frameRGB, tTotal);
+      },
+    };
+  }
 
-        // 탭 시 퍼지는 황금빛 여명 링
-        if (pulseAge >= 0 && pulseAge < 2.2) {
-          const rad = 0.06 + pulseAge * 0.22;
-          const alpha = Math.pow(1 - pulseAge / 2.2, 1.5) * 140;
-          const sx = Math.round(sunU * (W - 1));
-          const sy = Math.round(sunV * (H - 1));
-          for (let a = 0; a < 48; a++) {
-            const ang = (a / 48) * Math.PI * 2;
-            const px = sx + Math.round(Math.cos(ang) * rad * W);
-            const py = sy + Math.round(Math.sin(ang) * rad * H * 0.65);
-            if (px >= 0 && px < W && py >= 0 && py < Math.floor(d.horizonY * H)) {
-              const o = (py * W + px) * 3;
-              frameRGB[o] += alpha;
-              frameRGB[o + 1] += alpha * 0.82;
-              frameRGB[o + 2] += alpha * 0.42;
+  // =========================================================================
+  // 05. 경북 · 호미곶 (Homigot Hand of Harmony Sunrise)
+  // =========================================================================
+  function createHomigotScene() {
+    let data = null;
+    let pulseT0 = -10;
+    const flock = createFlockSystem(0.64);
+
+    function inHand(u, v) {
+      // 손목 + 손바닥
+      if (u >= 0.54 && u <= 0.65 && v >= 0.50 && v <= 0.80) return true;
+      if (Math.hypot((u - 0.595) / 0.068, (v - 0.50) / 0.088) <= 1.0) return true;
+      // 5개의 손가락 실루엣 (상생의 손)
+      const fingers = [
+        [0.520, 0.495, 0.488, 0.395, 0.015], // 엄지
+        [0.548, 0.425, 0.538, 0.255, 0.015], // 검지
+        [0.588, 0.415, 0.590, 0.215, 0.016], // 중지
+        [0.625, 0.425, 0.638, 0.245, 0.015], // 약지
+        [0.658, 0.455, 0.682, 0.320, 0.013], // 소지
+      ];
+      for (const [x0, y0, x1, y1, rad] of fingers) {
+        const dx = x1 - x0, dy = y1 - y0;
+        const len2 = dx * dx + dy * dy;
+        const t = clamp01(((u - x0) * dx + (v - y0) * dy) / len2);
+        const px = x0 + dx * t, py = y0 + dy * t;
+        if (Math.hypot((u - px) / rad, (v - py) / (rad * 1.75)) <= 1.0) return true;
+      }
+      return false;
+    }
+
+    function buildAndBake() {
+      const rand = makeRng(20270005);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX);
+      const horizonY = 0.64;
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          if (v < horizonY) {
+            [r, g, b] = sampleDawnSky(clamp01(v / horizonY));
+          } else {
+            mat = 1;
+            const d = clamp01((v - horizonY) / (1 - horizonY));
+            r = 162 - d * 124; g = 92 - d * 64; b = 78 - d * 26;
+          }
+
+          if (inHand(u, v)) {
+            mat = 0;
+            // 역광 청동 손 실루엣 + 가장자리 붉은 림라이트
+            const edge = !inHand(u - 0.008, v) || !inHand(u + 0.008, v);
+            r = edge ? 148 : 34;
+            g = edge ? 92 : 28;
+            b = edge ? 66 : 38;
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2]), 135);
+      const stars = makeStars(rand, 18, 0.22, matBuf);
+      data = { albedoRGB, matBuf, edgeGlyph, stars, horizonY };
+    }
+
+    return {
+      id: 'homigot',
+      num: '05/10',
+      region: '경북',
+      title: '경북 · 호미곶',
+      titles: {
+        ko: '경북 · 호미곶',
+        en: 'Pohang · Homigot',
+        es: 'Pohang · Homigot',
+        cs: 'Pchohang · Homigot',
+      },
+      subtitle: '05/10 · 경북 · 호미곶',
+      ambience: 'sea',
+      tapSound: 'dawn',
+      defaultMessage: '호미곶 바다 위 상생의 손처럼 서로를 다정히 마주 잡는 한 해,\n함께 웃고 나누는 따뜻한 날들이 이어지길 기원합니다.',
+      messages: {
+        ko: '호미곶 바다 위 상생의 손처럼 서로를 다정히 마주 잡는 한 해,\n함께 웃고 나누는 따뜻한 날들이 이어지길 기원합니다.',
+        en: 'Like Homigot’s Hand of Harmony reaching across the winter sea,\nmay 2027 be filled with kind hands, shared laughter, and warmth.',
+        es: 'Como la Mano de la Armonía en Homigot sobre el mar de invierno,\nque 2027 sea un año de cercanía, risas compartidas y afecto.',
+        cs: 'Jako Ruka harmonie v Homigotu nad zimním mořem,\nkéž je rok 2027 plný blízkosti, společného smíchu a laskavosti.',
+      },
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      onTap(u, v, tTotal) {
+        pulseT0 = tTotal;
+        flock.spawn(tTotal, Math.max(0.08, Math.min(0.65, u - 0.05)), Math.max(0.14, Math.min(0.42, v)));
+        return true;
+      },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal } = st;
+        const sunU = 0.42;
+        const sunV = 0.48 - 0.03 * Math.sin(tTotal * 0.22);
+        const pAge = tTotal - pulseT0;
+        const pBoost = pAge >= 0 && pAge < 2.2 ? Math.exp(-pAge * 1.4) * 0.65 : 0;
+
+        for (let y = 0; y < H; y++) {
+          const v = y / (H - 1);
+          for (let x = 0; x < W; x++) {
+            const u = x / (W - 1);
+            const idx = y * W + x;
+            const o = idx * 3;
+            const mat = d.matBuf[idx];
+            let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
+            if (mat === 2) {
+              const halo = Math.exp(-Math.hypot((u - sunU) / 0.30, (v - sunV) / 0.26) * 1.7) * (0.72 + pBoost * 0.55);
+              r += halo * 125; g += halo * 74; b += halo * 22;
+            } else if (mat === 1) {
+              const dp = clamp01((v - d.horizonY) / (1 - d.horizonY));
+              const inPath = Math.exp(-Math.pow((u - sunU) / (0.06 + dp * 0.14), 2));
+              const foam = Math.sin(y * 2.4 + tTotal * 3.8 + x * 0.18) > 0.72 ? 42 : 0;
+              r += inPath * 185 + foam; g += inPath * 122 + foam * 0.85; b += inPath * 48 + foam * 0.75;
+            }
+            frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
+          }
+        }
+        drawStars(frameRGB, d.stars, tTotal, -0.25);
+
+        for (let y = 0; y < Math.floor(d.horizonY * H); y++) {
+          const v = y / (H - 1);
+          for (let x = 0; x < W; x++) {
+            const u = x / (W - 1);
+            const dist = Math.hypot((u - sunU) / 0.065, (v - sunV) / 0.118);
+            if (dist <= 1.0 && d.matBuf[y * W + x] === 2) {
+              const o = (y * W + x) * 3;
+              const core = 1 - dist * 0.28;
+              frameRGB[o] = 285 * core; frameRGB[o + 1] = (224 - dist * 52) * core; frameRGB[o + 2] = (132 - dist * 70) * core;
             }
           }
         }
+        addGlow(frameRGB, Math.round(sunU * (W - 1)), Math.round(sunV * (H - 1)), 255, 192, 98, 11, 0.9);
+        flock.draw(frameRGB, tTotal);
+      },
+    };
+  }
 
-        // 중앙 태양 글로우
-        addGlow(frameRGB, Math.round(sunU * (W - 1)), Math.round(sunV * (H - 1)), 255, 200, 112, 10, 0.9);
+  // =========================================================================
+  // 06. 부산 · 광안대교 (Gwangan Bridge & Fireworks over Busan Sea)
+  // =========================================================================
+  function createGwangandaegyoScene() {
+    let data = null;
+    const fw = createFireworkSystem(0.64, true);
 
-        // 하늘을 가로지르는 작은 새 떼
-        for (let i = flocks.length - 1; i >= 0; i--) {
-          const fl = flocks[i];
-          const dt = tTotal - fl.t0;
-          if (dt > fl.dur) { flocks.splice(i, 1); continue; }
-          const bu = fl.u0 + fl.spd * dt;
-          const bv = fl.v0 - 0.008 * dt + Math.sin(dt * 1.8 + fl.phase) * 0.012;
-          const flap = Math.sin(dt * 9.0 + fl.phase) > 0 ? -1 : 0;
-          const bx = Math.round(bu * (W - 1));
-          const by = Math.round(bv * (H - 1));
-          const pts = [[0, 0], [-1, flap], [1, flap]];
-          for (const [dx, dy] of pts) {
-            const px = bx + dx, py = by + dy;
-            if (px >= 0 && px < W && py >= 0 && py < Math.floor(d.horizonY * H)) {
-              const o = (py * W + px) * 3;
-              frameRGB[o] = 28; frameRGB[o + 1] = 24; frameRGB[o + 2] = 42;
+    function buildAndBake() {
+      const rand = makeRng(20270006);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX);
+      const seaY = 0.66;
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          const st = clamp01(v / seaY);
+          r = 6 + 16 * st * st; g = 10 + 22 * st; b = 28 + 56 * st;
+
+          // 마린시티 초고층 빌딩 스카이라인 (좌/우)
+          if ((u < 0.23 || u > 0.77) && v >= 0.42 && v < seaY) {
+            const bIdx = Math.floor(u * 42);
+            const bTop = 0.45 + ((bIdx * 19) % 5) * 0.036;
+            if (v >= bTop) {
+              mat = 0; r = 20; g = 26; b = 48;
+              const wl = hash2(Math.floor(u * 145), Math.floor(v * 68));
+              if (wl > 0.68 && v > bTop + 0.015) {
+                mat = 3;
+                r = wl > 0.85 ? 250 : 122;
+                g = wl > 0.85 ? 208 : 206;
+                b = wl > 0.85 ? 128 : 255;
+              }
+            }
+          }
+
+          // 광안대교 2층 상판
+          if (v >= 0.565 && v <= 0.592) {
+            mat = 3; r = 132; g = 196; b = 250;
+            if (v > 0.576 && v < 0.582) { r = 248; g = 212; b = 128; }
+          }
+
+          // 광안대교 다이아몬드 주탑 2개
+          for (const tx of [0.31, 0.69]) {
+            const inLeg =
+              v >= 0.34 && v <= seaY &&
+              (Math.abs(Math.abs(u - tx) - 0.014) <= 0.005);
+            const cross =
+              v >= 0.34 && v <= 0.58 && Math.abs(u - tx) <= 0.016 &&
+              (Math.abs(v - 0.36) < 0.009 || Math.abs(v - 0.45) < 0.008 || Math.abs(v - 0.53) < 0.008);
+            if (inLeg || cross) {
+              mat = 3; r = 242; g = 232; b = 208;
+            }
+          }
+
+          // 현수교 케이블 곡선
+          const span = Math.abs(u - 0.50);
+          let cabV = 99;
+          if (span <= 0.19) {
+            const t = span / 0.19;
+            cabV = 0.56 - (0.56 - 0.355) * t * t;
+          } else if (span <= 0.40) {
+            const t = (span - 0.19) / 0.21;
+            cabV = 0.355 + (0.565 - 0.355) * t * 0.85;
+          }
+          if (Math.abs(v - cabV) < 0.007) {
+            mat = 3; r = 255; g = 210; b = 128;
+          }
+          if (v > cabV && v < 0.565 && Math.abs(Math.sin(u * 140)) < 0.14) {
+            mat = 3; r = 138; g = 186; b = 245;
+          }
+
+          // 부산 밤바다
+          if (v >= seaY) {
+            mat = 1;
+            const d = clamp01((v - seaY) / (1 - seaY));
+            r = 8 + 10 * (1 - d); g = 14 + 18 * (1 - d); b = 36 + 34 * (1 - d);
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 145);
+      const stars = makeStars(rand, 48, 0.42, matBuf);
+      data = { albedoRGB, matBuf, edgeGlyph, stars, seaY };
+    }
+
+    return {
+      id: 'gwangandaegyo',
+      num: '06/10',
+      region: '부산',
+      title: '부산 · 광안대교',
+      titles: {
+        ko: '부산 · 광안대교',
+        en: 'Busan · Gwangan Bridge',
+        es: 'Busan · Puente Gwangan',
+        cs: 'Pusan · Most Gwangan',
+      },
+      subtitle: '06/10 · 부산 · 광안대교',
+      ambience: 'city',
+      tapSound: 'firework',
+      defaultMessage: '광안리 밤바다를 물들이는 찬란한 불꽃처럼,\n새해에는 가슴 설레는 기쁨과 행운이 넘실대길 바랍니다.',
+      messages: {
+        ko: '광안리 밤바다를 물들이는 찬란한 불꽃처럼,\n새해에는 가슴 설레는 기쁨과 행운이 넘실대길 바랍니다.',
+        en: 'Like dazzling fireworks reflecting across Gwangalli Bay,\nmay thrilling joy and good fortune overflow throughout your new year.',
+        es: 'Como los fuegos artificiales reflejados en la bahía de Gwangalli,\nque tu nuevo año rebose de alegría emocionante y buena fortuna.',
+        cs: 'Jako oslnivý ohňostroj nad zálivem Gwangalli,\nkéž vás v novém roce provází radostné nadšení a spousta štěstí.',
+      },
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      onTap(u, v, tTotal) {
+        fw.burst(u, v, tTotal);
+        return true;
+      },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal } = st;
+        const wave = 0.5 + 0.5 * Math.sin(tTotal * 1.4);
+
+        for (let y = 0; y < H; y++) {
+          const v = y / (H - 1);
+          const rw = 0.60 + 0.40 * Math.sin(y * 1.85 + tTotal * 3.4);
+          for (let x = 0; x < W; x++) {
+            const u = x / (W - 1);
+            const idx = y * W + x;
+            const o = idx * 3;
+            const mat = d.matBuf[idx];
+            let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
+            if (mat === 1) {
+              const dp = clamp01((v - d.seaY) / (1 - d.seaY));
+              const bridgeGlow = Math.exp(-Math.pow((u - 0.50) / 0.34, 2)) * (1 - dp * 0.62) * rw;
+              const twL = Math.exp(-Math.pow((u - 0.31) / 0.04, 2)) * (1 - dp * 0.5) * rw;
+              const twR = Math.exp(-Math.pow((u - 0.69) / 0.04, 2)) * (1 - dp * 0.5) * rw;
+              r += bridgeGlow * (45 + wave * 35) + (twL + twR) * 140;
+              g += bridgeGlow * (68 + wave * 20) + (twL + twR) * 124;
+              b += bridgeGlow * (110 + wave * 30) + (twL + twR) * 86;
+            }
+            frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
+          }
+        }
+        drawStars(frameRGB, d.stars, tTotal);
+        addGlow(frameRGB, Math.round(W * 0.31), Math.round(H * 0.36), 255, 224, 150, 5, 0.9);
+        addGlow(frameRGB, Math.round(W * 0.69), Math.round(H * 0.36), 255, 224, 150, 5, 0.9);
+        fw.updateAndDraw(frameRGB, tTotal, d.matBuf, 1.45);
+      },
+    };
+  }
+
+  // =========================================================================
+  // 07. 경북 · 경주 동궁과 월지 (Gyeongju Wolji Pond Reflection & Lanterns)
+  // =========================================================================
+  function createWoljiScene() {
+    let data = null;
+    const lanterns = createLanternSystem();
+    let seeded = false;
+
+    function buildAndBake() {
+      const rand = makeRng(20270007);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX);
+      const pondY = 0.585;
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          const st = clamp01(v / pondY);
+          r = 7 + 16 * st; g = 11 + 20 * st; b = 28 + 46 * st;
+
+          // 보름달 (우상단)
+          const md = Math.hypot((u - 0.82) / 0.032, (v - 0.19) / 0.058);
+          if (md <= 1.0) { r = 255; g = 248; b = 212; }
+          else if (md < 3.2) {
+            const mh = Math.exp(-md * 0.9) * 0.32;
+            r += mh * 95; g += mh * 98; b += mh * 126;
+          }
+
+          // 신라 연못가 석축과 언덕
+          if (v >= pondY - 0.035 && v < pondY) {
+            mat = 0; r = 38; g = 34; b = 36;
+          }
+
+          // 3개의 황금빛 신라 누각 (중앙 임해전, 좌/우 누각)
+          const pavs = [
+            [0.24, 0.48, 0.11, 0.06],
+            [0.50, 0.42, 0.16, 0.09],
+            [0.73, 0.49, 0.10, 0.055],
+          ];
+          for (const [cx, topY, bw, rh] of pavs) {
+            if (u >= cx - bw * 0.65 && u <= cx + bw * 0.65 && v >= topY + rh && v <= pondY - 0.015) {
+              mat = 0;
+              const col = Math.abs(Math.sin((u - cx) * 145)) < 0.25;
+              if (col) { r = 138; g = 52; b = 36; }
+              else { mat = 3; r = 242; g = 188; b = 96; }
+            }
+            if (inCurvedRoof(u, v, cx, topY, topY + rh + 0.02, bw * 0.42, bw * 0.88, 0.035)) {
+              mat = 0; r = 56; g = 52; b = 60;
+              if (v > topY + rh) { r = 184; g = 140; b = 74; } // 처마 밑 반사광
+            }
+          }
+
+          // 좌/우 수양버들 실루엣
+          for (const wx of [0.06, 0.94]) {
+            if (Math.hypot((u - wx) / 0.08, (v - 0.45) / 0.14) <= 1.0) {
+              mat = 0; r = 14; g = 22; b = 32;
+            }
+          }
+
+          // 잔잔한 월지 연못 (거울 반사)
+          if (v >= pondY) {
+            mat = 1;
+            const refV = pondY - (v - pondY) * 0.85;
+            const ry = Math.max(0, Math.min(H - 1, Math.round(refV * (H - 1))));
+            const ro = (ry * W + x) * 3;
+            const wob = 0.68 + 0.22 * Math.sin(y * 2.2);
+            r = albedoRGB[ro] * 0.62 * wob;
+            g = albedoRGB[ro + 1] * 0.60 * wob;
+            b = albedoRGB[ro + 2] * 0.68 * wob + 10;
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 136);
+      const stars = makeStars(rand, 52, 0.42, matBuf);
+      data = { albedoRGB, matBuf, edgeGlyph, stars, pondY };
+    }
+
+    return {
+      id: 'wolji',
+      num: '07/10',
+      region: '경북',
+      title: '경북 · 경주 동궁과 월지',
+      titles: {
+        ko: '경북 · 경주 동궁과 월지',
+        en: 'Gyeongju · Wolji Pond',
+        es: 'Gyeongju · Estanque Wolji',
+        cs: 'Kjongdžu · Jezírko Woldži',
+      },
+      subtitle: '07/10 · 경북 · 경주 동궁과 월지',
+      ambience: 'quiet',
+      tapSound: 'lantern',
+      defaultMessage: '천 년의 밤을 비추는 월지의 잔잔한 물결처럼,\n새해에도 흔들림 없는 평온과 고운 인연이 오래 머물길 바랍니다.',
+      messages: {
+        ko: '천 년의 밤을 비추는 월지의 잔잔한 물결처럼,\n새해에도 흔들림 없는 평온과 고운 인연이 오래 머물길 바랍니다.',
+        en: 'Like Wolji Pond mirroring golden eaves through a thousand nights,\nmay steady peace and cherished bonds stay with you all year.',
+        es: 'Como el estanque Wolji reflejando la luz tras mil años,\nque la serenidad firme y los buenos afectos te acompañen siempre.',
+        cs: 'Jako hladina jezírka Woldži zrcadlící světla po tisíc nocí,\nkéž s vámi zůstává tichý klid a krásná přátelství.',
+      },
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      onTap(u, v, tTotal) {
+        lanterns.spawn(u, Math.min(0.55, Math.max(0.28, v)), tTotal);
+        return true;
+      },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal } = st;
+        if (!seeded) { seeded = true; lanterns.seed(tTotal, 4); }
+
+        for (let y = 0; y < H; y++) {
+          const rip = y >= Math.floor(d.pondY * H) ? 0.80 + 0.20 * Math.sin(y * 1.9 + tTotal * 2.8) : 1.0;
+          for (let x = 0; x < W; x++) {
+            const idx = y * W + x;
+            const o = idx * 3;
+            frameRGB[o] = d.albedoRGB[o] * rip;
+            frameRGB[o + 1] = d.albedoRGB[o + 1] * rip;
+            frameRGB[o + 2] = d.albedoRGB[o + 2] * rip;
+          }
+        }
+        drawStars(frameRGB, d.stars, tTotal);
+        const pulse = 0.88 + 0.12 * Math.sin(tTotal * 1.8);
+        addGlow(frameRGB, Math.round(W * 0.50), Math.round(H * 0.53), 235 * pulse, 178 * pulse, 84 * pulse, 10, 0.55);
+        addGlow(frameRGB, Math.round(W * 0.24), Math.round(H * 0.55), 210 * pulse, 158 * pulse, 74 * pulse, 6, 0.45);
+        addGlow(frameRGB, Math.round(W * 0.73), Math.round(H * 0.55), 210 * pulse, 158 * pulse, 74 * pulse, 6, 0.45);
+        lanterns.draw(frameRGB, tTotal, d.pondY);
+      },
+    };
+  }
+
+  // =========================================================================
+  // 08. 전북 · 전주 한옥마을 (Jeonju Hanok Village Snow & Lanterns)
+  // =========================================================================
+  function createJeonjuScene() {
+    let data = null;
+    const lanterns = createLanternSystem();
+    let seeded = false;
+
+    function buildAndBake() {
+      const rand = makeRng(20270008);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX);
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          const st = clamp01(v / 0.75);
+          r = 10 + 18 * st; g = 14 + 22 * st; b = 34 + 48 * st;
+
+          // 눈 쌓인 골목 바닥
+          if (v >= 0.79) {
+            mat = 1;
+            const grain = noise2(u * 40, v * 48) * 14;
+            r = 132 + grain; g = 142 + grain; b = 168 + grain;
+          }
+
+          // 겹겹이 이어지는 한옥 기와집들
+          const houses = [
+            { cx: 0.16, top: 0.48, bw: 0.19, wallBot: 0.79 },
+            { cx: 0.52, top: 0.44, bw: 0.24, wallBot: 0.80 },
+            { cx: 0.85, top: 0.49, bw: 0.18, wallBot: 0.79 },
+          ];
+          for (const h of houses) {
+            if (u >= h.cx - h.bw * 0.72 && u <= h.cx + h.bw * 0.72 && v >= h.top + 0.13 && v <= h.wallBot) {
+              mat = 0;
+              // 황토 담장 & 나무 기둥
+              const col = Math.abs(Math.sin((u - h.cx) * 58)) < 0.16;
+              r = col ? 78 : 118; g = col ? 48 : 88; b = col ? 34 : 66;
+              // 따뜻한 창호지 문
+              const winX = Math.abs((u - h.cx)) > 0.025 && Math.abs((u - h.cx)) < h.bw * 0.56;
+              if (winX && v >= h.top + 0.16 && v <= h.wallBot - 0.05) {
+                const grid = Math.abs(Math.sin(u * 190)) < 0.14 || Math.abs(Math.sin(v * 110)) < 0.14;
+                if (!grid) { mat = 3; r = 248; g = 198; b = 104; }
+                else { r = 64; g = 38; b = 26; }
+              }
+            }
+            if (inCurvedRoof(u, v, h.cx, h.top, h.top + 0.145, h.bw * 0.46, h.bw * 0.96, 0.042)) {
+              mat = 0;
+              const snow = v < h.top + 0.072;
+              const tile = 0.82 + 0.18 * Math.sin(u * 210);
+              r = snow ? 210 : 48 * tile; g = snow ? 222 : 52 * tile; b = snow ? 240 : 66 * tile;
+            }
+          }
+
+          // 처마 아래 청사초롱
+          for (const lx of [0.27, 0.39, 0.65, 0.77]) {
+            if (Math.hypot((u - lx) / 0.011, (v - 0.615) / 0.022) <= 1.0) {
+              mat = 3; r = v < 0.615 ? 255 : 108; g = v < 0.615 ? 92 : 168; b = v < 0.615 ? 78 : 255;
+            }
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 136);
+      const stars = makeStars(rand, 52, 0.42, matBuf);
+      const snow = makeSnow(rand, 64);
+      data = { albedoRGB, matBuf, edgeGlyph, stars, snow };
+    }
+
+    return {
+      id: 'jeonju',
+      num: '08/10',
+      region: '전북',
+      title: '전북 · 전주 한옥마을',
+      titles: {
+        ko: '전북 · 전주 한옥마을',
+        en: 'Jeonju · Hanok Village',
+        es: 'Jeonju · Aldea Hanok',
+        cs: 'Čondžu · Vesnice Hanok',
+      },
+      subtitle: '08/10 · 전북 · 전주 한옥마을',
+      ambience: 'quiet',
+      tapSound: 'lantern',
+      defaultMessage: '눈 내린 한옥 처마 아래 따스한 불빛이 번지듯,\n올 한 해 감사했던 마음을 담아 포근하고 복된 새해를 기원합니다.',
+      messages: {
+        ko: '눈 내린 한옥 처마 아래 따스한 불빛이 번지듯,\n올 한 해 감사했던 마음을 담아 포근하고 복된 새해를 기원합니다.',
+        en: 'Like warm lantern light glowing beneath snowy hanok eaves,\nwith gratitude for this year, wishing you a cozy and blessed 2027.',
+        es: 'Como la luz cálida bajo los aleros nevados de los hanok,\ncon gratitud por este año, te deseo un 2027 acogedor y dichoso.',
+        cs: 'Jako hřejivé světlo pod zasněženými střechami domů hanok,\ns vděčností za uplynulý rok vám přeji útulný a šťastný rok 2027.',
+      },
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      onTap(u, v, tTotal) {
+        lanterns.spawn(u, Math.min(0.46, Math.max(0.24, v)), tTotal);
+        return true;
+      },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal } = st;
+        if (!seeded) { seeded = true; lanterns.seed(tTotal, 3); }
+        frameRGB.set(d.albedoRGB);
+        drawStars(frameRGB, d.stars, tTotal);
+
+        const flick = 0.88 + 0.12 * Math.sin(tTotal * 4.1);
+        for (const lx of [0.27, 0.39, 0.65, 0.77]) {
+          addGlow(frameRGB, Math.round(W * lx), Math.round(H * 0.615), 255 * flick, 152 * flick, 82 * flick, 4, 0.75);
+        }
+        lanterns.draw(frameRGB, tTotal);
+        drawSnow(frameRGB, d.snow, tTotal, d.matBuf, false);
+      },
+    };
+  }
+
+  // =========================================================================
+  // 09. 전남 · 여수 밤바다 (Yeosu Dolsan Bridge & Cable Car)
+  // =========================================================================
+  function createYeosuScene() {
+    let data = null;
+    const fw = createFireworkSystem(0.66, true);
+
+    function buildAndBake() {
+      const rand = makeRng(20270009);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX);
+      const seaY = 0.67;
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          const st = clamp01(v / seaY);
+          r = 8 + 20 * st; g = 10 + 18 * st; b = 30 + 54 * st;
+
+          // 돌산·자산공원 어두운 해안 능선
+          const shore = 0.56 - 0.14 * Math.exp(-Math.pow((u - 0.08) / 0.14, 2)) - 0.15 * Math.exp(-Math.pow((u - 0.94) / 0.14, 2));
+          if (v >= shore && v < seaY) {
+            mat = 0; r = 20; g = 22; b = 38;
+            if (v > 0.52) {
+              const wl = hash2(Math.floor(u * 120), Math.floor(v * 58));
+              if (wl > 0.84) { mat = 3; r = 250; g = 198; b = 112; }
+            }
+          }
+
+          // 돌산대교 상판
+          if (v >= 0.595 && v <= 0.618) {
+            mat = 3; r = 235; g = 140; b = 210;
+          }
+
+          // 돌산대교 사장교 주탑 2개 & 부채꼴 케이블
+          for (const tx of [0.33, 0.67]) {
+            if (Math.abs(u - tx) <= 0.011 && v >= 0.34 && v <= seaY) {
+              mat = 3; r = 255; g = 116; b = 148;
+            }
+            if (v >= 0.35 && v < 0.60 && Math.abs(u - tx) < 0.18) {
+              const dy = v - 0.355;
+              const dx = Math.abs(u - tx);
+              if (dx > 0.008 && Math.abs(dy / Math.max(0.01, dx) - 1.55) < 0.15) {
+                mat = 3; r = 248; g = 178; b = 120;
+              }
+              if (dx > 0.008 && Math.abs(dy / Math.max(0.01, dx) - 2.35) < 0.16) {
+                mat = 3; r = 118; g = 216; b = 255;
+              }
+            }
+          }
+
+          // 여수 밤바다
+          if (v >= seaY) {
+            mat = 1;
+            const d = clamp01((v - seaY) / (1 - seaY));
+            r = 12 + 10 * (1 - d); g = 14 + 14 * (1 - d); b = 38 + 30 * (1 - d);
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2, 3]), 145);
+      const stars = makeStars(rand, 54, 0.42, matBuf);
+      data = { albedoRGB, matBuf, edgeGlyph, stars, seaY };
+    }
+
+    return {
+      id: 'yeosu',
+      num: '09/10',
+      region: '전남',
+      title: '전남 · 여수 밤바다',
+      titles: {
+        ko: '전남 · 여수 밤바다',
+        en: 'Yeosu · Night Sea',
+        es: 'Yeosu · Mar Nocturno',
+        cs: 'Josu · Noční moře',
+      },
+      subtitle: '09/10 · 전남 · 여수 밤바다',
+      ambience: 'sea',
+      tapSound: 'firework',
+      defaultMessage: '여수 밤바다의 은은한 불빛과 잔잔한 파도처럼,\n당신의 새해가 낭만과 다정한 순간들로 채워지길 바랍니다.',
+      messages: {
+        ko: '여수 밤바다의 은은한 불빛과 잔잔한 파도처럼,\n당신의 새해가 낭만과 다정한 순간들로 채워지길 바랍니다.',
+        en: 'Like the soft lights and gentle waves of Yeosu’s night sea,\nmay your new year be filled with wonder and tender moments.',
+        es: 'Como las luces suaves y olas tranquilas del mar nocturno de Yeosu,\nque tu año nuevo se llene de encanto y momentos entrañables.',
+        cs: 'Jako jemná světla a klidné vlny nočního moře v Josu,\nkéž je váš nový rok plný kouzelných a něžných okamžiků.',
+      },
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      onTap(u, v, tTotal) {
+        fw.burst(u, v, tTotal);
+        return true;
+      },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal } = st;
+        const hueWave = 0.5 + 0.5 * Math.sin(tTotal * 0.9);
+
+        for (let y = 0; y < H; y++) {
+          const v = y / (H - 1);
+          const rw = 0.62 + 0.38 * Math.sin(y * 1.9 + tTotal * 3.1);
+          for (let x = 0; x < W; x++) {
+            const u = x / (W - 1);
+            const idx = y * W + x;
+            const o = idx * 3;
+            const mat = d.matBuf[idx];
+            let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
+            if (mat === 1) {
+              const dp = clamp01((v - d.seaY) / (1 - d.seaY));
+              const tw = (Math.exp(-Math.pow((u - 0.33) / 0.06, 2)) + Math.exp(-Math.pow((u - 0.67) / 0.06, 2))) * (1 - dp * 0.55) * rw;
+              r += tw * (135 + hueWave * 60);
+              g += tw * (82 + (1 - hueWave) * 70);
+              b += tw * 138;
+            }
+            frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
+          }
+        }
+        drawStars(frameRGB, d.stars, tTotal);
+
+        // 하늘 위를 오가는 해상 케이블카 캐빈 2대
+        for (let i = 0; i < 2; i++) {
+          const cp = (tTotal * 0.045 + i * 0.5) % 1.0;
+          const cu = i === 0 ? 0.14 + cp * 0.72 : 0.86 - cp * 0.72;
+          const cv = 0.38 + Math.sin(cp * Math.PI) * 0.025;
+          addGlow(frameRGB, Math.round(cu * (W - 1)), Math.round(cv * (H - 1)), 255, 224, 150, 2, 0.9);
+        }
+
+        fw.updateAndDraw(frameRGB, tTotal, d.matBuf, 2.2);
+      },
+    };
+  }
+
+  // =========================================================================
+  // 10. 제주 · 성산일출봉 (Jeju Seongsan Ilchulbong Sunrise)
+  // =========================================================================
+  function createSeongsanScene() {
+    let data = null;
+    let pulseT0 = -10;
+    const flock = createFlockSystem(0.66);
+
+    function buildAndBake() {
+      const rand = makeRng(20270010);
+      const albedoRGB = new Float32Array(N_PIX * 3);
+      const matBuf = new Uint8Array(N_PIX);
+      const horizonY = 0.66;
+
+      for (let y = 0; y < H; y++) {
+        const v = y / (H - 1);
+        for (let x = 0; x < W; x++) {
+          const u = x / (W - 1);
+          const idx = y * W + x;
+          let mat = 2;
+          let r = 0, g = 0, b = 0;
+
+          if (v < horizonY) {
+            [r, g, b] = sampleDawnSky(clamp01(v / horizonY));
+          } else {
+            mat = 1;
+            const d = clamp01((v - horizonY) / (1 - horizonY));
+            r = 160 - d * 124; g = 92 - d * 64; b = 78 - d * 28;
+          }
+
+          // 성산일출봉 (왕관 모양의 웅장한 화산 분화구 실루엣)
+          const dx = Math.abs(u - 0.37);
+          let coneH = horizonY;
+          if (dx < 0.25) {
+            const p = dx / 0.25;
+            const rim = 0.32 + 0.022 * Math.sin((u - 0.37) * 58) - 0.015 * Math.cos((u - 0.37) * 95);
+            coneH = p < 0.42 ? rim : rim + Math.pow((p - 0.42) / 0.58, 1.2) * (horizonY - rim);
+          }
+          if (v >= coneH && v < horizonY) {
+            mat = 0;
+            const cliff = Math.abs(Math.sin((u - 0.37) * 85)) < 0.22;
+            const rimGlow = (v - coneH) < 0.022 && u > 0.37;
+            r = rimGlow ? 176 : cliff ? 46 : 30;
+            g = rimGlow ? 104 : cliff ? 36 : 28;
+            b = rimGlow ? 76 : cliff ? 44 : 42;
+          }
+
+          // 앞쪽 제주 현무암 해안 바위
+          if (v > 0.80 + 0.03 * Math.sin(u * 14) + 0.02 * Math.cos(u * 33)) {
+            mat = 0; r = 20; g = 20; b = 28;
+          }
+
+          const o = idx * 3;
+          albedoRGB[o] = r; albedoRGB[o + 1] = g; albedoRGB[o + 2] = b;
+          matBuf[idx] = mat;
+        }
+      }
+
+      const edgeGlyph = computeEdges(albedoRGB, matBuf, new Set([1, 2]), 145);
+      const stars = makeStars(rand, 22, 0.24, matBuf);
+      data = { albedoRGB, matBuf, edgeGlyph, stars, horizonY };
+    }
+
+    return {
+      id: 'seongsan',
+      num: '10/10',
+      region: '제주',
+      title: '제주 · 성산일출봉',
+      titles: {
+        ko: '제주 · 성산일출봉',
+        en: 'Jeju · Seongsan Peak',
+        es: 'Jeju · Pico Seongsan',
+        cs: 'Čedžu · Seongsan',
+      },
+      subtitle: '10/10 · 제주 · 성산일출봉',
+      ambience: 'sea',
+      tapSound: 'dawn',
+      defaultMessage: '성산일출봉 위로 힘차게 솟아오르는 새해 첫 빛처럼,\n2027년에는 건강과 새로운 희망이 가득 피어나길 응원합니다.',
+      messages: {
+        ko: '성산일출봉 위로 힘차게 솟아오르는 새해 첫 빛처럼,\n2027년에는 건강과 새로운 희망이 가득 피어나길 응원합니다.',
+        en: 'Like the bold first light rising beside Seongsan Ilchulbong,\nmay 2027 bloom with good health and fresh hope every day.',
+        es: 'Como la primera luz que emerge junto a Seongsan Ilchulbong,\nque 2027 florezca con salud y nuevas esperanzas para ti.',
+        cs: 'Jako první paprsky vycházející u sopečného štítu Seongsan,\nkéž rok 2027 rozkvete zdravím a novou nadějí.',
+      },
+      ensureReady() { if (!data) buildAndBake(); return data; },
+      onTap(u, v, tTotal) {
+        pulseT0 = tTotal;
+        flock.spawn(tTotal, Math.max(0.10, Math.min(0.68, u - 0.06)), Math.max(0.16, Math.min(0.42, v)));
+        return true;
+      },
+      renderDynamic(frameRGB, st) {
+        const d = data || buildAndBake() || data;
+        const { tTotal } = st;
+        const sunU = 0.72;
+        const sunV = d.horizonY - 0.088 - 0.028 * Math.sin(tTotal * 0.16 - 0.5);
+        const pAge = tTotal - pulseT0;
+        const pBoost = pAge >= 0 && pAge < 2.2 ? Math.exp(-pAge * 1.4) * 0.65 : 0;
+
+        for (let y = 0; y < H; y++) {
+          const v = y / (H - 1);
+          for (let x = 0; x < W; x++) {
+            const u = x / (W - 1);
+            const idx = y * W + x;
+            const o = idx * 3;
+            const mat = d.matBuf[idx];
+            let r = d.albedoRGB[o], g = d.albedoRGB[o + 1], b = d.albedoRGB[o + 2];
+            if (mat === 2) {
+              const halo = Math.exp(-Math.hypot((u - sunU) / 0.28, (v - sunV) / 0.24) * 1.8) * (0.7 + pBoost * 0.5);
+              r += halo * 124; g += halo * 72; b += halo * 24;
+            } else if (mat === 1) {
+              const dp = clamp01((v - d.horizonY) / (1 - d.horizonY));
+              const inPath = Math.exp(-Math.pow((u - sunU) / (0.045 + dp * 0.14), 2));
+              const sh = 0.62 + 0.38 * Math.sin(y * 2.5 + tTotal * 4.0 + x * 0.15);
+              const k = inPath * sh * (0.95 - dp * 0.28 + pBoost * 0.5);
+              r += k * 218; g += k * 146; b += k * 56;
+            }
+            frameRGB[o] = r; frameRGB[o + 1] = g; frameRGB[o + 2] = b;
+          }
+        }
+        drawStars(frameRGB, d.stars, tTotal, -0.22);
+
+        for (let y = 0; y < Math.floor(d.horizonY * H); y++) {
+          const v = y / (H - 1);
+          for (let x = 0; x < W; x++) {
+            const u = x / (W - 1);
+            const dist = Math.hypot((u - sunU) / 0.056, (v - sunV) / 0.102);
+            if (dist <= 1.0 && d.matBuf[y * W + x] === 2) {
+              const o = (y * W + x) * 3;
+              const core = 1 - dist * 0.28;
+              frameRGB[o] = 285 * core; frameRGB[o + 1] = (228 - dist * 48) * core; frameRGB[o + 2] = (140 - dist * 68) * core;
             }
           }
         }
-
-        // 공기 중 천천히 떠오르는 황금빛 입자
-        for (let i = 0; i < d.motes.length; i++) {
-          const m = d.motes[i];
-          const mv = 0.88 - ((m.v + m.spd * tTotal) % 0.72);
-          const mu = m.u + 0.012 * Math.sin(tTotal * 1.2 + m.phase);
-          const px = Math.floor(mu * (W - 1));
-          const py = Math.floor(mv * (H - 1));
-          if (px >= 0 && px < W && py >= 0 && py < H) {
-            const fade = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tTotal * 2.5 + m.phase));
-            const o = (py * W + px) * 3;
-            frameRGB[o] += 180 * fade;
-            frameRGB[o + 1] += 148 * fade;
-            frameRGB[o + 2] += 88 * fade;
-          }
-        }
+        addGlow(frameRGB, Math.round(sunU * (W - 1)), Math.round(sunV * (H - 1)), 255, 198, 108, 10, 0.9);
+        flock.draw(frameRGB, tTotal);
       },
     };
   }
 
   function createScenes() {
     return [
-      createDeskScene(),
-      createPragueScene(),
-      createSunriseScene(),
+      createBosingakScene(),
+      createNamsanScene(),
+      createGyeongbokgungScene(),
+      createJeongdongjinScene(),
+      createHomigotScene(),
+      createGwangandaegyoScene(),
+      createWoljiScene(),
+      createJeonjuScene(),
+      createYeosuScene(),
+      createSeongsanScene(),
     ];
   }
 
