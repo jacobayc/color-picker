@@ -1341,6 +1341,19 @@
 
         _setupAmbience(ctx) {
           const sr = ctx.sampleRate;
+          // 루프 경계에서 '틱' 파열음이 나지 않도록 끝부분을 시작부분으로 크로스페이드
+          const makeSeamless = (buf, fadeSec = 0.3) => {
+            const fadeLen = Math.min(Math.floor(sr * fadeSec), Math.floor(buf.length / 4));
+            for (let ch = 0; ch < buf.numberOfChannels; ch++) {
+              const d = buf.getChannelData(ch);
+              const n = d.length;
+              for (let i = 0; i < fadeLen; i++) {
+                const a = i / fadeLen;
+                d[i] = d[i] * a + d[n - fadeLen + i] * (1 - a);
+              }
+            }
+          };
+
           // 따뜻한 실내 촛불/정적 톤
           {
             const buf = ctx.createBuffer(2, sr * 4, sr);
@@ -1349,13 +1362,14 @@
               let b0 = 0;
               for (let i = 0; i < d.length; i++) {
                 b0 = 0.996 * b0 + (Math.random() * 2 - 1) * 0.03;
-                d[i] = b0 * 0.25;
+                d[i] = b0 * 0.22;
               }
             }
+            makeSeamless(buf, 0.35);
             const src = ctx.createBufferSource();
             src.buffer = buf; src.loop = true;
             const lp = ctx.createBiquadFilter();
-            lp.type = 'lowpass'; lp.frequency.value = 520;
+            lp.type = 'lowpass'; lp.frequency.value = 480;
             const g = ctx.createGain(); g.gain.value = 0;
             src.connect(lp); lp.connect(g); g.connect(this.master); src.start();
             this.ambGains.warm = g;
@@ -1368,13 +1382,14 @@
               let lp = 0;
               for (let i = 0; i < d.length; i++) {
                 lp = lp * 0.986 + (Math.random() * 2 - 1) * 0.014;
-                d[i] = lp * (0.65 + 0.35 * Math.sin((i / sr) * Math.PI * 2 * 0.18 + ch)) * 1.9;
+                d[i] = lp * (0.65 + 0.35 * Math.sin((i / sr) * Math.PI * 2 * 0.2 + ch)) * 1.7;
               }
             }
+            makeSeamless(buf, 0.4);
             const src = ctx.createBufferSource();
             src.buffer = buf; src.loop = true;
             const bp = ctx.createBiquadFilter();
-            bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.85;
+            bp.type = 'bandpass'; bp.frequency.value = 400; bp.Q.value = 0.85;
             const g = ctx.createGain(); g.gain.value = 0;
             src.connect(bp); bp.connect(g); g.connect(this.master); src.start();
             this.ambGains.breeze = g;
@@ -1386,8 +1401,8 @@
           if (!this.ctx || !this.playing) return;
           const t = this.ctx.currentTime;
           const tc = Math.max(0.1, rampSec * 0.35);
-          const warmTgt = sceneId === 'desk' ? 0.14 : 0.03;
-          const breezeTgt = sceneId === 'sunrise' ? 0.14 : sceneId === 'prague' ? 0.08 : 0.02;
+          const warmTgt = sceneId === 'desk' ? 0.12 : 0.025;
+          const breezeTgt = sceneId === 'sunrise' ? 0.12 : sceneId === 'prague' ? 0.07 : 0.02;
           if (this.ambGains.warm) this.ambGains.warm.gain.setTargetAtTime(warmTgt, t, tc);
           if (this.ambGains.breeze) this.ambGains.breeze.gain.setTargetAtTime(breezeTgt, t, tc);
         }
@@ -1401,25 +1416,26 @@
             const lowWarm = ctx.createBiquadFilter();
             lowWarm.type = 'lowshelf';
             lowWarm.frequency.value = 210;
-            lowWarm.gain.value = 2.8;
+            lowWarm.gain.value = 2.0;
 
             const airSilk = ctx.createBiquadFilter();
             airSilk.type = 'highshelf';
             airSilk.frequency.value = 5800;
-            airSilk.gain.value = 1.8;
+            airSilk.gain.value = 1.2;
 
+            // 0dBFS 디지털 클리핑(찌직 파열음) 방지용 소프트 리미터 설정
             const comp = ctx.createDynamicsCompressor();
-            comp.threshold.value = -13;
-            comp.knee.value = 20;
-            comp.ratio.value = 3.2;
-            comp.attack.value = 0.008;
-            comp.release.value = 0.22;
+            comp.threshold.value = -16;
+            comp.knee.value = 14;
+            comp.ratio.value = 8.0;
+            comp.attack.value = 0.003;
+            comp.release.value = 0.18;
 
             this.master = ctx.createGain();
-            this.master.gain.value = 0.86;
+            this.master.gain.value = 0.72;
 
             this.dryBus = ctx.createGain();
-            this.dryBus.gain.value = 0.78;
+            this.dryBus.gain.value = 0.74;
 
             const conv = ctx.createConvolver();
             conv.buffer = this._buildConcertIR(ctx);
@@ -1470,11 +1486,11 @@
           this.accompBus.connect(g);
         }
 
-        // 크리스탈 오르골 (1옥타브↑ + FM 해머 어택)
+        // 크리스탈 오르골 (1옥타브↑ + 부드러운 FM 해머 어택, 클릭음 제거)
         playCelesta(freq, when, dur, vel = 0.85) {
           const ctx = this.ctx;
-          const t0 = Math.max(ctx.currentTime, when + (Math.random() - 0.5) * 0.008);
-          const tail = Math.min(2.8, dur * 1.65 + 0.85);
+          const t0 = Math.max(ctx.currentTime + 0.002, when + (Math.random() - 0.5) * 0.008);
+          const tail = Math.min(2.6, dur * 1.55 + 0.75);
 
           let dest = this.melodyBus;
           if (ctx.createStereoPanner) {
@@ -1486,17 +1502,18 @@
 
           const out = ctx.createGain();
           out.gain.setValueAtTime(0.0001, t0);
-          out.gain.linearRampToValueAtTime(0.24 * vel, t0 + 0.007);
-          out.gain.exponentialRampToValueAtTime(0.065 * vel, t0 + 0.18);
-          out.gain.exponentialRampToValueAtTime(0.0004, t0 + tail);
+          out.gain.linearRampToValueAtTime(0.21 * vel, t0 + 0.008);
+          out.gain.exponentialRampToValueAtTime(0.058 * vel, t0 + 0.18);
+          out.gain.exponentialRampToValueAtTime(0.0002, t0 + tail);
+          out.gain.linearRampToValueAtTime(0, t0 + tail + 0.025);
           out.connect(dest);
 
           for (const [m, a, type] of [
             [1.0, 1.0, 'sine'],
-            [2.001, 0.28, 'sine'],
-            [3.004, 0.09, 'sine'],
-            [1.0015, 0.18, 'sine'],
-            [0.5, 0.15, 'triangle'],
+            [2.001, 0.26, 'sine'],
+            [3.004, 0.08, 'sine'],
+            [1.0015, 0.16, 'sine'],
+            [0.5, 0.14, 'triangle'],
           ]) {
             const o = ctx.createOscillator();
             const g = ctx.createGain();
@@ -1506,19 +1523,22 @@
             o.connect(g);
             g.connect(out);
             o.start(t0);
-            o.stop(t0 + tail + 0.05);
+            o.stop(t0 + tail + 0.04);
           }
 
+          // FM 해머 어택도 0 -> 피크 5ms 램프를 넣어 파열음(step click) 원천 차단
           const mod = ctx.createOscillator();
           const modG = ctx.createGain();
           const car = ctx.createOscillator();
           const bG = ctx.createGain();
           mod.frequency.setValueAtTime(freq * 3.51, t0);
-          modG.gain.setValueAtTime(freq * 1.2, t0);
+          modG.gain.setValueAtTime(freq * 0.95, t0);
           modG.gain.exponentialRampToValueAtTime(1.0, t0 + 0.11);
           car.frequency.setValueAtTime(freq, t0);
-          bG.gain.setValueAtTime(0.08 * vel, t0);
-          bG.gain.exponentialRampToValueAtTime(0.0004, t0 + 0.28);
+          bG.gain.setValueAtTime(0.0001, t0);
+          bG.gain.linearRampToValueAtTime(0.062 * vel, t0 + 0.005);
+          bG.gain.exponentialRampToValueAtTime(0.0002, t0 + 0.26);
+          bG.gain.linearRampToValueAtTime(0, t0 + 0.285);
 
           mod.connect(modG);
           modG.connect(car.frequency);
@@ -1526,8 +1546,8 @@
           bG.connect(dest);
           mod.start(t0);
           car.start(t0);
-          mod.stop(t0 + 0.3);
-          car.stop(t0 + 0.3);
+          mod.stop(t0 + 0.30);
+          car.stop(t0 + 0.30);
         }
 
         // 반주 1: 6/8 발라드 피아노 아르페지오
@@ -1535,16 +1555,17 @@
           const freq = noteToFreq(noteName);
           if (!freq) return;
           const ctx = this.ctx;
-          const t0 = Math.max(ctx.currentTime, startTime);
+          const t0 = Math.max(ctx.currentTime + 0.002, startTime);
 
           const lp = ctx.createBiquadFilter();
           lp.type = 'lowpass';
-          lp.frequency.setValueAtTime(isBass ? 620 : 1550, t0);
+          lp.frequency.setValueAtTime(isBass ? 600 : 1500, t0);
 
           const env = ctx.createGain();
           env.gain.setValueAtTime(0.0001, t0);
-          env.gain.linearRampToValueAtTime(amp, t0 + 0.014);
-          env.gain.exponentialRampToValueAtTime(0.0004, t0 + durSec);
+          env.gain.linearRampToValueAtTime(amp * 0.88, t0 + 0.015);
+          env.gain.exponentialRampToValueAtTime(0.0002, t0 + durSec);
+          env.gain.linearRampToValueAtTime(0, t0 + durSec + 0.025);
 
           const o1 = ctx.createOscillator();
           const o2 = ctx.createOscillator();
@@ -1553,7 +1574,7 @@
           o1.frequency.setValueAtTime(freq, t0);
           o2.type = 'triangle';
           o2.frequency.setValueAtTime(freq, t0);
-          g2.gain.value = 0.25;
+          g2.gain.value = 0.24;
 
           o1.connect(lp);
           o2.connect(g2);
@@ -1563,8 +1584,8 @@
 
           o1.start(t0);
           o2.start(t0);
-          o1.stop(t0 + durSec + 0.05);
-          o2.stop(t0 + durSec + 0.05);
+          o1.stop(t0 + durSec + 0.04);
+          o2.stop(t0 + durSec + 0.04);
         }
 
         // 반주 2: 첼로 베이스
@@ -1572,16 +1593,17 @@
           const freq = noteToFreq(noteName);
           if (!freq) return;
           const ctx = this.ctx;
-          const t0 = Math.max(ctx.currentTime, startTime);
+          const t0 = Math.max(ctx.currentTime + 0.002, startTime);
 
           const lp = ctx.createBiquadFilter();
           lp.type = 'lowpass';
-          lp.frequency.value = 310;
+          lp.frequency.value = 300;
 
           const env = ctx.createGain();
           env.gain.setValueAtTime(0.0001, t0);
-          env.gain.linearRampToValueAtTime(amp, t0 + 0.065);
-          env.gain.exponentialRampToValueAtTime(0.0006, t0 + durSec + 0.35);
+          env.gain.linearRampToValueAtTime(amp * 0.88, t0 + 0.065);
+          env.gain.exponentialRampToValueAtTime(0.0002, t0 + durSec + 0.34);
+          env.gain.linearRampToValueAtTime(0, t0 + durSec + 0.37);
 
           const o = ctx.createOscillator();
           o.type = 'triangle';
@@ -1590,7 +1612,7 @@
           lp.connect(env);
           env.connect(this.accompBus);
           o.start(t0);
-          o.stop(t0 + durSec + 0.4);
+          o.stop(t0 + durSec + 0.39);
         }
 
         _scheduleChord(cEv, startTime, secPerBeat) {
@@ -1747,7 +1769,7 @@
 
         _tick() {
           if (!this.playing || !this.ctx) return;
-          const ahead = 0.22;
+          const ahead = 0.35;
           while (this.nextBeatTime < this.ctx.currentTime + ahead) {
             if (this.cursorBeat >= TOTAL_BEATS) {
               this.cursorBeat = 0;
