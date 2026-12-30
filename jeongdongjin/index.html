@@ -13292,25 +13292,54 @@
         },
       };
 
+      function setIosPlaybackAudioSession() {
+        try {
+          if (
+            navigator.audioSession &&
+            navigator.audioSession.type !== "playback"
+          ) {
+            navigator.audioSession.type = "playback";
+          }
+        } catch (e) {}
+      }
+      setIosPlaybackAudioSession();
+
+      function playSilentUnlockBuffer(ctx) {
+        if (!ctx) return;
+        try {
+          const buf = ctx.createBuffer(1, 1, 22050);
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          src.start(0);
+          if (ctx.state !== "running" && typeof ctx.resume === "function") {
+            ctx.resume().catch(() => {});
+          }
+        } catch (e) {}
+      }
+
       let autoSoundTried = false;
       function ensureAudioUnlocked() {
+        setIosPlaybackAudioSession();
         if (!autoSoundTried) {
           autoSoundTried = true;
-          // 사용자 첫 인터랙션 시 자동으로 조용히 활성화해 거리 비례 사운드를 즉시 체감하게 함
+          // 사용자 첫 인터랙션 시 자동으로 활성화 (iOS 무음 스위치 우회 + 1프레임 무음 버퍼 언락)
           audio.setEnabled(true);
+          if (audio.ready && audio.ctx) playSilentUnlockBuffer(audio.ctx);
           return;
         }
-        // iOS Safari 'interrupted' 등 복귀 후 멈춘 AudioContext 재개
-        if (
-          audio.ready &&
-          audio.enabled &&
-          audio.ctx &&
-          audio.ctx.state !== "running" &&
-          !document.hidden
-        ) {
-          audio.resumeFromBackground();
+        // iOS Safari / 카톡 인앱 'interrupted' · 'suspended' 복귀 후 AudioContext 재개
+        if (audio.ready && audio.enabled && audio.ctx && !document.hidden) {
+          if (audio.ctx.state !== "running") {
+            playSilentUnlockBuffer(audio.ctx);
+            audio.resumeFromBackground();
+          }
         }
       }
+
+      // iOS WKWebView(카카오톡 인앱 등)에서 pointerdown 대신 touchend/click에서 언락되는 경우 보강
+      window.addEventListener("touchend", ensureAudioUnlocked, { passive: true });
+      window.addEventListener("click", ensureAudioUnlocked, { passive: true });
 
       // 모바일 탭 전환 · 앱 백그라운드 · 화면 잠금 시 즉시 음소거 & AudioContext/TTS 중단
       document.addEventListener("visibilitychange", () => {
