@@ -1286,6 +1286,149 @@
         word-break: keep-all;
         text-shadow: 0 2px 10px rgba(15, 23, 42, 0.78);
       }
+
+      /* === 설정(조작 방식) 팝오버 패널 === */
+      .settings-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 84;
+        background: rgba(8, 12, 22, 0.48);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease;
+      }
+      .settings-backdrop.is-open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .settings-panel {
+        width: min(92vw, 340px);
+        border-radius: 18px;
+        padding: 18px 18px 16px;
+        color: #f8fafc;
+        background: rgba(15, 23, 42, 0.88);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        box-shadow: 0 20px 44px rgba(0, 0, 0, 0.48);
+        transform: translateY(8px) scale(0.97);
+        transition: transform 0.2s ease;
+      }
+      .settings-backdrop.is-open .settings-panel {
+        transform: translateY(0) scale(1);
+      }
+      .settings-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+      .settings-title {
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+        color: #fffaf0;
+      }
+      .settings-close {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.06);
+        color: #cbd5e1;
+        font-size: 16px;
+        line-height: 1;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .settings-close:hover {
+        background: rgba(255, 255, 255, 0.14);
+        color: #fff;
+      }
+      .settings-section-label {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: #94a3b8;
+        margin: 0 0 8px;
+        letter-spacing: 0.02em;
+      }
+      .settings-options {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .settings-option {
+        width: 100%;
+        text-align: left;
+        border-radius: 12px;
+        padding: 10px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.05);
+        color: #e2e8f0;
+        cursor: pointer;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .settings-option:hover {
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .settings-option.is-active {
+        background: rgba(255, 190, 88, 0.16);
+        border-color: rgba(255, 208, 118, 0.72);
+        color: #fffaf0;
+      }
+      .settings-opt-name {
+        font-size: 13px;
+        font-weight: 800;
+        margin-bottom: 2px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .settings-opt-badge {
+        font-size: 10px;
+        font-weight: 800;
+        padding: 1px 6px;
+        border-radius: 999px;
+        background: rgba(255, 208, 118, 0.22);
+        color: #ffd67c;
+      }
+      .settings-opt-desc {
+        font-size: 11px;
+        color: #cbd5e1;
+        line-height: 1.38;
+        opacity: 0.88;
+      }
+      .settings-opt-check {
+        width: 18px;
+        height: 18px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(255, 255, 255, 0.35);
+        flex-shrink: 0;
+        margin-top: 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 11px;
+        color: transparent;
+      }
+      .settings-option.is-active .settings-opt-check {
+        border-color: #ffd67c;
+        background: #ffd67c;
+        color: #1e293b;
+        font-weight: 900;
+      }
     </style>
     <script type="importmap">
       {
@@ -1464,6 +1607,26 @@
                 <circle cx="12" cy="12" r="3" />
               </svg>
             </button>
+            <button
+              type="button"
+              class="ctrl-btn glass icon-btn"
+              id="settingsBtn"
+              title="조작 설정"
+              aria-label="조작 설정"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+            </button>
           </div>
         </div>
       </div>
@@ -1488,8 +1651,8 @@
           </button>
         </div>
 
-        <div class="hint-right">
-          드래그: 시선 회전<br />
+        <div class="hint-right" id="hintRight">
+          드래그: 로드뷰 둘러보기<br />
           V 키: 1인칭·3인칭·드론뷰
         </div>
       </div>
@@ -1587,6 +1750,79 @@
         </button>
         <div class="intro-hint" id="introHint">
           화면을 좌우로 드래그해 창밖·객실을 둘러보세요
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="settings-backdrop"
+      id="settingsBackdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="settingsTitle"
+      aria-hidden="true"
+    >
+      <div class="settings-panel" id="settingsPanel">
+        <div class="settings-head">
+          <div class="settings-title" id="settingsTitle">조작 설정</div>
+          <button
+            type="button"
+            class="settings-close"
+            id="settingsCloseBtn"
+            aria-label="설정 닫기"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="settings-section-label">화면 조작 방식</div>
+        <div class="settings-options" role="radiogroup" aria-label="화면 조작 방식">
+          <button
+            type="button"
+            class="settings-option is-active"
+            data-control-mode="roadview"
+            role="radio"
+            aria-checked="true"
+          >
+            <div>
+              <div class="settings-opt-name">
+                로드뷰 방식 <span class="settings-opt-badge">기본</span>
+              </div>
+              <div class="settings-opt-desc">
+                화면을 잡아서 끌듯 드래그한 방향으로 풍경이 이동합니다.
+              </div>
+            </div>
+            <span class="settings-opt-check" aria-hidden="true">✓</span>
+          </button>
+          <button
+            type="button"
+            class="settings-option"
+            data-control-mode="fps"
+            role="radio"
+            aria-checked="false"
+          >
+            <div>
+              <div class="settings-opt-name">기존 방식 (시선 회전)</div>
+              <div class="settings-opt-desc">
+                오른쪽으로 드래그하면 시선이 오른쪽으로 회전합니다.
+              </div>
+            </div>
+            <span class="settings-opt-check" aria-hidden="true">✓</span>
+          </button>
+          <button
+            type="button"
+            class="settings-option"
+            data-control-mode="tapMove"
+            role="radio"
+            aria-checked="false"
+          >
+            <div>
+              <div class="settings-opt-name">화면 터치 이동</div>
+              <div class="settings-opt-desc">
+                바닥을 짧게 탭하면 그곳으로 이동합니다. 드래그는 로드뷰 방식입니다.
+              </div>
+            </div>
+            <span class="settings-opt-check" aria-hidden="true">✓</span>
+          </button>
         </div>
       </div>
     </div>
@@ -10328,9 +10564,9 @@
             22.5,
           );
           const mz = clamp(
-            cz + m.offsetZ + (isBeachKid ? 0.8 + Math.random() * 0.9 : 0),
+            cz + m.offsetZ + (isBeachKid ? 0.6 + Math.random() * 0.7 : 0),
             18.0,
-            isBeachKid ? 22.6 : 22.0,
+            22.0,
           );
           addNpc({
             role: "beach",
@@ -10351,7 +10587,7 @@
             waypoints: [
               {
                 x: clamp(mx + (Math.random() - 0.5) * 8, -23.5, 23.5),
-                z: clamp(18.5 + Math.random() * 8.6, 18.2, 27.4),
+                z: clamp(18.2 + Math.random() * 3.8, 18.2, 22.0),
               },
             ],
           });
@@ -10742,19 +10978,19 @@
                 );
                 const fleeZ = isBigWave
                   ? clamp(
-                      Math.min(waveState.reachZ - 4.8, 20.6) -
-                        Math.random() * 1.6,
-                      18.4,
-                      20.8,
+                      Math.min(waveState.reachZ - 4.8, 20.4) -
+                        Math.random() * 1.4,
+                      18.2,
+                      20.6,
                     )
                   : clamp(
-                      Math.min(waveState.reachZ - 4.4, 23.0) -
-                        Math.random() * 1.9,
-                      18.6,
-                      23.2,
+                      Math.min(waveState.reachZ - 4.6, 21.2) -
+                        Math.random() * 1.4,
+                      18.4,
+                      21.2,
                     );
                 n.waypoints = [{ x: fleeX, z: fleeZ }];
-                n.speed = (isBigWave ? 3.0 : 2.65) + Math.random() * 0.45;
+                n.speed = (isBigWave ? 2.6 : 2.3) + Math.random() * 0.35;
                 n.state = "walk";
               }
 
@@ -10763,11 +10999,12 @@
                 if (done) {
                   if (n.childMode === "waveFlee") {
                     n.childMode = "playIdle";
-                    n.childCoolDown = 0.8;
+                    n.childCoolDown = 1.6;
                     n.state = "idle";
-                    n.timer = 1.0 + Math.random() * 1.2;
+                    n.timer = 1.4 + Math.random() * 1.4;
                   } else if (n.childMode === "waveChase") {
                     n.childMode = "shorePeek";
+                    n.childCoolDown = 1.2;
                     n.state = "idle";
                     n.timer = 2.0 + Math.random() * 2.0;
                   } else {
@@ -10830,20 +11067,20 @@
                     n.speed = 1.75 + Math.random() * 0.25;
                     n.state = "walk";
                   } else if (waveSafe) {
-                    // 파도가 빠지면 물가 거품선 바로 앞까지 장난스럽게 돌진!
+                    // 파도가 빠지면 안전한 마른 모래 앞선까지만 장난스럽게 이동
                     n.childMode = "waveChase";
                     const tx = clamp(
-                      leader.x + (Math.random() - 0.5) * 8.2,
+                      leader.x + (Math.random() - 0.5) * 6.8,
                       -22.5,
                       22.5,
                     );
                     const tz = clamp(
-                      waveState.reachZ - (1.05 + Math.random() * 1.05),
-                      25.0,
-                      27.7,
+                      waveState.reachZ - (5.4 + Math.random() * 0.8),
+                      21.0,
+                      22.8,
                     );
                     n.waypoints = [{ x: tx, z: tz }];
-                    n.speed = 1.95 + Math.random() * 0.38;
+                    n.speed = 1.85 + Math.random() * 0.3;
                     n.state = "walk";
                   } else {
                     // 파도가 들어오는 중이면 잠깐 기다리며 바다 구경
@@ -10970,7 +11207,7 @@
                     n.waypoints = [
                       {
                         x: edgeX,
-                        z: clamp(n.z + (Math.random() - 0.5) * 2.2, 18.8, 24.4),
+                        z: clamp(n.z + (Math.random() - 0.5) * 2.2, 18.2, 22.0),
                       },
                     ];
                   }
@@ -12050,16 +12287,286 @@
       const concourseLook = { yaw: 0.0, pitch: 0.22, initialized: false };
       const introLook = { yaw: 0.78, pitch: -0.02 };
 
+      // 화면 조작 방식 설정 (기본값: 로드뷰 방식)
+      // roadview: 드래그 방향으로 풍경을 끌고 옴 (lookSign = +1)
+      // fps: 기존 방식 (드래그 방향으로 카메라 시선 회전, lookSign = -1)
+      // tapMove: 바닥 짧은 탭으로 해당 위치 이동 + 드래그는 로드뷰 방식
+      const CONTROL_MODE_KEY = "jeongdongjin_control_mode_v1";
+      const VALID_CONTROL_MODES = new Set(["roadview", "fps", "tapMove"]);
+      function loadControlMode() {
+        try {
+          const saved = localStorage.getItem(CONTROL_MODE_KEY);
+          if (saved && VALID_CONTROL_MODES.has(saved)) return saved;
+        } catch (e) {}
+        return "roadview";
+      }
+      function saveControlMode(mode) {
+        try {
+          localStorage.setItem(CONTROL_MODE_KEY, mode);
+        } catch (e) {}
+      }
+
+      let controlMode = loadControlMode();
+      const settingsBtn = document.getElementById("settingsBtn");
+      const settingsBackdrop = document.getElementById("settingsBackdrop");
+      const settingsCloseBtn = document.getElementById("settingsCloseBtn");
+      const hintRightEl = document.getElementById("hintRight");
+      const settingsOptionBtns = Array.from(
+        document.querySelectorAll(".settings-option[data-control-mode]"),
+      );
+
+      function updateControlModeUi() {
+        settingsOptionBtns.forEach((btn) => {
+          const active = btn.dataset.controlMode === controlMode;
+          btn.classList.toggle("is-active", active);
+          btn.setAttribute("aria-checked", active ? "true" : "false");
+        });
+        if (hintRightEl) {
+          if (controlMode === "fps") {
+            hintRightEl.innerHTML =
+              "드래그: 시선 회전 (기존)<br />V 키: 1인칭·3인칭·드론뷰";
+          } else if (controlMode === "tapMove") {
+            hintRightEl.innerHTML =
+              "바닥 탭: 터치 위치로 이동 · 드래그: 로드뷰<br />V 키: 1인칭·3인칭·드론뷰";
+          } else {
+            hintRightEl.innerHTML =
+              "드래그: 로드뷰 둘러보기<br />V 키: 1인칭·3인칭·드론뷰";
+          }
+        }
+      }
+
+      function applyControlMode(mode, { persist = true, silent = false } = {}) {
+        if (!VALID_CONTROL_MODES.has(mode)) return;
+        controlMode = mode;
+        if (persist) saveControlMode(mode);
+        if (mode !== "tapMove" && player.autoMode === "toTap") {
+          cancelAutoMove();
+        }
+        updateControlModeUi();
+        if (!silent) {
+          const label =
+            mode === "fps"
+              ? "기존 방식 (시선 회전)"
+              : mode === "tapMove"
+                ? "화면 터치 이동 (드래그: 로드뷰)"
+                : "로드뷰 방식 (기본)";
+          showToast(`조작 방식: ${label}`, "info", 1900);
+        }
+      }
+
+      function openSettings() {
+        if (!settingsBackdrop) return;
+        settingsBackdrop.classList.add("is-open");
+        settingsBackdrop.setAttribute("aria-hidden", "false");
+      }
+      function closeSettings() {
+        if (!settingsBackdrop) return;
+        settingsBackdrop.classList.remove("is-open");
+        settingsBackdrop.setAttribute("aria-hidden", "true");
+      }
+
+      if (settingsBtn) {
+        settingsBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openSettings();
+        });
+      }
+      if (settingsCloseBtn) {
+        settingsCloseBtn.addEventListener("click", closeSettings);
+      }
+      if (settingsBackdrop) {
+        settingsBackdrop.addEventListener("click", (e) => {
+          if (e.target === settingsBackdrop) closeSettings();
+        });
+      }
+      settingsOptionBtns.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          applyControlMode(btn.dataset.controlMode);
+          closeSettings();
+        });
+      });
+      updateControlModeUi();
+
+      // 화면 터치 이동 목적지 링 마커 & 스마트 경로 계산
+      const tapRaycaster = new THREE.Raycaster();
+      const tapNdc = new THREE.Vector2();
+      const tapMarkerGroup = new THREE.Group();
+      const tapRingOuter = new THREE.Mesh(
+        new THREE.RingGeometry(0.42, 0.56, 32),
+        new THREE.MeshBasicMaterial({
+          color: 0xffd166,
+          transparent: true,
+          opacity: 0,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      tapRingOuter.rotation.x = -Math.PI / 2;
+      const tapRingInner = new THREE.Mesh(
+        new THREE.CircleGeometry(0.22, 24),
+        new THREE.MeshBasicMaterial({
+          color: 0xfff3b0,
+          transparent: true,
+          opacity: 0,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+      );
+      tapRingInner.rotation.x = -Math.PI / 2;
+      tapMarkerGroup.add(tapRingOuter, tapRingInner);
+      tapMarkerGroup.visible = false;
+      scene.add(tapMarkerGroup);
+
+      const tapMarkerState = { active: false, age: 0, duration: 1.1 };
+      function showTapMarker(x, z) {
+        tapMarkerGroup.position.set(x, getGroundHeight(x, z) + 0.08, z);
+        tapMarkerGroup.visible = true;
+        tapMarkerState.active = true;
+        tapMarkerState.age = 0;
+      }
+      function updateTapMarker(dt) {
+        if (!tapMarkerState.active) return;
+        tapMarkerState.age += dt;
+        const t = tapMarkerState.age / tapMarkerState.duration;
+        if (t >= 1) {
+          tapMarkerState.active = false;
+          tapMarkerGroup.visible = false;
+          return;
+        }
+        const scale = 0.68 + t * 0.9;
+        tapRingOuter.scale.set(scale, scale, 1);
+        tapRingOuter.material.opacity = (1 - t) * 0.88;
+        tapRingInner.scale.set(0.95 - t * 0.35, 0.95 - t * 0.35, 1);
+        tapRingInner.material.opacity = (1 - t) * 0.52;
+      }
+
+      function zoneIndexForZ(z) {
+        if (z <= -10.0) return 0; // 역사/상행 플랫폼
+        if (z < -5.0) return 1; // 1번 선로
+        if (z <= 1.0) return 2; // 중앙 섬식 플랫폼
+        if (z < 6.0) return 3; // 2번 선로
+        if (z <= 12.75) return 4; // 하행 플랫폼
+        if (z < 17.0) return 5; // 해안 계단
+        return 6; // 백사장/해변
+      }
+
+      function clampTapTarget(rawX, rawZ) {
+        let tx = clamp(rawX, -WALK_X_MAX + 0.3, WALK_X_MAX - 0.3);
+        let tz = clamp(rawZ, -14.8, BEACH_LIMIT_Z - 0.3);
+        // 선로 또는 계단 폭 밖을 찍은 경우 가장 가까운 안전 구역/중앙 데크로 보정
+        if (tz > -10.0 && tz < -5.0 && Math.abs(tx) > DECK_HALF_X - 0.2) {
+          tx = clamp(tx, -DECK_HALF_X + 0.35, DECK_HALF_X - 0.35);
+        }
+        if (tz > 1.0 && tz < 6.0 && Math.abs(tx) > DECK_HALF_X - 0.2) {
+          tx = clamp(tx, -DECK_HALF_X + 0.35, DECK_HALF_X - 0.35);
+        }
+        if (tz > 12.75 && tz < 17.0 && Math.abs(tx) > DECK_HALF_X - 0.2) {
+          tx = clamp(tx, -DECK_HALF_X + 0.35, DECK_HALF_X - 0.35);
+        }
+        // 모래시계 소나무 화단 회피
+        const pdx = tx - -4.9;
+        const pdz = tz - 10.35;
+        const pdist = Math.hypot(pdx, pdz);
+        if (pdist < 2.05) {
+          const ang = pdist > 0.01 ? Math.atan2(pdz, pdx) : 0;
+          tx = -4.9 + Math.cos(ang) * 2.15;
+          tz = 10.35 + Math.sin(ang) * 2.15;
+        }
+        if (!isWalkable(tx, tz)) return null;
+        return { x: tx, z: tz };
+      }
+
+      function buildTapPath(targetX, targetZ) {
+        const pts = [];
+        const z0 = zoneIndexForZ(player.z);
+        const z1 = zoneIndexForZ(targetZ);
+        if (z0 === z1) {
+          pts.push({ x: targetX, z: targetZ });
+          return pts;
+        }
+        const goingSea = targetZ > player.z;
+        // 현재 구역이 선로/계단 밖이면서 다른 구역으로 넘어가야 하면 먼저 x=0으로 이동
+        if (Math.abs(player.x) > DECK_HALF_X - 0.35) {
+          let safeZ = player.z;
+          if (safeZ > -10.2 && safeZ < -4.8) safeZ = goingSea ? -4.1 : -11.0;
+          if (safeZ > 0.8 && safeZ < 6.2) safeZ = goingSea ? 7.2 : -0.2;
+          if (safeZ > 12.6 && safeZ < 17.0) safeZ = goingSea ? 17.5 : 11.8;
+          pts.push({ x: 0, z: safeZ });
+        }
+        const startZ = pts.length > 0 ? pts[0].z : player.z;
+        if (goingSea) {
+          SPINE_Z.forEach((wz) => {
+            if (wz > startZ + 0.35 && wz < targetZ - 0.35) {
+              pts.push({ x: 0, z: wz });
+            }
+          });
+        } else {
+          [...SPINE_Z].reverse().forEach((wz) => {
+            if (wz < startZ - 0.35 && wz > targetZ + 0.35) {
+              pts.push({ x: 0, z: wz });
+            }
+          });
+        }
+        pts.push({ x: targetX, z: targetZ });
+        return pts;
+      }
+
+      function startTapMoveFromPointer(clientX, clientY) {
+        const rect = wrap.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        tapNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+        tapNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        tapRaycaster.setFromCamera(tapNdc, camera);
+        const dirY = tapRaycaster.ray.direction.y;
+        if (dirY > -0.025) return; // 하늘/수평선 이상 탭 무시
+
+        // 높이 차이를 반영하기 위해 2회 교차 보정
+        let planeY = player.y;
+        let hitX = player.x;
+        let hitZ = player.z;
+        for (let i = 0; i < 2; i++) {
+          const t = (planeY - tapRaycaster.ray.origin.y) / dirY;
+          if (!Number.isFinite(t) || t <= 0 || t > 110) return;
+          hitX = tapRaycaster.ray.origin.x + tapRaycaster.ray.direction.x * t;
+          hitZ = tapRaycaster.ray.origin.z + tapRaycaster.ray.direction.z * t;
+          planeY = getGroundHeight(hitX, hitZ);
+        }
+        const target = clampTapTarget(hitX, hitZ);
+        if (!target) return;
+        if (Math.hypot(target.x - player.x, target.z - player.z) < 0.45) return;
+
+        ensureAudioUnlocked();
+        unlockTts();
+        if (sunriseScenario.creditShown) sunriseScenario.camZoomCancelled = true;
+        if (sunriseScenario.active) cancelSunriseScenario(true);
+        player.autoMode = "toTap";
+        player.autoWaiting = false;
+        autoWaypoints = buildTapPath(target.x, target.z);
+        goSunBtn.classList.remove("is-running");
+        goStationBtn.classList.remove("is-running");
+        showTapMarker(target.x, target.z);
+      }
+
       // 화면 드래그 시선 회전 (Pointer Lock 없이 즉시 반응)
       let lookPointerId = null;
       let lastLookX = 0,
         lastLookY = 0;
+      let tapDownX = 0,
+        tapDownY = 0,
+        tapDownTime = 0,
+        tapMoved = false;
 
       wrap.addEventListener("pointerdown", (e) => {
         ensureAudioUnlocked();
         lookPointerId = e.pointerId;
         lastLookX = e.clientX;
         lastLookY = e.clientY;
+        tapDownX = e.clientX;
+        tapDownY = e.clientY;
+        tapDownTime = performance.now();
+        tapMoved = false;
         wrap.setPointerCapture(e.pointerId);
       });
       wrap.addEventListener("pointermove", (e) => {
@@ -12068,6 +12575,9 @@
         const dy = e.clientY - lastLookY;
         lastLookX = e.clientX;
         lastLookY = e.clientY;
+        if (Math.hypot(e.clientX - tapDownX, e.clientY - tapDownY) >= 10) {
+          tapMoved = true;
+        }
         if (
           APP_MODE === "explore" &&
           (Math.abs(dx) > 2 || Math.abs(dy) > 2) &&
@@ -12076,11 +12586,16 @@
           sunriseScenario.camZoomCancelled = true;
         }
         const sens = e.pointerType === "touch" ? 0.0052 : 0.0042;
+        const lookSign = controlMode === "fps" ? -1 : 1;
         if (APP_MODE === "ticket") {
           // 서울역 대합실 좌우·상하 둘러보기 (올리브영·뚜레쥬르·전광판·나오는곳/타는곳 구경, 승차권은 카메라를 따라옴)
-          concourseLook.yaw = clamp(concourseLook.yaw - dx * sens, -0.78, 1.08);
+          concourseLook.yaw = clamp(
+            concourseLook.yaw + lookSign * dx * sens,
+            -0.78,
+            1.08,
+          );
           concourseLook.pitch = clamp(
-            concourseLook.pitch - dy * sens * 0.62,
+            concourseLook.pitch + lookSign * dy * sens * 0.62,
             -0.14,
             0.42,
           );
@@ -12088,9 +12603,13 @@
         }
         if (APP_MODE === "riding" || APP_MODE === "arrived_wait") {
           // 좌측(동해 바다) 창가 시야 클램핑 (-60° 복도 ~ +96° 창밖)
-          introLook.yaw = clamp(introLook.yaw - dx * sens, -1.05, 1.68);
+          introLook.yaw = clamp(
+            introLook.yaw + lookSign * dx * sens,
+            -1.05,
+            1.68,
+          );
           introLook.pitch = clamp(
-            introLook.pitch - dy * sens * 0.72,
+            introLook.pitch + lookSign * dy * sens * 0.72,
             -0.38,
             0.38,
           );
@@ -12098,15 +12617,37 @@
         }
         if (APP_MODE !== "explore") return;
         if (player.viewMode === "drone") {
-          drone.yaw -= dx * sens;
-          drone.pitch = clamp(drone.pitch + dy * sens * 0.85, 0.04, 1.18);
+          drone.yaw += lookSign * dx * sens;
+          drone.pitch = clamp(
+            drone.pitch - lookSign * dy * sens * 0.85,
+            0.04,
+            1.18,
+          );
         } else {
-          player.yaw -= dx * sens;
-          player.pitch = clamp(player.pitch - dy * sens * 0.8, -0.58, 0.72);
+          player.yaw += lookSign * dx * sens;
+          player.pitch = clamp(
+            player.pitch + lookSign * dy * sens * 0.8,
+            -0.58,
+            0.72,
+          );
         }
       });
       function endLook(e) {
-        if (e.pointerId === lookPointerId) lookPointerId = null;
+        if (e.pointerId !== lookPointerId) return;
+        const elapsedMs = performance.now() - tapDownTime;
+        const isShortTap =
+          e.type === "pointerup" &&
+          !tapMoved &&
+          elapsedMs < 320 &&
+          controlMode === "tapMove" &&
+          APP_MODE === "explore" &&
+          player.viewMode !== "drone" &&
+          !disembarkCinematic.active &&
+          !(settingsBackdrop && settingsBackdrop.classList.contains("is-open"));
+        lookPointerId = null;
+        if (isShortTap) {
+          startTapMoveFromPointer(e.clientX, e.clientY);
+        }
       }
       wrap.addEventListener("pointerup", endLook);
       wrap.addEventListener("pointercancel", endLook);
@@ -12114,6 +12655,14 @@
       // 키보드 이동
       const keys = {};
       window.addEventListener("keydown", (e) => {
+        if (
+          e.code === "Escape" &&
+          settingsBackdrop &&
+          settingsBackdrop.classList.contains("is-open")
+        ) {
+          closeSettings();
+          return;
+        }
         keys[e.code] = true;
         if (e.code === "KeyV" && APP_MODE === "explore") toggleViewMode();
       });
@@ -14281,11 +14830,11 @@
               if (autoWaypoints.length === 0) {
                 const doneMode = player.autoMode;
                 cancelAutoMove();
-                // 목적지 도착 시 시선 부드럽게 정렬
+                // 목적지 도착 시 시선 부드럽게 정렬 (화면 터치 이동은 현재 시선 유지)
                 if (doneMode === "toSun") {
                   player.yaw = 0;
                   player.pitch = 0.05;
-                } else {
+                } else if (doneMode === "toStation") {
                   player.yaw = Math.PI;
                   player.pitch = 0.06;
                 }
@@ -14299,6 +14848,8 @@
         }
 
         // 축 분리 이동 + 콜라이더 체크
+        const prevX = player.x;
+        const prevZ = player.z;
         const nx = player.x + vx * dt;
         const nz = player.z + vz * dt;
         if (isWalkable(nx, player.z)) player.x = nx;
@@ -14319,7 +14870,8 @@
           zoneNameEl.textContent = zone.label;
         }
 
-        const movingSpeed = Math.hypot(vx, vz);
+        const movedDist = Math.hypot(player.x - prevX, player.z - prevZ);
+        const movingSpeed = dt > 1e-4 ? movedDist / dt : 0;
         const isMoving = movingSpeed > 0.2;
         player.isMoving = isMoving;
         if (isMoving) {
@@ -19794,6 +20346,7 @@
         updateWaveState(elapsed, dt);
         updateKtx(dt);
         updateMovement(dt);
+        updateTapMarker(dt);
         updateNpcs(dt, elapsed);
         updateSunriseScenario(dt);
         updateStationAutoDoor(dt);
