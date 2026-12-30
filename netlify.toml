@@ -31,6 +31,12 @@
   force = true
 
 [[redirects]]
+  from = "/Jeongdongjin"
+  to = "/jeongdongjin/"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/.agents"
   to = "/404"
   status = 404
