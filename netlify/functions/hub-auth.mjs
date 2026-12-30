@@ -25,6 +25,7 @@ function readEnv(name) {
 
 function getConfiguredSecret() {
   return (
+    readEnv('HISTORY_ADMIN_KEY') ||
     readEnv('HUB_ACCESS_TOKEN') ||
     readEnv('HUB_PASSCODE') ||
     readEnv('HUB_PASSWORD')
@@ -89,7 +90,7 @@ export default async function handler(req) {
       {
         ok: false,
         authenticated: false,
-        error: 'Netlify 환경변수 HUB_ACCESS_TOKEN이 설정되지 않았습니다.',
+        error: 'Netlify 환경변수 HISTORY_ADMIN_KEY가 설정되지 않았습니다.',
       },
       503
     );
