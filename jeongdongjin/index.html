@@ -1652,7 +1652,7 @@
         </div>
 
         <div class="hint-right" id="hintRight">
-          드래그: 로드뷰 둘러보기<br />
+          드래그: 로드뷰 · 탭: 이동<br />
           V 키: 1인칭·3인칭·드론뷰
         </div>
       </div>
@@ -1774,8 +1774,8 @@
             ✕
           </button>
         </div>
-        <div class="settings-section-label">화면 조작 방식</div>
-        <div class="settings-options" role="radiogroup" aria-label="화면 조작 방식">
+        <div class="settings-section-label">화면 드래그 방식 (바닥 탭 이동 공통 지원)</div>
+        <div class="settings-options" role="radiogroup" aria-label="화면 드래그 방식">
           <button
             type="button"
             class="settings-option is-active"
@@ -1804,21 +1804,6 @@
               <div class="settings-opt-name">기존 방식 (시선 회전)</div>
               <div class="settings-opt-desc">
                 오른쪽으로 드래그하면 시선이 오른쪽으로 회전합니다.
-              </div>
-            </div>
-            <span class="settings-opt-check" aria-hidden="true">✓</span>
-          </button>
-          <button
-            type="button"
-            class="settings-option"
-            data-control-mode="tapMove"
-            role="radio"
-            aria-checked="false"
-          >
-            <div>
-              <div class="settings-opt-name">화면 터치 이동</div>
-              <div class="settings-opt-desc">
-                바닥을 짧게 탭하면 그곳으로 이동합니다. 드래그는 로드뷰 방식입니다.
               </div>
             </div>
             <span class="settings-opt-check" aria-hidden="true">✓</span>
@@ -12287,12 +12272,11 @@
       const concourseLook = { yaw: 0.0, pitch: 0.22, initialized: false };
       const introLook = { yaw: 0.78, pitch: -0.02 };
 
-      // 화면 조작 방식 설정 (기본값: 로드뷰 방식)
+      // 화면 드래그 방식 설정 (기본값: 로드뷰 방식, 바닥 짧은 탭 이동은 공통 지원)
       // roadview: 드래그 방향으로 풍경을 끌고 옴 (lookSign = +1)
       // fps: 기존 방식 (드래그 방향으로 카메라 시선 회전, lookSign = -1)
-      // tapMove: 바닥 짧은 탭으로 해당 위치 이동 + 드래그는 로드뷰 방식
       const CONTROL_MODE_KEY = "jeongdongjin_control_mode_v1";
-      const VALID_CONTROL_MODES = new Set(["roadview", "fps", "tapMove"]);
+      const VALID_CONTROL_MODES = new Set(["roadview", "fps"]);
       function loadControlMode() {
         try {
           const saved = localStorage.getItem(CONTROL_MODE_KEY);
@@ -12324,13 +12308,10 @@
         if (hintRightEl) {
           if (controlMode === "fps") {
             hintRightEl.innerHTML =
-              "드래그: 시선 회전 (기존)<br />V 키: 1인칭·3인칭·드론뷰";
-          } else if (controlMode === "tapMove") {
-            hintRightEl.innerHTML =
-              "바닥 탭: 터치 위치로 이동 · 드래그: 로드뷰<br />V 키: 1인칭·3인칭·드론뷰";
+              "드래그: 시선 회전 · 탭: 이동<br />V 키: 1인칭·3인칭·드론뷰";
           } else {
             hintRightEl.innerHTML =
-              "드래그: 로드뷰 둘러보기<br />V 키: 1인칭·3인칭·드론뷰";
+              "드래그: 로드뷰 · 탭: 이동<br />V 키: 1인칭·3인칭·드론뷰";
           }
         }
       }
@@ -12339,17 +12320,10 @@
         if (!VALID_CONTROL_MODES.has(mode)) return;
         controlMode = mode;
         if (persist) saveControlMode(mode);
-        if (mode !== "tapMove" && player.autoMode === "toTap") {
-          cancelAutoMove();
-        }
         updateControlModeUi();
         if (!silent) {
           const label =
-            mode === "fps"
-              ? "기존 방식 (시선 회전)"
-              : mode === "tapMove"
-                ? "화면 터치 이동 (드래그: 로드뷰)"
-                : "로드뷰 방식 (기본)";
+            mode === "fps" ? "기존 방식 (시선 회전)" : "로드뷰 방식 (기본)";
           showToast(`조작 방식: ${label}`, "info", 1900);
         }
       }
@@ -12639,7 +12613,6 @@
           e.type === "pointerup" &&
           !tapMoved &&
           elapsedMs < 320 &&
-          controlMode === "tapMove" &&
           APP_MODE === "explore" &&
           player.viewMode !== "drone" &&
           !disembarkCinematic.active &&
