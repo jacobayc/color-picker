@@ -5332,6 +5332,743 @@
       stairPostInst.instanceMatrix.needsUpdate = true;
       scene.add(stairPostInst);
 
+      // --- 4.10 남쪽 해안 절벽 썬크루즈 리조트 (구관 + 비치크루즈 신관 + 스카이브리지) ---
+      // 객실 창문 발광 텍스처
+      function makeCruiseWindowTex(cols, rows, litRatio = 0.65) {
+        const w = 512;
+        const h = 128;
+
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext("2d");
+
+        const eCanvas = document.createElement("canvas");
+        eCanvas.width = w;
+        eCanvas.height = h;
+        const eCtx = eCanvas.getContext("2d");
+
+        ctx.fillStyle = "#f1f5f9";
+        ctx.fillRect(0, 0, w, h);
+        eCtx.fillStyle = "#000000";
+        eCtx.fillRect(0, 0, w, h);
+
+        const cellW = w / cols;
+        const cellH = h / rows;
+
+        for (let r = 0; r < rows; r++) {
+          ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+          ctx.fillRect(0, r * cellH, w, 2);
+
+          for (let c = 0; c < cols; c++) {
+            const hash = ((r * 31 + c * 17) % 100) / 100;
+            const isLit = hash < litRatio;
+            const wx = c * cellW + cellW * 0.16;
+            const wy = r * cellH + cellH * 0.22;
+            const ww = cellW * 0.68;
+            const wh = cellH * 0.56;
+
+            if (isLit) {
+              const warm = hash < litRatio * 0.5 ? "#fde68a" : "#fef3c7";
+              ctx.fillStyle = warm;
+              eCtx.fillStyle = warm;
+            } else {
+              ctx.fillStyle = "#1e293b";
+              eCtx.fillStyle = "#000000";
+            }
+
+            ctx.fillRect(wx, wy, ww, wh);
+            eCtx.fillRect(wx, wy, ww, wh);
+          }
+        }
+
+        const map = new THREE.CanvasTexture(canvas);
+        const emissiveMap = new THREE.CanvasTexture(eCanvas);
+        map.colorSpace = THREE.SRGBColorSpace;
+        emissiveMap.colorSpace = THREE.SRGBColorSpace;
+        map.wrapS = emissiveMap.wrapS = THREE.RepeatWrapping;
+        map.wrapT = emissiveMap.wrapT = THREE.RepeatWrapping;
+        return { map, emissiveMap };
+      }
+
+      function createSunCruiseResort3D() {
+        const group = new THREE.Group();
+
+        // 1. 공용 PBR 재질
+        const hullWhiteMat = new THREE.MeshStandardMaterial({
+          color: 0xf1f5f9,
+          roughness: 0.48,
+          metalness: 0.08,
+        });
+
+        const hullBlueMat = new THREE.MeshStandardMaterial({
+          color: 0x1d4e89,
+          roughness: 0.55,
+          metalness: 0.12,
+        });
+
+        const deckWoodMat = new THREE.MeshStandardMaterial({
+          color: 0x8b5a3c, // 비치크루즈 옥상 우드 데크 톤
+          roughness: 0.85,
+        });
+
+        const poolMat = new THREE.MeshStandardMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.35,
+          roughness: 0.15,
+        });
+
+        const glassDarkMat = new THREE.MeshStandardMaterial({
+          color: 0x334155,
+          emissive: 0x60a5fa,
+          emissiveIntensity: 0.28,
+          roughness: 0.2,
+          metalness: 0.5,
+        });
+
+        const glassGlowMat = new THREE.MeshStandardMaterial({
+          color: 0xe0f2fe,
+          emissive: 0xbae6fd,
+          emissiveIntensity: 0.75,
+          roughness: 0.15,
+          metalness: 0.3,
+        });
+
+        const winTexMain = makeCruiseWindowTex(22, 4, 0.68);
+        const winMatMain = new THREE.MeshStandardMaterial({
+          map: winTexMain.map,
+          emissiveMap: winTexMain.emissiveMap,
+          emissive: new THREE.Color("#ffdca8"),
+          emissiveIntensity: 0.9,
+          roughness: 0.4,
+          metalness: 0.1,
+        });
+
+        const winTexSub = makeCruiseWindowTex(18, 3, 0.78);
+        const winMatSub = new THREE.MeshStandardMaterial({
+          map: winTexSub.map,
+          emissiveMap: winTexSub.emissiveMap,
+          emissive: new THREE.Color("#ffe6b5"),
+          emissiveIntensity: 1.0,
+          roughness: 0.4,
+          metalness: 0.1,
+        });
+
+        const cliffMat = new THREE.MeshStandardMaterial({
+          color: 0x3f3c36,
+          roughness: 0.95,
+          metalness: 0.04,
+        });
+
+        const bushMat = new THREE.MeshStandardMaterial({
+          color: 0x1f3a2a,
+          roughness: 0.9,
+          metalness: 0.02,
+        });
+
+        // 2. L자형 해안 절벽 베이스 (y = 0 접지)
+        const cliffGroup = new THREE.Group();
+
+        // 구관 아래 높은 절벽 곶
+        const oldCliff = new THREE.Mesh(
+          new THREE.CylinderGeometry(8.2, 11.4, 6.8, 12),
+          cliffMat,
+        );
+        oldCliff.scale.set(1.65, 1, 0.78);
+        oldCliff.position.set(0, 3.4, -10.5);
+        oldCliff.rotation.y = 0.08;
+        oldCliff.castShadow = true;
+        oldCliff.receiveShadow = true;
+        cliffGroup.add(oldCliff);
+
+        // 신관 아래 해변을 따라 꺾인 절벽 언덕
+        const newCliff = new THREE.Mesh(
+          new THREE.CylinderGeometry(8.6, 11.8, 5.2, 12),
+          cliffMat,
+        );
+        newCliff.scale.set(0.76, 1, 1.72);
+        newCliff.position.set(11.8, 2.6, 4.5);
+        newCliff.rotation.y = -0.18;
+        newCliff.castShadow = true;
+        newCliff.receiveShadow = true;
+        cliffGroup.add(newCliff);
+
+        // 절벽 위 소나무/관목 군락
+        const bushGeo = new THREE.DodecahedronGeometry(1.15, 0);
+        const bushCoords = [
+          // 구관 주변
+          [-10.5, 6.3, -9.2, 1.3],
+          [-5.2, 6.5, -7.8, 1.5],
+          [1.5, 6.4, -7.2, 1.4],
+          [7.8, 6.1, -8.5, 1.4],
+          // 신관 해변 쪽 사면
+          [6.5, 4.6, -1.5, 1.3],
+          [6.2, 4.8, 4.2, 1.5],
+          [7.0, 4.7, 9.8, 1.4],
+          [8.5, 4.5, 14.5, 1.3],
+          [15.8, 4.6, 1.8, 1.2],
+          [16.5, 4.8, 8.6, 1.4],
+        ];
+        bushCoords.forEach(([bx, by, bz, bs], idx) => {
+          const b = new THREE.Mesh(bushGeo, bushMat);
+          b.position.set(bx, by, bz);
+          b.scale.set(bs * 1.25, bs * 0.78, bs);
+          b.rotation.set(idx * 0.4, idx * 0.9, 0);
+          b.castShadow = true;
+          cliffGroup.add(b);
+        });
+
+        group.add(cliffGroup);
+
+        // 3. 썬크루즈 구관 (높은 절벽 곶 위, 바다를 향해 동서로 튀어나온 배)
+        const oldShip = new THREE.Group();
+        oldShip.position.set(0, 6.7, -10.5);
+        oldShip.rotation.y = 0.08;
+
+        const lowerHull = new THREE.Mesh(
+          new THREE.BoxGeometry(19.5, 1.55, 6.2),
+          hullBlueMat,
+        );
+        lowerHull.position.set(0, 0.78, 0);
+        lowerHull.castShadow = true;
+        oldShip.add(lowerHull);
+
+        // 뾰족한 좌측(바다 쪽) 뱃머리
+        const bowShape = new THREE.Shape();
+        bowShape.moveTo(0, 0);
+        bowShape.lineTo(-5.8, 3.2);
+        bowShape.lineTo(-0.5, 3.2);
+        bowShape.lineTo(0, 0);
+        const bowGeo = new THREE.ExtrudeGeometry(bowShape, {
+          depth: 5.4,
+          bevelEnabled: true,
+          bevelThickness: 0.12,
+          bevelSize: 0.12,
+          bevelSegments: 2,
+        });
+        bowGeo.translate(0, 0, -2.7);
+        const leftBow = new THREE.Mesh(bowGeo, hullWhiteMat);
+        leftBow.position.set(-9.5, 0.2, 0);
+        leftBow.castShadow = true;
+        oldShip.add(leftBow);
+
+        const deckSpecs = [
+          { w: 20.4, h: 2.2, d: 6.0, y: 2.65, x: 0.2 },
+          { w: 17.6, h: 1.35, d: 5.4, y: 4.42, x: 0.8 },
+          { w: 13.8, h: 1.15, d: 4.8, y: 5.68, x: 1.2 },
+        ];
+        deckSpecs.forEach((dk) => {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(dk.w, dk.h, dk.d),
+            winMatMain,
+          );
+          mesh.position.set(dk.x, dk.y, 0);
+          mesh.castShadow = true;
+          oldShip.add(mesh);
+
+          const trim = new THREE.Mesh(
+            new THREE.BoxGeometry(dk.w + 0.35, 0.22, dk.d + 0.35),
+            hullWhiteMat,
+          );
+          trim.position.set(dk.x, dk.y - dk.h / 2 + 0.08, 0);
+          oldShip.add(trim);
+        });
+
+        // 구관 원형 스카이라운지
+        const skyLoungeOld = new THREE.Group();
+        skyLoungeOld.position.set(3.2, 6.25, 0);
+        const slBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.75, 1.55, 1.1, 20),
+          hullWhiteMat,
+        );
+        slBase.position.y = 0.55;
+        const slGlass = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.35, 2.0, 0.72, 20),
+          glassGlowMat,
+        );
+        slGlass.position.y = 1.45;
+        const slRoof = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.55, 2.4, 0.32, 20),
+          hullWhiteMat,
+        );
+        slRoof.position.y = 1.98;
+        skyLoungeOld.add(slBase, slGlass, slRoof);
+        oldShip.add(skyLoungeOld);
+
+        // 구관 레이더 마스트
+        const mastGroup = new THREE.Group();
+        mastGroup.position.set(-4.2, 6.25, 0);
+        const mastPole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.12, 0.26, 2.8, 8),
+          hullWhiteMat,
+        );
+        mastPole.position.y = 1.4;
+        mastPole.rotation.z = -0.22;
+        const mastBar = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 0.14, 0.2),
+          hullWhiteMat,
+        );
+        mastBar.position.set(-0.2, 2.25, 0);
+        mastGroup.add(mastPole, mastBar);
+        oldShip.add(mastGroup);
+
+        group.add(oldShip);
+
+        // 4. 비치크루즈 신관 (해변을 따라 약 90~100° 꺾여서 뻗은 배)
+        const newShip = new THREE.Group();
+        newShip.position.set(11.8, 5.1, 4.5);
+        newShip.rotation.y = Math.PI / 2 + 0.18;
+
+        const newDecks = [
+          { w: 22.0, h: 1.85, d: 6.2, y: 0.92, x: -0.2 },
+          { w: 19.2, h: 1.55, d: 5.7, y: 2.62, x: 0.5 },
+          { w: 15.6, h: 1.35, d: 5.2, y: 4.08, x: 1.0 },
+          { w: 11.4, h: 1.15, d: 4.7, y: 5.32, x: 0.8 },
+        ];
+        newDecks.forEach((dk, idx) => {
+          const mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(dk.w, dk.h, dk.d),
+            winMatSub,
+          );
+          mesh.position.set(dk.x, dk.y, 0);
+          mesh.castShadow = true;
+          newShip.add(mesh);
+
+          const trim = new THREE.Mesh(
+            new THREE.BoxGeometry(dk.w + 0.3, 0.2, dk.d + 0.3),
+            hullWhiteMat,
+          );
+          trim.position.set(dk.x, dk.y + dk.h / 2 - 0.08, 0);
+          newShip.add(trim);
+
+          // 계단식 테라스 우드 데크 + 인피니티풀
+          if (idx < 3) {
+            const deckPad = new THREE.Mesh(
+              new THREE.BoxGeometry(3.2, 0.08, dk.d - 0.8),
+              deckWoodMat,
+            );
+            deckPad.position.set(dk.x - dk.w / 2 + 1.8, dk.y + dk.h / 2 + 0.04, 0);
+            newShip.add(deckPad);
+
+            const pool = new THREE.Mesh(
+              new THREE.BoxGeometry(1.5, 0.06, 2.2),
+              poolMat,
+            );
+            pool.position.set(dk.x - dk.w / 2 + 1.8, dk.y + dk.h / 2 + 0.07, 0);
+            newShip.add(pool);
+          }
+        });
+
+        // 신관 뱃머리 (남쪽 해변 끝 방향)
+        const rightBowShape = new THREE.Shape();
+        rightBowShape.moveTo(0, 0);
+        rightBowShape.lineTo(7.4, 3.4);
+        rightBowShape.lineTo(0.2, 3.4);
+        rightBowShape.lineTo(0, 0);
+        const rightBowGeo = new THREE.ExtrudeGeometry(rightBowShape, {
+          depth: 4.8,
+          bevelEnabled: true,
+          bevelThickness: 0.1,
+          bevelSize: 0.1,
+          bevelSegments: 2,
+        });
+        rightBowGeo.translate(0, 0, -2.4);
+        const rightBow = new THREE.Mesh(rightBowGeo, hullWhiteMat);
+        rightBow.position.set(9.2, 0.65, 0);
+        rightBow.castShadow = true;
+        newShip.add(rightBow);
+
+        // 신관 엘리베이터 코어 타워
+        const towerCore = new THREE.Mesh(
+          new THREE.BoxGeometry(2.6, 9.2, 3.0),
+          glassGlowMat,
+        );
+        towerCore.position.set(-4.2, 2.2, 2.4);
+        newShip.add(towerCore);
+
+        // 신관 원형 전망대
+        const skyLoungeNew = new THREE.Group();
+        skyLoungeNew.position.set(-4.2, 6.2, 1.2);
+        const slnGlass = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.5, 2.2, 0.85, 24),
+          glassGlowMat,
+        );
+        slnGlass.position.y = 0.6;
+        const slnRoof = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.75, 2.55, 0.35, 24),
+          hullWhiteMat,
+        );
+        slnRoof.position.y = 1.18;
+        skyLoungeNew.add(slnGlass, slnRoof);
+        newShip.add(skyLoungeNew);
+
+        group.add(newShip);
+
+        // 5. 구관 ↔ 신관 대각선 연결 스카이브리지
+        const pStart = new THREE.Vector3(4.5, 10.2, -8.2);
+        const pEnd = new THREE.Vector3(10.8, 10.8, 0.8);
+        const bridgeLen = pStart.distanceTo(pEnd);
+        const bridgeMid = pStart.clone().add(pEnd).multiplyScalar(0.5);
+
+        const bridgeGroup = new THREE.Group();
+        bridgeGroup.position.copy(bridgeMid);
+        bridgeGroup.lookAt(pEnd);
+
+        const bridgeBody = new THREE.Mesh(
+          new THREE.BoxGeometry(1.5, 1.15, bridgeLen),
+          glassDarkMat,
+        );
+        bridgeBody.castShadow = true;
+        bridgeGroup.add(bridgeBody);
+
+        const bridgeRoof = new THREE.Mesh(
+          new THREE.BoxGeometry(1.75, 0.16, bridgeLen + 0.1),
+          hullWhiteMat,
+        );
+        bridgeRoof.position.y = 0.64;
+        bridgeGroup.add(bridgeRoof);
+
+        group.add(bridgeGroup);
+
+        // 회전 전망대 미세 애니메이션
+        let resortElapsed = 0;
+        const update = (dt) => {
+          resortElapsed += dt;
+          skyLoungeOld.rotation.y = resortElapsed * 0.12;
+          skyLoungeNew.rotation.y = -resortElapsed * 0.1;
+        };
+
+        return { group, update };
+      }
+
+      // 남쪽(-X) 해안 절벽 곶 위에 배치 (구관 뱃머리가 동해 바다(+Z) 쪽으로 돌출)
+      const sunCruiseResort = createSunCruiseResort3D();
+      sunCruiseResort.group.position.set(-92, SEA_Y, 39);
+      sunCruiseResort.group.rotation.y = Math.PI * 0.56;
+      sunCruiseResort.group.scale.setScalar(1.32);
+      scene.add(sunCruiseResort.group);
+
+      // --- 4.11 남쪽 해안선 · 곶 능선 · 갯바위 · 해송 군락 (정동진역 ↔ 썬크루즈 자연 연결) ---
+      {
+        // (1) 남쪽 해안 곶 언덕 지형 (X: -38 ~ -126, Z: +9.5 ~ +64 — 하행선 Z=+3.5와 충분한 이격 유지)
+        const shW = 88;
+        const shD = 54;
+        const shCenterX = -82;
+        const shCenterZ = 36.5;
+
+        function getSouthHeadlandHeight(wx, wz) {
+          // 남쪽(-X)으로 갈수록 해안선이 완만히 높아지며 썬크루즈 곶으로 융기
+          const alongSouth = smoothstep(-39, -86, wx);
+          const farSouthFade = 1.0 - smoothstep(-108, -125, wx);
+
+          // 해안선(Z) 곡선: 역 끝(-38)에서는 Z=13.5 부근에서 시작해 썬크루즈 쪽(-92)에서 바다(+Z=46)로 돌출
+          const coastEdgeZ = lerp(13.5, 48.0, smoothstep(-42, -96, wx));
+          const inlandClear = smoothstep(9.5, 14.2, wz); // 철로(+3.5) 쪽 안전 경사
+          const seaDrop = 1.0 - smoothstep(coastEdgeZ - 7.5, coastEdgeZ + 6.5, wz);
+
+          // 썬크루즈 구관/신관 하부를 감싸는 메인 곶 봉우리
+          const dResort = Math.hypot((wx + 93) / 24, (wz - 34) / 21);
+          const resortMound = Math.max(0, 1.0 - dResort * dResort) * 8.4;
+
+          // 역 남쪽 해안 사면(X:-44~-78, Z:11~24)을 따라 이어지는 완만한 해송 언덕
+          const dSpine = Math.abs(wz - lerp(14.5, 25.5, smoothstep(-42, -88, wx)));
+          const spineRidge =
+            Math.max(0, 1.0 - dSpine / lerp(7.5, 17.0, alongSouth)) *
+            lerp(2.2, 6.2, alongSouth) *
+            farSouthFade;
+
+          const noise =
+            Math.sin(wx * 0.13 + wz * 0.11) * 0.85 +
+            Math.cos(wx * 0.27 - wz * 0.19) * 0.45;
+
+          const rawH =
+            (spineRidge + resortMound) * inlandClear * seaDrop * farSouthFade +
+            noise * 0.55 * inlandClear * seaDrop * alongSouth * farSouthFade;
+
+          // 해변·바다 바닥 아래로 자연스럽게 잠기도록 베이스 오프셋
+          return rawH > 0.08 ? rawH - 1.55 : SEA_Y - 1.2;
+        }
+
+        const shGeo = new THREE.PlaneGeometry(shW, shD, 56, 36);
+        shGeo.rotateX(-Math.PI / 2);
+        const shPos = shGeo.attributes.position;
+        for (let i = 0; i < shPos.count; i++) {
+          const wx = shPos.getX(i) + shCenterX;
+          const wz = shPos.getZ(i) + shCenterZ;
+          shPos.setY(i, getSouthHeadlandHeight(wx, wz));
+        }
+        shGeo.computeVertexNormals();
+
+        // 뒷산(hillMesh)과 동일한 겨울 해송림·해안 암반·잔설 버텍스 컬러 적용
+        {
+          const shNorm = shGeo.attributes.normal;
+          const shColors = new Float32Array(shPos.count * 3);
+          const cSandRock = new THREE.Color(0x4a4339); // 해안 하단 암반/모래 경계
+          const cCliff = new THREE.Color(0x3b3935); // 가파른 해안 절벽 바위
+          const cForest = new THREE.Color(0x22392a); // 겨울 해송림 하단
+          const cRidge = new THREE.Color(0x2e4535); // 능선 숲
+          const cFrost = new THREE.Color(0x93a6b2); // 능선 잔설 서리
+          const tmpC = new THREE.Color();
+
+          for (let i = 0; i < shPos.count; i++) {
+            const hy = shPos.getY(i);
+            const ny = shNorm.getY(i);
+            const wx = shPos.getX(i) + shCenterX;
+            const wz = shPos.getZ(i) + shCenterZ;
+
+            if (hy < -0.6) {
+              tmpC.copy(cSandRock);
+            } else {
+              const altT = clamp((hy + 0.6) / 7.5, 0, 1);
+              tmpC.lerpColors(cForest, cRidge, altT);
+              // 급경사면은 해안 절벽 바위 노출
+              const steep = 1.0 - smoothstep(0.62, 0.88, ny);
+              tmpC.lerp(cCliff, steep * 0.78);
+              // 높은 능선부에 미세한 겨울 서리
+              const frostPatch =
+                Math.sin(wx * 0.16 + wz * 0.14) * 0.5 + 0.5;
+              if (hy > 4.2 && ny > 0.78 && frostPatch > 0.62) {
+                tmpC.lerp(cFrost, (frostPatch - 0.62) * 0.7);
+              }
+            }
+            shColors[i * 3] = tmpC.r;
+            shColors[i * 3 + 1] = tmpC.g;
+            shColors[i * 3 + 2] = tmpC.b;
+          }
+          shGeo.setAttribute("color", new THREE.BufferAttribute(shColors, 3));
+        }
+
+        const southHeadlandMesh = new THREE.Mesh(shGeo, staticMats.hillGreen);
+        southHeadlandMesh.position.set(shCenterX, 0, shCenterZ);
+        southHeadlandMesh.receiveShadow = true;
+        scene.add(southHeadlandMesh);
+
+        // (2) 서쪽 뒷산 남쪽 연장 능선 (철로 뒤편 -X:-75~-135, Z:-64~-12.5 — 상행선 Z=-7.5와 안전 이격)
+        const swHillGeo = new THREE.PlaneGeometry(76, 52, 34, 22);
+        swHillGeo.rotateX(-Math.PI / 2);
+        const swPos = swHillGeo.attributes.position;
+        const swCenterX = -102;
+        const swCenterZ = -38;
+        for (let i = 0; i < swPos.count; i++) {
+          const wx = swPos.getX(i) + swCenterX;
+          const wz = swPos.getZ(i) + swCenterZ;
+          const edgeX =
+            smoothstep(-65, -86, wx) * (1.0 - smoothstep(-126, -140, wx));
+          const edgeZ =
+            smoothstep(-64, -46, wz) * (1.0 - smoothstep(-19, -12.5, wz));
+          const bump =
+            Math.sin(wx * 0.085) * 2.6 +
+            Math.cos(wx * 0.16 + wz * 0.12) * 1.8;
+          const h = Math.max(-0.25, edgeX * edgeZ * (11.8 + bump));
+          swPos.setY(i, h);
+        }
+        swHillGeo.computeVertexNormals();
+        {
+          const swNorm = swHillGeo.attributes.normal;
+          const swColors = new Float32Array(swPos.count * 3);
+          const cF = new THREE.Color(0x233b2c);
+          const cM = new THREE.Color(0x2f4637);
+          const cR = new THREE.Color(0x495358);
+          const cS = new THREE.Color(0xdce8f2);
+          const tc = new THREE.Color();
+          for (let i = 0; i < swPos.count; i++) {
+            const hy = swPos.getY(i);
+            const ny = swNorm.getY(i);
+            const alt = clamp((hy - 1.2) / 11.5, 0, 1);
+            tc.lerpColors(cF, cM, clamp(alt * 1.3, 0, 1));
+            if (alt > 0.5) tc.lerp(cR, (alt - 0.5) * 0.9);
+            if (hy > 8.6 && ny > 0.72) {
+              tc.lerp(cS, clamp((hy - 8.6) / 3.8, 0, 0.72));
+            }
+            swColors[i * 3] = tc.r;
+            swColors[i * 3 + 1] = tc.g;
+            swColors[i * 3 + 2] = tc.b;
+          }
+          swHillGeo.setAttribute("color", new THREE.BufferAttribute(swColors, 3));
+        }
+        const swHillMesh = new THREE.Mesh(swHillGeo, staticMats.hillGreen);
+        swHillMesh.position.set(swCenterX, 0, swCenterZ);
+        scene.add(swHillMesh);
+
+        // (3) 남쪽 해안 석축 옹벽 연장 (역 플랫폼 끝 X:-36 → 해안 곶 사면 X:-62까지 자연 마감)
+        const southWallSegs = 6;
+        for (let i = 0; i < southWallSegs; i++) {
+          const t0 = i / southWallSegs;
+          const t1 = (i + 1) / southWallSegs;
+          const x0 = lerp(-36.0, -64.0, t0);
+          const x1 = lerp(-36.0, -64.0, t1);
+          const z0 = 13.15 + Math.pow(t0, 1.7) * 4.2;
+          const z1 = 13.15 + Math.pow(t1, 1.7) * 4.2;
+          const segLen = Math.hypot(x1 - x0, z1 - z0) + 0.25;
+          const wallSeg = new THREE.Mesh(
+            new THREE.BoxGeometry(segLen, 2.25, 0.72),
+            staticMats.concreteEdge,
+          );
+          wallSeg.position.set((x0 + x1) * 0.5, -0.78 - t0 * 0.18, (z0 + z1) * 0.5);
+          wallSeg.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
+          scene.add(wallSeg);
+        }
+
+        // (4) 해안 갯바위 & 방파 암석 군락 (모래사장 남쪽 끝 ↔ 썬크루즈 절벽 하부 연결)
+        const boulderGeo = new THREE.DodecahedronGeometry(1.0, 1);
+        const bPosAttr = boulderGeo.attributes.position;
+        for (let i = 0; i < bPosAttr.count; i++) {
+          const vx = bPosAttr.getX(i);
+          const vy = bPosAttr.getY(i);
+          const vz = bPosAttr.getZ(i);
+          const n =
+            0.82 +
+            Math.sin(vx * 3.1 + vz * 2.7) * 0.14 +
+            Math.cos(vy * 4.2 - vx * 2.1) * 0.1;
+          bPosAttr.setXYZ(i, vx * n, vy * n * 0.68, vz * n);
+        }
+        boulderGeo.computeVertexNormals();
+        const boulderMat = new THREE.MeshStandardMaterial({
+          color: 0x3a3936,
+          roughness: 0.94,
+          metalness: 0.05,
+        });
+
+        const boulderList = [];
+        for (let i = 0; i < 42; i++) {
+          const t = i / 41;
+          const bx = lerp(-36.5, -112.0, t) + Math.sin(i * 5.3) * 2.4;
+          const coastZ = lerp(14.8, 49.5, Math.pow(t, 1.15));
+          const bz = coastZ + Math.cos(i * 3.7) * (2.6 + t * 4.5);
+          const surfY = Math.max(SEA_Y - 0.1, getSouthHeadlandHeight(bx, bz));
+          const scale = (0.75 + (i % 5) * 0.38) * lerp(0.85, 1.55, t);
+          boulderList.push({
+            x: bx,
+            y: Math.min(surfY + 0.15, SEA_Y + 0.9 + t * 1.4),
+            z: bz,
+            sx: scale * (1.1 + (i % 3) * 0.22),
+            sy: scale * (0.65 + (i % 4) * 0.14),
+            sz: scale * (0.95 + ((i + 1) % 3) * 0.2),
+            ry: i * 1.17,
+          });
+        }
+        const boulderInst = new THREE.InstancedMesh(
+          boulderGeo,
+          boulderMat,
+          boulderList.length,
+        );
+        boulderList.forEach((b, i) => {
+          dummy.position.set(b.x, b.y, b.z);
+          dummy.rotation.set((i % 3) * 0.12, b.ry, ((i + 1) % 3) * 0.09);
+          dummy.scale.set(b.sx, b.sy, b.sz);
+          dummy.updateMatrix();
+          boulderInst.setMatrixAt(i, dummy.matrix);
+        });
+        boulderInst.instanceMatrix.needsUpdate = true;
+        boulderInst.receiveShadow = true;
+        scene.add(boulderInst);
+
+        // (5) 남쪽 해안 사면 · 곶 능선 · 서쪽 철로변 연속 해송(소나무) 군락 (기존 hillTrunkGeo/pineNeedleMat 재사용)
+        const southPineCoords = [];
+        // 5-a) 역 남쪽 해안 사면 → 썬크루즈 절벽 입구까지 이어지는 해송 34그루
+        for (let i = 0; i < 34; i++) {
+          const t = i / 33;
+          const px = lerp(-37.5, -104.0, t) + Math.sin(i * 4.1) * 2.2;
+          const baseZ = lerp(12.2, 31.0, Math.pow(t, 1.08));
+          const pz = Math.max(10.6, baseZ + Math.cos(i * 6.3) * (2.2 + t * 5.2));
+          // 썬크루즈 구관/신관 건물 본체와 직접 겹치지 않도록 살짝 외곽 배치
+          if (Math.hypot(px + 92, pz - 39) < 11.5) continue;
+          const py = getSouthHeadlandHeight(px, pz);
+          if (py < -1.1) continue;
+          southPineCoords.push({
+            x: px,
+            y: py - 0.18,
+            z: pz,
+            s: 0.78 + (i % 5) * 0.16 + t * 0.18,
+            rotY: i * 1.63,
+          });
+        }
+        // 5-b) 철로 서쪽(-Z) 남행 곡선 뒷산 해송 18그루 (철로가 숲속으로 자연스럽게 사라지도록)
+        for (let i = 0; i < 18; i++) {
+          const t = i / 17;
+          const px = lerp(-46.0, -120.0, t) + Math.sin(i * 3.9) * 2.5;
+          const pz = -13.5 - ((i * 11) % 16);
+          const py = Math.max(-0.1, getHillHeight(px, pz) * 0.45);
+          southPineCoords.push({
+            x: px,
+            y: py,
+            z: pz,
+            s: 0.92 + (i % 4) * 0.18,
+            rotY: i * 1.29,
+          });
+        }
+
+        const southTrunkInst = new THREE.InstancedMesh(
+          hillTrunkGeo,
+          pineBarkMat,
+          southPineCoords.length,
+        );
+        const southNeedleInst = new THREE.InstancedMesh(
+          pineCardGeo,
+          pineNeedleMat,
+          southPineCoords.length * hillNeedleCards.length * 3,
+        );
+        let snIdx = 0;
+        southPineCoords.forEach((p, i) => {
+          dummy.position.set(p.x, p.y, p.z);
+          dummy.rotation.set(0, p.rotY, 0);
+          dummy.scale.setScalar(p.s);
+          dummy.updateMatrix();
+          southTrunkInst.setMatrixAt(i, dummy.matrix);
+
+          hillNeedleCards.forEach(([cx, cy, cz, cs], ci) => {
+            for (let k = 0; k < 3; k++) {
+              const yaw = (k / 3) * Math.PI + ci * 0.65;
+              cardObj.position.set(cx, cy, cz);
+              cardObj.rotation.set(-0.22 + k * 0.14, yaw, (k - 1) * 0.18);
+              cardObj.scale.setScalar(cs);
+              cardObj.updateMatrix();
+              tmpM.multiplyMatrices(dummy.matrix, cardObj.matrix);
+              southNeedleInst.setMatrixAt(snIdx++, tmpM);
+            }
+          });
+        });
+        southTrunkInst.instanceMatrix.needsUpdate = true;
+        southNeedleInst.instanceMatrix.needsUpdate = true;
+        scene.add(southTrunkInst, southNeedleInst);
+
+        // (6) 해안 사면·옹벽 상단 저목/관목 군락 (InstancedMesh)
+        const shrubGeo = new THREE.DodecahedronGeometry(0.95, 0);
+        const shrubMat = new THREE.MeshStandardMaterial({
+          color: 0x203a29,
+          roughness: 0.92,
+          metalness: 0.02,
+        });
+        const shrubList = [];
+        for (let i = 0; i < 48; i++) {
+          const t = i / 47;
+          const sx = lerp(-36.5, -108.0, t) + Math.sin(i * 6.7) * 2.1;
+          const sz = Math.max(
+            10.2,
+            lerp(12.8, 36.0, Math.pow(t, 1.05)) + Math.cos(i * 4.3) * (2.4 + t * 5.8),
+          );
+          const sy = getSouthHeadlandHeight(sx, sz);
+          if (sy < -1.15) continue;
+          const sc = 0.72 + (i % 5) * 0.24;
+          shrubList.push({ x: sx, y: sy + 0.12, z: sz, sc, ry: i * 0.91 });
+        }
+        const shrubInst = new THREE.InstancedMesh(
+          shrubGeo,
+          shrubMat,
+          shrubList.length,
+        );
+        shrubList.forEach((s, i) => {
+          dummy.position.set(s.x, s.y, s.z);
+          dummy.rotation.set(0.1 * (i % 3), s.ry, 0);
+          dummy.scale.set(s.sc * 1.35, s.sc * 0.68, s.sc * 1.1);
+          dummy.updateMatrix();
+          shrubInst.setMatrixAt(i, dummy.matrix);
+        });
+        shrubInst.instanceMatrix.needsUpdate = true;
+        scene.add(shrubInst);
+      }
+
       /* =========================================================
        * 5. 모래사장 + 3층 해안 파도 & 스와시 + 젖은 모래 동적 반사
        * ========================================================= */
@@ -10281,7 +11018,7 @@
         }
       }
 
-      // === 2027 정미년(양의 해) 3D 하늘 일출 크레딧 (전체 확대 + 밝은 태양빛 배경용 딥 톤 타이포그래피) ===
+      // === 2027 정미년(양의 해) 3D 하늘 일출 크레딧 (복실복실 양털 2027 숫자 + 정동진 소나무 + 양 배치) ===
       function makeNewYear2027CreditTex() {
         const w = 1408;
         const h = 860;
@@ -10292,7 +11029,7 @@
 
         ctx.clearRect(0, 0, w, h);
 
-        // 1. 상단 영문 타이틀: ♥ H A P P Y  N E W  Y E A R ♥ (확대: 48px)
+        // 1. 상단 영문 타이틀: ♥ H A P P Y  N E W  Y E A R ♥
         ctx.save();
         ctx.font = '900 48px "Pretendard", "Apple SD Gothic Neo", sans-serif';
         ctx.textAlign = "center";
@@ -10306,270 +11043,417 @@
         ctx.strokeText("H A P P Y   N E W   Y E A R", w / 2, 72);
 
         ctx.shadowColor = "transparent";
-        ctx.fillStyle = "#142442";
+        ctx.fillStyle = "#5a3426";
         ctx.fillText("H A P P Y   N E W   Y E A R", w / 2, 72);
 
-        // 양옆 다홍 하트 (확대: 52px)
+        // 양옆 다홍 하트
         ctx.font = "800 52px sans-serif";
         ctx.strokeStyle = "rgba(255, 250, 240, 0.92)";
         ctx.lineWidth = 7;
         ctx.strokeText("♥", w / 2 - 435, 71);
         ctx.strokeText("♥", w / 2 + 435, 71);
-        ctx.fillStyle = "#d6334c";
+        ctx.fillStyle = "#e85d4a";
         ctx.fillText("♥", w / 2 - 435, 71);
         ctx.fillText("♥", w / 2 + 435, 71);
         ctx.restore();
 
-        // 2. 중앙 일러스트 영역 (640x240 좌표를 2.15배 스케일로 확대 배치)
+        // 2. 중앙 일러스트 영역 (640x240 논리 좌표를 2.15배 확대)
         ctx.save();
         const artScale = 2.15;
         const artOffsetX = (w - 640 * artScale) / 2;
-        const artOffsetY = 112;
+        const artOffsetY = 108;
         ctx.translate(artOffsetX, artOffsetY);
         ctx.scale(artScale, artScale);
 
-        ctx.shadowColor = "rgba(15, 23, 42, 0.42)";
-        ctx.shadowBlur = 14;
-        ctx.shadowOffsetY = 6;
+        // (a) 복실복실한 양털 스타일 '2 0 2 7' (오프스크린 캔버스로 0 안쪽 구멍 깔끔하게 타공)
+        const digitCanvas = document.createElement("canvas");
+        digitCanvas.width = 640 * 2;
+        digitCanvas.height = 240 * 2;
+        const dctx = digitCanvas.getContext("2d");
+        dctx.scale(2, 2);
 
-        // (a) 초대형 '2 0 2 7' 그라데이션 타이포그래피
-        const nyGrad = ctx.createLinearGradient(0, 48, 0, 185);
-        nyGrad.addColorStop(0, "#1e3a8a");
-        nyGrad.addColorStop(0.55, "#3b5bdb");
-        nyGrad.addColorStop(0.85, "#5f3dc4");
-        nyGrad.addColorStop(1, "#d97706");
+        // 경로(점 배열)를 따라 몽글몽글 양털 원들을 샘플링
+        const sampleWoolPuffs = (pts, baseR, step) => {
+          const out = [];
+          for (let i = 0; i < pts.length - 1; i++) {
+            const [x0, y0] = pts[i];
+            const [x1, y1] = pts[i + 1];
+            const segLen = Math.hypot(x1 - x0, y1 - y0);
+            const steps = Math.max(1, Math.round(segLen / step));
+            for (let s = 0; s <= steps; s++) {
+              if (i > 0 && s === 0) continue;
+              const t = s / steps;
+              const px = x0 + (x1 - x0) * t;
+              const py = y0 + (y1 - y0) * t;
+              const idx = out.length;
+              const wobble = 1.0 + Math.sin(idx * 2.35) * 0.14;
+              const jx = Math.cos(idx * 3.1) * 1.6;
+              const jy = Math.sin(idx * 2.7) * 1.6;
+              out.push([px + jx, py + jy, baseR * wobble]);
+            }
+          }
+          return out;
+        };
 
-        ctx.font = '900 172px "Arial Black", Impact, sans-serif';
-        ctx.textAlign = "center";
-        ctx.textBaseline = "alphabetic";
-        ctx.lineWidth = 6.5;
-        ctx.strokeStyle = "#fffaf0";
-        ctx.fillStyle = nyGrad;
+        // 2, 0, 2, 7 각 숫자의 복실복실 양털 클러스터 정의
+        const buildDigit2Puffs = (ox) => [
+          ...sampleWoolPuffs(
+            [
+              [ox - 42, 86],
+              [ox - 34, 62],
+              [ox - 10, 50],
+              [ox + 20, 52],
+              [ox + 40, 68],
+              [ox + 42, 94],
+              [ox + 24, 118],
+              [ox - 14, 140],
+              [ox - 42, 162],
+              [ox - 44, 174],
+              [ox - 10, 176],
+              [ox + 24, 176],
+              [ox + 46, 173],
+            ],
+            19.5,
+            13.5,
+          ),
+          // 몽글한 외곽 볼륨 보강
+          [ox - 46, 76, 17],
+          [ox + 4, 46, 19],
+          [ox + 44, 80, 18],
+          [ox - 48, 171, 17],
+          [ox + 48, 170, 17],
+        ];
 
-        [
-          ["2", 112],
-          ["0", 255],
-          ["2", 398],
-          ["7", 532],
-        ].forEach(([ch, dx]) => {
-          ctx.strokeText(ch, dx, 180);
-          ctx.fillText(ch, dx, 180);
+        const buildDigit0Puffs = (ox) => {
+          const pts = [];
+          const count = 18;
+          for (let i = 0; i < count; i++) {
+            const ang = (i / count) * Math.PI * 2;
+            const px = ox + Math.cos(ang) * 42;
+            const py = 114 + Math.sin(ang) * 58;
+            const r = 20.5 + Math.sin(i * 2.1) * 2.6;
+            pts.push([px, py, r]);
+          }
+          return pts;
+        };
+
+        const buildDigit7Puffs = (ox) => [
+          ...sampleWoolPuffs(
+            [
+              [ox - 44, 58],
+              [ox - 14, 54],
+              [ox + 18, 54],
+              [ox + 44, 60],
+              [ox + 34, 86],
+              [ox + 18, 116],
+              [ox + 4, 146],
+              [ox - 8, 174],
+            ],
+            19.5,
+            13.5,
+          ),
+          [ox - 46, 62, 17],
+          [ox + 46, 66, 18],
+          [ox - 10, 176, 18],
+        ];
+
+        const woolDigits = [
+          { type: "2", ox: 122, puffs: buildDigit2Puffs(122) },
+          { type: "0", ox: 254, puffs: buildDigit0Puffs(254) },
+          { type: "2", ox: 386, puffs: buildDigit2Puffs(386) },
+          { type: "7", ox: 506, puffs: buildDigit7Puffs(506) },
+        ];
+
+        // 0 안쪽 구름형(꽃잎형) 타공 경로 생성
+        const traceScallopedHole = (c, cx, cy, rx, ry, lobes = 8) => {
+          c.beginPath();
+          const steps = lobes * 10;
+          for (let i = 0; i <= steps; i++) {
+            const ang = (i / steps) * Math.PI * 2;
+            const wave = 1.0 - 0.14 * Math.abs(Math.sin((ang * lobes) / 2));
+            const x = cx + Math.cos(ang) * rx * wave;
+            const y = cy + Math.sin(ang) * ry * wave;
+            if (i === 0) c.moveTo(x, y);
+            else c.lineTo(x, y);
+          }
+          c.closePath();
+        };
+
+        const woolGrad = dctx.createLinearGradient(0, 42, 0, 194);
+        woolGrad.addColorStop(0, "#ffb49a");
+        woolGrad.addColorStop(0.55, "#ff977a");
+        woolGrad.addColorStop(1, "#f27d63");
+
+        // 각 숫자별로: (1) 밝은 크림 후광 → (2) 진한 브라운 양털 외곽선 → (3) 코랄 핑크 양털 채움 → (4) 0 안쪽 타공
+        woolDigits.forEach((dg) => {
+          // 1) 태양빛 배경 대비용 부드러운 크림 후광
+          dctx.save();
+          dctx.fillStyle = "rgba(255, 250, 240, 0.9)";
+          dg.puffs.forEach(([px, py, pr]) => {
+            dctx.beginPath();
+            dctx.arc(px, py, pr + 5.8, 0, Math.PI * 2);
+            dctx.fill();
+          });
+          dctx.restore();
+
+          // 2) 따뜻한 짙은 브라운 외곽선 (#5a3426)
+          dctx.save();
+          dctx.fillStyle = "#5a3426";
+          dg.puffs.forEach(([px, py, pr]) => {
+            dctx.beginPath();
+            dctx.arc(px, py, pr + 2.9, 0, Math.PI * 2);
+            dctx.fill();
+          });
+          dctx.restore();
+
+          // 3) 복실복실 코랄-피치 양털 채움
+          dctx.save();
+          dctx.fillStyle = woolGrad;
+          dg.puffs.forEach(([px, py, pr]) => {
+            dctx.beginPath();
+            dctx.arc(px, py, pr, 0, Math.PI * 2);
+            dctx.fill();
+          });
+
+          // 상단 하이라이트 볼륨감
+          dctx.fillStyle = "rgba(255, 232, 222, 0.34)";
+          dg.puffs.forEach(([px, py, pr], idx) => {
+            if (idx % 2 !== 0) return;
+            dctx.beginPath();
+            dctx.arc(px - pr * 0.22, py - pr * 0.24, pr * 0.45, 0, Math.PI * 2);
+            dctx.fill();
+          });
+          dctx.restore();
+
+          // 4) 숫자 '0' 중앙 몽글몽글 구멍 (안쪽 브라운 테두리 + 깔끔한 투명 타공)
+          if (dg.type === "0") {
+            dctx.save();
+            traceScallopedHole(dctx, dg.ox, 114, 21.5, 31.5, 8);
+            dctx.fillStyle = "#5a3426";
+            dctx.fill();
+
+            dctx.globalCompositeOperation = "destination-out";
+            traceScallopedHole(dctx, dg.ox, 114, 18.2, 28.0, 8);
+            dctx.fill();
+            dctx.restore();
+          }
         });
 
-        ctx.shadowColor = "transparent";
-        ctx.shadowBlur = 0;
-        ctx.shadowOffsetY = 0;
+        ctx.save();
+        ctx.shadowColor = "rgba(90, 52, 38, 0.28)";
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 5;
+        ctx.drawImage(digitCanvas, 0, 0, 640, 240);
+        ctx.restore();
 
-        // (b) 좌측 상단 날아오르는 학 2마리
-        const drawCrane = (tx, ty, sc) => {
+        // (b) 상단 은은한 새해 반짝이 & 구름 악센트
+        ctx.save();
+        ctx.strokeStyle = "#f59f00";
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        [
+          [66, 36, 10],
+          [568, 38, 9],
+          [320, 24, 7],
+        ].forEach(([sx, sy, sr]) => {
+          ctx.beginPath();
+          ctx.moveTo(sx - sr, sy);
+          ctx.lineTo(sx + sr, sy);
+          ctx.moveTo(sx, sy - sr);
+          ctx.lineTo(sx, sy + sr);
+          ctx.stroke();
+        });
+        ctx.restore();
+
+        // (c) 재사용 가능한 귀여운 양 캐릭터 빌더
+        const drawCuteSheep = (tx, ty, sc, flipX = 1) => {
           ctx.save();
           ctx.translate(tx, ty);
-          ctx.scale(sc, sc);
+          ctx.scale(sc * flipX, sc);
+
+          // 부드러운 크림 후광
+          ctx.shadowColor = "rgba(255, 250, 240, 0.9)";
+          ctx.shadowBlur = 10;
+
+          // 작은 발굽 2개
+          ctx.fillStyle = "#6b4433";
+          [-16, 16].forEach((fx) => {
+            ctx.beginPath();
+            ctx.ellipse(fx, 44, 9, 6.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // 귀
+          const drawEar = (sx, rot) => {
+            ctx.save();
+            ctx.translate(sx * 44, -8);
+            ctx.rotate(rot);
+            ctx.fillStyle = "#fff5f5";
+            ctx.strokeStyle = "#5a3426";
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 18, 10, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = "#ffa8a8";
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 11, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          };
+          drawEar(-1, -0.32);
+          drawEar(1, 0.32);
+
+          // 복실복실 흰 양털 몸통·머리 (외곽 브라운 선 → 안쪽 흰색 채움)
+          const puffs = [
+            [0, 16, 36],
+            [-26, 20, 19],
+            [26, 20, 19],
+            [-18, 38, 13],
+            [18, 38, 13],
+            [0, -32, 18],
+            [-18, -26, 15],
+            [18, -26, 15],
+            [-28, -12, 14],
+            [28, -12, 14],
+          ];
+          ctx.shadowColor = "transparent";
+          ctx.fillStyle = "#5a3426";
+          puffs.forEach(([px, py, pr]) => {
+            ctx.beginPath();
+            ctx.arc(px, py, pr + 2.6, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.fillStyle = "#fffdfb";
+          puffs.forEach(([px, py, pr]) => {
+            ctx.beginPath();
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // 얼굴
+          ctx.fillStyle = "#fff4dc";
+          ctx.beginPath();
+          ctx.ellipse(0, -8, 25, 20, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // 눈
+          [-10.5, 10.5].forEach((ex) => {
+            ctx.fillStyle = "#3a2218";
+            ctx.beginPath();
+            ctx.arc(ex, -11, 3.3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(ex - 1, -12.1, 1.2, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // 볼터치
+          ctx.fillStyle = "rgba(255, 135, 135, 0.78)";
+          [-17, 17].forEach((bx) => {
+            ctx.beginPath();
+            ctx.ellipse(bx, -4.5, 5.2, 3.0, 0, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          // 코 & 미소
+          ctx.fillStyle = "#5a3426";
+          ctx.beginPath();
+          ctx.moveTo(-2.8, -5.5);
+          ctx.lineTo(2.8, -5.5);
+          ctx.lineTo(0, -2.5);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.strokeStyle = "#3a2218";
+          ctx.lineWidth = 2.1;
           ctx.lineCap = "round";
-          ctx.fillStyle = "#ffffff";
-          ctx.strokeStyle = "#1e293b";
-          ctx.lineWidth = 1.6;
           ctx.beginPath();
-          ctx.moveTo(0, 12);
-          ctx.quadraticCurveTo(12, 0, 24, 8);
-          ctx.quadraticCurveTo(14, 10, 6, 16);
-          ctx.closePath();
-          ctx.fill();
+          ctx.moveTo(-5.5, 0.5);
+          ctx.quadraticCurveTo(-2.7, 4.2, 0, 0.5);
+          ctx.quadraticCurveTo(2.7, 4.2, 5.5, 0.5);
           ctx.stroke();
 
-          ctx.beginPath();
-          ctx.moveTo(10, 8);
-          ctx.lineTo(22, 2);
-          ctx.stroke();
-
-          ctx.fillStyle = "#d6334c";
-          ctx.beginPath();
-          ctx.arc(19, 3, 2.2, 0, Math.PI * 2);
-          ctx.fill();
           ctx.restore();
         };
-        drawCrane(132, 24, 1.0);
-        drawCrane(158, 46, 0.85);
 
-        // (c) 좌측 하단 한국 전통 소나무(해송)
+        // (d) 숫자 '2' 앞 작은 양 배치 (기존 좌측 소나무 제거 후 대체)
+        drawCuteSheep(74, 176, 0.54, 1);
+
+        // (e) 숫자 '0' 앞 정동진 소나무(모래시계소나무·해송) 배치 (0 숫자와 중앙 구멍이 잘 보이도록 하단 전경 배치)
         ctx.save();
-        ctx.translate(56, 138);
-        ctx.strokeStyle = "#4a3228";
-        ctx.lineWidth = 4;
-        ctx.lineCap = "round";
+        ctx.translate(254, 198);
+
+        // 작은 해안 모래·잔디 언덕 받침
+        ctx.fillStyle = "#e6cfa8";
+        ctx.strokeStyle = "#5a3426";
+        ctx.lineWidth = 2.0;
         ctx.beginPath();
-        ctx.moveTo(36, 56);
-        ctx.lineTo(36, 24);
-        ctx.moveTo(36, 38);
-        ctx.lineTo(16, 32);
-        ctx.moveTo(36, 30);
-        ctx.lineTo(56, 24);
-        ctx.stroke();
-
-        const drawPineFan = (cx, cy, rx, ry, color) => {
-          ctx.fillStyle = color;
-          ctx.strokeStyle = "#1b5e20";
-          ctx.lineWidth = 1.6;
-          ctx.beginPath();
-          ctx.ellipse(cx, cy, rx, ry, 0, Math.PI, 0, false);
-          ctx.closePath();
-          ctx.fill();
-          ctx.stroke();
-        };
-        drawPineFan(16, 32, 16, 14, "#2f9e44");
-        drawPineFan(38, 22, 18, 15, "#2b8a3e");
-        drawPineFan(58, 30, 14, 12, "#37b24d");
-        drawPineFan(39, 56, 15, 12, "#2f9e44");
-        ctx.restore();
-
-        // (d) 우측 하단 청록 산맥 & 떠오르는 해
-        ctx.save();
-        ctx.translate(365, 118);
-
-        const sunGrad = ctx.createLinearGradient(0, 18, 0, 70);
-        sunGrad.addColorStop(0, "#e8590c");
-        sunGrad.addColorStop(1, "#fcc419");
-        ctx.fillStyle = sunGrad;
-        ctx.beginPath();
-        ctx.arc(96, 44, 26, 0, Math.PI * 2);
-        ctx.fill();
-
-        const mountGrad = ctx.createLinearGradient(0, 22, 0, 76);
-        mountGrad.addColorStop(0, "#12b886");
-        mountGrad.addColorStop(1, "#087f5b");
-
-        const drawPeak = (x0, cx, cy, x1, fill) => {
-          ctx.fillStyle = fill;
-          ctx.beginPath();
-          ctx.moveTo(x0, 76);
-          ctx.quadraticCurveTo(cx, cy, x1, 76);
-          ctx.closePath();
-          ctx.fill();
-        };
-        drawPeak(0, 22, 36, 44, "#0ca678");
-        drawPeak(32, 62, 22, 92, mountGrad);
-        drawPeak(76, 108, 28, 140, "#099268");
-        drawPeak(122, 148, 40, 174, "#12b886");
-        ctx.restore();
-
-        // (e) 우측 상단 전통 구름 문양
-        ctx.save();
-        ctx.translate(362, 36);
-        ctx.fillStyle = "rgba(255, 250, 240, 0.88)";
-        ctx.strokeStyle = "#1e3a8a";
-        ctx.lineWidth = 3.2;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.roundRect(6, 12, 42, 16, 8);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(24, 14, 11, Math.PI, 0, false);
-        ctx.fill();
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(38, 16, 8, Math.PI, 0, false);
-        ctx.fill();
-        ctx.stroke();
-        ctx.restore();
-
-        // (f) 중앙 '0' 자리의 복슬복슬한 2027년 흰 양 캐릭터
-        ctx.save();
-        ctx.translate(255, 130);
-
-        const drawEar = (sx, rot) => {
-          ctx.save();
-          ctx.translate(sx * 56, -6);
-          ctx.rotate(rot);
-          ctx.fillStyle = "#fff5f5";
-          ctx.strokeStyle = "#ced4da";
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 22, 12, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = "#ffa8a8";
-          ctx.beginPath();
-          ctx.ellipse(0, 0, 14, 6, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        };
-        drawEar(-1, -0.32);
-        drawEar(1, 0.32);
-
-        const puffs = [
-          [0, 18, 44],
-          [-30, 24, 22],
-          [30, 24, 22],
-          [-22, 48, 14],
-          [22, 48, 14],
-          [0, -36, 20],
-          [-20, -30, 17],
-          [20, -30, 17],
-          [-32, -14, 15],
-          [32, -14, 15],
-        ];
-        ctx.fillStyle = "#ffffff";
-        ctx.strokeStyle = "#ced4da";
-        ctx.lineWidth = 2;
-        puffs.forEach(([px, py, pr]) => {
-          ctx.beginPath();
-          ctx.arc(px, py, pr, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-        });
-
-        ctx.fillStyle = "#fff4cc";
-        ctx.beginPath();
-        ctx.ellipse(0, -8, 30, 24, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        [-13, 13].forEach((ex) => {
-          ctx.fillStyle = "#212529";
-          ctx.beginPath();
-          ctx.arc(ex, -11, 3.6, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#ffffff";
-          ctx.beginPath();
-          ctx.arc(ex - 1, -12.2, 1.3, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        ctx.fillStyle = "rgba(255, 135, 135, 0.78)";
-        [-20, 20].forEach((bx) => {
-          ctx.beginPath();
-          ctx.ellipse(bx, -4, 5.5, 3.2, 0, 0, Math.PI * 2);
-          ctx.fill();
-        });
-
-        ctx.fillStyle = "#495057";
-        ctx.beginPath();
-        ctx.moveTo(-3, -5);
-        ctx.lineTo(3, -5);
-        ctx.lineTo(0, -2);
+        ctx.ellipse(0, 12, 30, 8.5, 0, Math.PI, 0, false);
         ctx.closePath();
         ctx.fill();
-
-        ctx.strokeStyle = "#212529";
-        ctx.lineWidth = 2;
-        ctx.lineCap = "round";
-        ctx.beginPath();
-        ctx.moveTo(-6, 1);
-        ctx.quadraticCurveTo(-3, 5, 0, 1);
-        ctx.quadraticCurveTo(3, 5, 6, 1);
         ctx.stroke();
 
-        ctx.restore();
+        // 정동진 모래시계소나무 특유의 우아하게 휜 해송 수간 & 가지
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#fffaf0";
+        ctx.lineWidth = 8.5;
+        ctx.beginPath();
+        ctx.moveTo(-2, 10);
+        ctx.bezierCurveTo(-12, -4, 10, -18, 4, -34);
+        ctx.moveTo(1, -12);
+        ctx.quadraticCurveTo(-14, -18, -24, -15);
+        ctx.moveTo(4, -22);
+        ctx.quadraticCurveTo(18, -28, 28, -22);
+        ctx.stroke();
+
+        ctx.strokeStyle = "#5c3b28";
+        ctx.lineWidth = 5.2;
+        ctx.beginPath();
+        ctx.moveTo(-2, 10);
+        ctx.bezierCurveTo(-12, -4, 10, -18, 4, -34);
+        ctx.moveTo(1, -12);
+        ctx.quadraticCurveTo(-14, -18, -24, -15);
+        ctx.moveTo(4, -22);
+        ctx.quadraticCurveTo(18, -28, 28, -22);
+        ctx.stroke();
+
+        // 층층이 펼쳐진 해송 솔잎 구름
+        const drawJeongdongjinCanopy = (cx, cy, rx, ry, fill) => {
+          ctx.fillStyle = fill;
+          ctx.strokeStyle = "#1b4d2e";
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.moveTo(cx - rx, cy + ry * 0.15);
+          ctx.quadraticCurveTo(cx - rx * 0.72, cy - ry * 0.95, cx - rx * 0.2, cy - ry * 0.78);
+          ctx.quadraticCurveTo(cx, cy - ry * 1.22, cx + rx * 0.28, cy - ry * 0.76);
+          ctx.quadraticCurveTo(cx + rx * 0.78, cy - ry * 0.92, cx + rx, cy + ry * 0.15);
+          ctx.quadraticCurveTo(cx, cy + ry * 0.45, cx - rx, cy + ry * 0.15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        };
+        drawJeongdongjinCanopy(-24, -16, 17, 10, "#2f855a");
+        drawJeongdongjinCanopy(26, -23, 18, 10.5, "#2b7a4b");
+        drawJeongdongjinCanopy(3, -36, 22, 12.5, "#236c40");
+        drawJeongdongjinCanopy(-6, -28, 14, 8.5, "#38a169");
         ctx.restore();
 
-        // 3. 하단 한글 인사말 & 서브 덕담 문구 (전반 확대 + 밝은 태양빛 배경용 딥 톤)
+        // (f) 숫자 '7' 옆 양 배치
+        drawCuteSheep(572, 166, 0.64, -1);
+
+        ctx.restore();
+
+        // 3. 하단 한글 인사말 & 서브 덕담 문구 (밝은 태양빛 배경용 고가독성 딥 브라운-네이비 톤)
         ctx.save();
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.lineJoin = "round";
 
-        // 메인: '새 해 복 많 이 받 으 세 요' (확대: 84px)
+        // 메인: '새 해 복 많 이 받 으 세 요'
         ctx.font =
           '800 84px "Gowun Batang", "Pretendard", "Apple SD Gothic Neo", sans-serif';
         ctx.shadowColor = "rgba(255, 250, 240, 0.92)";
@@ -10579,15 +11463,15 @@
         ctx.strokeText("새 해 복   많 이   받 으 세 요", w / 2, 682);
 
         const titleGrad = ctx.createLinearGradient(0, 638, 0, 726);
-        titleGrad.addColorStop(0, "#142442");
-        titleGrad.addColorStop(1, "#4a1d2f");
+        titleGrad.addColorStop(0, "#4a271c");
+        titleGrad.addColorStop(1, "#7c2d23");
         ctx.shadowColor = "rgba(15, 23, 42, 0.25)";
         ctx.shadowBlur = 6;
         ctx.shadowOffsetY = 2;
         ctx.fillStyle = titleGrad;
         ctx.fillText("새 해 복   많 이   받 으 세 요", w / 2, 682);
 
-        // 서브 덕담 문구 (확대: 38px)
+        // 서브 덕담 문구
         ctx.font = '700 38px "Pretendard", "Apple SD Gothic Neo", sans-serif';
         ctx.shadowColor = "rgba(255, 250, 240, 0.95)";
         ctx.shadowBlur = 12;
@@ -10601,7 +11485,7 @@
         );
 
         ctx.shadowColor = "transparent";
-        ctx.fillStyle = "#2b2233";
+        ctx.fillStyle = "#3a2520";
         ctx.fillText(
           "동해의 첫 태양과 함께 따뜻하고 빛나는 2027년 되시길 바랍니다",
           w / 2,
@@ -12727,6 +13611,195 @@
       let elapsed = 0;
       let lastZoneLabel = "";
 
+      // 정동진역 하차 시네마틱 시퀀스:
+      // 1) 약간 먼 드론뷰 구도로 도착한 KTX + 정동진역사 조망 & KTX 문 개방
+      // 2) 내 캐릭터가 열차에서 하차해 해변 내려가는 계단(0, 12.6)까지 이동
+      // 3) 바닷가(+Z)를 바라보며 자연스럽게 3인칭(tpv) 시점으로 전환 → 기존 일출 시나리오 이어서 진행
+      const disembarkCinematic = {
+        active: false,
+        t: 0,
+        doorSfxPlayed: false,
+        camStartPos: new THREE.Vector3(12.5, 11.8, 21.5),
+        camMidPos: new THREE.Vector3(8.2, 7.6, 16.8),
+        camStartLook: new THREE.Vector3(-2.0, 2.2, 0.5),
+        camMidLook: new THREE.Vector3(-1.2, 1.8, 8.8),
+        tmpPosA: new THREE.Vector3(),
+        tmpPosB: new THREE.Vector3(),
+        tmpLookA: new THREE.Vector3(),
+        tmpLookB: new THREE.Vector3(),
+      };
+
+      function updateDisembarkCinematic(dt) {
+        disembarkCinematic.t += dt;
+        const t = disembarkCinematic.t;
+
+        // 0.08초 시점에 KTX 출입문 열림 효과음 재생 (updateKtx가 0~1.0초 동안 문 & 발판 개방)
+        if (!disembarkCinematic.doorSfxPlayed && t >= 0.08) {
+          disembarkCinematic.doorSfxPlayed = true;
+          if (audio.ready && audio.enabled) audio.playKtxDoorSfx(true);
+        }
+
+        const prevX = player.x;
+        const prevZ = player.z;
+        let isMoving = false;
+
+        if (t < 0.55) {
+          // 문 열리는 중 — 객실 출입구 안쪽 대기
+          avatar.visible = false;
+          player.x = -3.25;
+          player.z = 5.35;
+          player.y = PLAT_Y + 0.08;
+          player.bodyYaw = 0.0;
+          player.yaw = 0.0;
+        } else if (t < 1.35) {
+          // KTX 출입구 → 하행선 플랫폼(P2) 하차 스텝
+          avatar.visible = true;
+          const u = smoothstep(0.55, 1.35, t);
+          player.x = lerp(-3.25, -3.15, u);
+          player.z = lerp(5.35, 6.85, u);
+          player.y = lerp(PLAT_Y + 0.08, PLAT_Y, u);
+          isMoving = true;
+        } else if (t < 4.55) {
+          // 플랫폼에서 모래시계소나무 옆을 지나 해변 내려가는 계단 상단(0, 12.6)으로 보행
+          avatar.visible = true;
+          const u = smoothstep(1.35, 4.55, t);
+          // 부드러운 2차 베지어 곡선 경로: (-3.15, 6.85) -> (-1.1, 9.8) -> (0.0, 12.6)
+          const inv = 1 - u;
+          player.x = inv * inv * -3.15 + 2 * inv * u * -1.1 + u * u * 0.0;
+          player.z = inv * inv * 6.85 + 2 * inv * u * 9.8 + u * u * 12.6;
+          player.y = PLAT_Y;
+          isMoving = true;
+        } else {
+          // 계단 입구에서 바닷가(+Z)를 바라보며 자연 정지
+          avatar.visible = true;
+          player.x = 0.0;
+          player.z = 12.6;
+          player.y = PLAT_Y;
+          isMoving = false;
+        }
+
+        const dx = player.x - prevX;
+        const dz = player.z - prevZ;
+        if (isMoving && Math.hypot(dx, dz) > 0.0005) {
+          player.bodyYaw = Math.atan2(dx, dz);
+          player.yaw = lerp(player.yaw, player.bodyYaw, clamp(dt * 5.0, 0, 1));
+        } else if (t >= 4.55) {
+          // 바닷가 정면(+Z)으로 시선·몸통 부드럽게 정렬
+          player.bodyYaw = lerp(player.bodyYaw, 0.0, clamp(dt * 4.5, 0, 1));
+          player.yaw = lerp(player.yaw, 0.0, clamp(dt * 4.5, 0, 1));
+          player.pitch = lerp(player.pitch, 0.05, clamp(dt * 4.5, 0, 1));
+        }
+
+        // 존 라벨 갱신
+        const zone = getZoneInfo(player.x, player.z);
+        if (zone.label !== lastZoneLabel) {
+          lastZoneLabel = zone.label;
+          zoneNameEl.textContent = zone.label;
+        }
+
+        // 아바타 위치 & 걷기/호흡 애니메이션
+        player.isMoving = isMoving;
+        avatar.position.set(player.x, player.y, player.z);
+        avatar.rotation.y = player.bodyYaw;
+        if (isMoving) {
+          player.walkPhase += dt * 7.6;
+          const s = Math.sin(player.walkPhase);
+          if (s * player.lastStepSign < 0 && s > 0)
+            audio.playFootstep("concrete");
+          player.lastStepSign = s >= 0 ? 1 : -1;
+          const swing = s;
+          legL.rotation.x = swing * 0.52;
+          legR.rotation.x = -swing * 0.52;
+          armL.rotation.x = -swing * 0.44;
+          armR.rotation.x = swing * 0.44;
+          armL.rotation.z = 0;
+          armR.rotation.z = 0;
+          playerRig.torsoGroup.position.y =
+            0.72 + Math.abs(Math.cos(player.walkPhase)) * 0.024;
+          playerRig.torsoGroup.rotation.y = swing * 0.06;
+          playerRig.headGroup.rotation.y = -swing * 0.04;
+        } else {
+          const breath = Math.sin(elapsed * 2.2);
+          player.walkPhase *= 0.9;
+          legL.rotation.x *= 0.82;
+          legR.rotation.x *= 0.82;
+          armL.rotation.x *= 0.82;
+          armR.rotation.x *= 0.82;
+          armL.rotation.z = 0.03 + breath * 0.015;
+          armR.rotation.z = -0.03 - breath * 0.015;
+          playerRig.torsoGroup.position.y = 0.72 + breath * 0.008;
+          playerRig.torsoGroup.rotation.y *= 0.85;
+          playerRig.headGroup.rotation.y = Math.sin(elapsed * 0.8) * 0.06;
+        }
+
+        // 카메라 워크:
+        // [0 ~ 3.2s] 드론뷰 구도로 KTX + 정동진역사 + 하차 보행 조망
+        // [3.2 ~ 6.0s] 캐릭터 등 뒤로 매끄럽게 하강·회전하며 정확히 3인칭(tpv) 시점에 합류
+        const targetFov = 62;
+        if (Math.abs(camera.fov - targetFov) > 0.02) {
+          camera.fov = lerp(camera.fov, targetFov, 0.14);
+          camera.updateProjectionMatrix();
+        }
+
+        // 최종 3인칭(tpv) 목표 카메라 좌표 (player가 계단 상단에서 +Z 바다를 볼 때의 정확한 TPV 위치)
+        const tpvDist = 4.3;
+        const tpvPitch = 0.05;
+        const finalCamX = player.x - Math.sin(player.yaw) * tpvDist;
+        const finalCamZ = player.z - Math.cos(player.yaw) * tpvDist;
+        const finalCamY = player.y + 2.3 - Math.sin(tpvPitch) * 1.4;
+        const finalLookX = player.x + Math.sin(player.yaw) * Math.cos(tpvPitch) * 2.5;
+        const finalLookY = player.y + 1.45 + Math.sin(tpvPitch) * 2.2;
+        const finalLookZ = player.z + Math.cos(player.yaw) * Math.cos(tpvPitch) * 2.5;
+
+        if (t < 3.2) {
+          const u = smoothstep(0.0, 3.2, t);
+          disembarkCinematic.tmpPosA.lerpVectors(
+            disembarkCinematic.camStartPos,
+            disembarkCinematic.camMidPos,
+            u,
+          );
+          disembarkCinematic.tmpLookA.lerpVectors(
+            disembarkCinematic.camStartLook,
+            disembarkCinematic.camMidLook,
+            u,
+          );
+          camera.position.copy(disembarkCinematic.tmpPosA);
+          camera.lookAt(disembarkCinematic.tmpLookA);
+        } else {
+          const u = smoothstep(3.2, 6.0, t);
+          // 중간 지점(바다/동남쪽 높은 각도)에서 캐릭터 등 뒤 3인칭 위치로 부드러운 호(arc) 이동
+          disembarkCinematic.tmpPosB.set(finalCamX, finalCamY, finalCamZ);
+          camera.position.lerpVectors(
+            disembarkCinematic.camMidPos,
+            disembarkCinematic.tmpPosB,
+            u,
+          );
+          // 수평으로 살짝 바깥쪽 호를 그려 열차 지붕과 겹치지 않게 유도
+          camera.position.x += Math.sin(u * Math.PI) * 1.6;
+          camera.position.y += Math.sin(u * Math.PI) * 0.9;
+
+          disembarkCinematic.tmpLookB.set(finalLookX, finalLookY, finalLookZ);
+          disembarkCinematic.tmpLookA.lerpVectors(
+            disembarkCinematic.camMidLook,
+            disembarkCinematic.tmpLookB,
+            u,
+          );
+          camera.lookAt(disembarkCinematic.tmpLookA);
+        }
+
+        // 6.0초 완료: 3인칭 시점으로 이음새 없이 넘기고 기존 일출 시나리오 자동 시작!
+        if (t >= 6.0) {
+          disembarkCinematic.active = false;
+          avatar.visible = true;
+          player.yaw = 0.0;
+          player.pitch = 0.05;
+          tpvCamTarget.set(finalCamX, finalCamY, finalCamZ);
+          camera.position.copy(tpvCamTarget);
+          setViewMode("tpv");
+          startSunriseScenario({ resetDawn: false });
+        }
+      }
+
       function updateMovement(dt) {
         let moveF = 0,
           moveR = 0;
@@ -12740,6 +13813,18 @@
         }
 
         const hasInput = Math.hypot(moveF, moveR) > 0.05;
+
+        // 하차 시네마틱 진행 중 (사용자가 직접 이동 키를 누르면 즉시 3인칭 자유 조작으로 해제)
+        if (disembarkCinematic.active) {
+          if (hasInput && disembarkCinematic.t > 1.2) {
+            disembarkCinematic.active = false;
+            avatar.visible = true;
+            setViewMode("tpv");
+          } else {
+            updateDisembarkCinematic(dt);
+            return;
+          }
+        }
         const inDrone = player.viewMode === "drone";
 
         // 드론뷰에서는 이동 입력이 아바타 자동 산책을 해제하지 않고 카메라만 패닝
@@ -18132,12 +19217,15 @@
           disposeAllIntroResources();
 
           // 하행선 플랫폼(P2) 모래시계소나무(-4.9, 10.35) 우측 앞 -> 동해 바다 정면(+Z) 스폰
+          disembarkCinematic.active = false;
+          disembarkCinematic.t = 0;
+          disembarkCinematic.doorSfxPlayed = false;
           player.x = -3.35;
           player.z = 7.6;
           player.y = PLAT_Y;
           player.yaw = 0.08;
           player.pitch = 0.04;
-          setViewMode("fpv");
+          setViewMode(fromDisembark ? "tpv" : "fpv");
           cancelAutoMove();
           lastZoneLabel = "";
 
@@ -18155,7 +19243,7 @@
           renderer.shadowMap.needsUpdate = true;
           lastShadowSunP = sunProgress;
 
-          // 방금 타고 온 KTX-이음 열차를 등 뒤 하행선(RAIL2_Z=+4.05)에 문 열린 정차 상태로 연속 배치
+          // 방금 타고 온 KTX-이음 열차를 하행선(RAIL2_Z=+4.05)에 정차 배치 후 문 개방 → 하차 시네마틱 실행
           if (fromDisembark) {
             ktx.active = true;
             ktx.trackIdx = 1;
@@ -18163,32 +19251,39 @@
             ktx.x = 0;
             ktx.speed = 0;
             ktx.phase = "stopped";
-            ktx.timer = 7.5;
-            ktx.doorProgress = 1.0;
+            ktx.timer = ktx.stopDuration; // 0~1초 구간에서 플러그 도어 & 2단 발판이 실제로 열리는 연출
+            ktx.doorProgress = 0.0;
             ktx.doorCloseSfxPlayed = false;
             ktx.hornPlayed = false;
             ktxGroup.visible = true;
             ktxGroup.position.set(0, RAIL_TOP_Y, RAIL2_Z);
             ktxGroup.rotation.y = Math.PI;
-            ktxRig.setDoorOpen(1.0, "right", [1, 2, 3, 4, 5]);
+            ktxRig.setDoorOpen(0.0, "both");
             onKtxStopped(1);
-            if (audio.ready && audio.enabled) {
-              audio.playKtxDoorSfx(true);
-              audio.playFootstep("concrete");
-            }
-            showToast(
-              "정동진역 하행선 플랫폼에 하차했습니다. 잠시 후 해변으로 이동합니다.",
-              "info",
-              2600,
-            );
 
-            // 하차 / SKIP 1초 후 자동으로 3인칭 일출 보러 가기 + 해맞이 인파 집결 + 새해 인사 시나리오 시작
-            sunriseScenario.autoStartTimer = setTimeout(() => {
-              sunriseScenario.autoStartTimer = null;
-              if (APP_MODE === "explore") {
-                startSunriseScenario({ resetDawn: true });
-              }
-            }, 1000);
+            // 캐릭터를 3호차 출입구 안쪽에 배치하고 드론뷰 구도에서 하차 시네마틱 시작
+            player.x = -3.25;
+            player.z = 5.35;
+            player.y = PLAT_Y + 0.08;
+            player.yaw = 0.0;
+            player.bodyYaw = 0.0;
+            player.pitch = 0.05;
+            avatar.position.set(player.x, player.y, player.z);
+            avatar.visible = false;
+
+            disembarkCinematic.active = true;
+            disembarkCinematic.t = 0;
+            disembarkCinematic.doorSfxPlayed = false;
+            camera.fov = 62;
+            camera.updateProjectionMatrix();
+            camera.position.copy(disembarkCinematic.camStartPos);
+            camera.lookAt(disembarkCinematic.camStartLook);
+
+            showToast(
+              "정동진역에 도착했습니다. 열차 문이 열리고 해변으로 이동합니다.",
+              "info",
+              3000,
+            );
           }
 
           APP_MODE = "explore";
@@ -18265,6 +19360,7 @@
             updateWaveState(elapsed, dt);
             updateNpcs(dt, elapsed);
             updateStationAutoDoor(dt);
+            sunCruiseResort.update(dt);
             applySunriseLighting(0.0);
             if (introCamera) {
               introCamera.getWorldPosition(tmpIntroWorldPos);
@@ -18306,6 +19402,7 @@
         updateNpcs(dt, elapsed);
         updateSunriseScenario(dt);
         updateStationAutoDoor(dt);
+        sunCruiseResort.update(dt);
         audio.update(dt, waveState, elapsed);
         skyDome.position.copy(camera.position);
 
