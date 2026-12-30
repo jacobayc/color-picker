@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Workspace Hub | All Apps &amp; Experiments</title>
+  <title>문서를 찾을 수 없습니다</title>
 
   <!-- 웹폰트: Pretendard & JetBrains Mono -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
@@ -41,9 +41,13 @@
 
   <style>
     body {
+      background-color: #f6f2eb;
+      color: #2d2926;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+    body.hub-unlocked {
       background-color: #1a1d24;
       color: #cfd3dc;
-      font-family: 'Pretendard', sans-serif;
     }
     .tool-card {
       transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
@@ -63,10 +67,151 @@
       border-color: rgba(99, 102, 241, 0.5);
       color: #e0e7ff;
     }
+    .gate-card {
+      background: #fffdf9;
+      border: 1px solid #ede7dd;
+      box-shadow: 0 14px 36px -12px rgba(60, 48, 38, 0.08), 0 2px 6px rgba(60, 48, 38, 0.04);
+    }
+    .gate-icon-box {
+      background: #fdf0f2;
+      border: 1px solid #f7dce0;
+      color: #c95566;
+      cursor: default;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .auth-backdrop {
+      background: rgba(58, 50, 45, 0.42);
+      backdrop-filter: blur(2px);
+    }
+    .auth-modal-card {
+      background: #fffdf9;
+      border: 1px solid #ede7dd;
+      box-shadow: 0 24px 56px -14px rgba(45, 36, 30, 0.28);
+    }
+    .auth-input {
+      background: #fffdf9;
+      border: 1.5px solid #e6cfd3;
+      color: #2d2926;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .auth-input::placeholder {
+      color: #a69c95;
+    }
+    .auth-input:focus {
+      outline: none;
+      border-color: #cf6b7b;
+      box-shadow: 0 0 0 3px rgba(207, 107, 123, 0.14);
+    }
+    .auth-submit-btn {
+      background: #cd6d7d;
+      color: #ffffff;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+    .auth-submit-btn:hover:not(:disabled) {
+      background: #bd5d6d;
+    }
+    .auth-submit-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
   </style>
 </head>
-<body class="min-h-full flex flex-col justify-between antialiased">
+<body class="min-h-full antialiased">
 
+  <!-- 기본 404 위장 화면 (아이콘 10회 클릭 시 숨김 인증 모달 표시) -->
+  <section id="not-found-gate" class="min-h-screen w-full flex items-center justify-center px-5 py-12">
+    <div class="gate-card w-full max-w-[392px] rounded-[22px] px-8 py-11 text-center">
+      <button
+        id="secret-trigger-icon"
+        type="button"
+        aria-label="알림 아이콘"
+        class="gate-icon-box mx-auto mb-5 w-14 h-14 rounded-2xl flex items-center justify-center focus:outline-none"
+      >
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m0 3.75h.008v.008H12v-.008zM10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"></path>
+        </svg>
+      </button>
+      <h1 class="text-[19px] font-bold tracking-tight text-[#2d2926] mb-2">
+        문서를 찾을 수 없습니다
+      </h1>
+      <p class="text-[13.5px] text-[#8a8179] leading-relaxed">
+        요청한 URL이 존재하지 않거나 삭제되었습니다.
+      </p>
+    </div>
+  </section>
+
+  <!-- 숨김 세션 인증 모달 -->
+  <div
+    id="auth-modal"
+    class="hidden fixed inset-0 z-50 auth-backdrop flex items-center justify-center px-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="auth-modal-title"
+  >
+    <div class="auth-modal-card w-full max-w-[420px] rounded-[22px] p-6 sm:p-7">
+      <div class="flex items-start justify-between gap-3 mb-5">
+        <div class="flex items-center gap-3.5">
+          <div class="gate-icon-box w-11 h-11 rounded-2xl flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z"></path>
+            </svg>
+          </div>
+          <div>
+            <h2 id="auth-modal-title" class="text-[16.5px] font-bold text-[#2d2926] leading-snug">
+              진단 세션 인증
+            </h2>
+            <p class="text-[12.5px] text-[#8a8179] mt-0.5">
+              진단 콘솔에 접근하려면 세션 토큰을 입력하세요
+            </p>
+          </div>
+        </div>
+        <button
+          id="auth-close-btn"
+          type="button"
+          aria-label="닫기"
+          class="p-1.5 rounded-lg text-[#9e948c] hover:text-[#5c534c] hover:bg-[#f4eee5] transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <input
+            id="session-token-input"
+            type="password"
+            autocomplete="current-password"
+            placeholder="세션 토큰을 입력하세요"
+            class="auth-input w-full px-4 py-3 rounded-[14px] text-[14px]"
+          />
+          <p id="auth-error-msg" class="hidden mt-2 text-[12.5px] text-[#c94a5c] font-medium"></p>
+        </div>
+
+        <label class="inline-flex items-center gap-2.5 text-[13px] text-[#6d645d] select-none cursor-pointer">
+          <input
+            id="remember-session-checkbox"
+            type="checkbox"
+            class="w-4 h-4 rounded border-[#cfc6bc] accent-[#cd6d7d]"
+          />
+          <span>이 브라우저에서 세션 유지 (7일)</span>
+        </label>
+
+        <button
+          id="auth-submit-btn"
+          type="submit"
+          class="auth-submit-btn w-full py-3 rounded-[14px] text-[14.5px] font-semibold"
+        >
+          확인
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 인증 통과 후 노출되는 Workspace Hub -->
+  <div id="hub-app" class="hidden min-h-screen flex flex-col justify-between">
   <!-- 상단 네비게이션 헤더 -->
   <header class="w-full border-b border-app-border bg-app-panel/80 backdrop-blur-md sticky top-0 z-20">
     <div class="max-w-7xl mx-auto px-5 h-14 flex items-center justify-between gap-4">
@@ -86,6 +231,17 @@
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
           <span id="route-count">17 Routes</span>
         </span>
+        <button
+          id="hub-lock-btn"
+          type="button"
+          title="세션 잠금 및 로그아웃"
+          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/70 text-slate-300 hover:text-white transition-colors"
+        >
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"></path>
+          </svg>
+          <span>잠금</span>
+        </button>
       </div>
     </div>
   </header>
@@ -159,6 +315,7 @@
   <footer class="w-full border-t border-app-border/80 py-4 text-center text-xs text-app-muted font-mono select-none">
     <span>Workspace Hub &bull; Buildless Static Web Apps</span>
   </footer>
+  </div>
 
   <script>
     const ROUTES = [
@@ -480,7 +637,184 @@
       renderCards();
     });
 
+    let isHubUnlocked = false;
+    const SESSION_STORAGE_KEY = 'hub_session_token_v1';
+    const REQUIRED_CLICKS = 10;
+
+    const gateEl = document.getElementById('not-found-gate');
+    const hubAppEl = document.getElementById('hub-app');
+    const secretIconBtn = document.getElementById('secret-trigger-icon');
+    const authModalEl = document.getElementById('auth-modal');
+    const authCloseBtn = document.getElementById('auth-close-btn');
+    const authFormEl = document.getElementById('auth-form');
+    const tokenInputEl = document.getElementById('session-token-input');
+    const rememberCheckboxEl = document.getElementById('remember-session-checkbox');
+    const authErrorEl = document.getElementById('auth-error-msg');
+    const authSubmitBtn = document.getElementById('auth-submit-btn');
+    const hubLockBtn = document.getElementById('hub-lock-btn');
+
+    let iconClickCount = 0;
+    let iconResetTimer = null;
+
+    function getSavedSessionToken() {
+      try {
+        const localToken = localStorage.getItem(SESSION_STORAGE_KEY);
+        if (localToken) return localToken;
+      } catch {}
+      try {
+        const sessToken = sessionStorage.getItem(SESSION_STORAGE_KEY);
+        if (sessToken) return sessToken;
+      } catch {}
+      return '';
+    }
+
+    function saveSessionToken(token, remember) {
+      clearSavedSessionToken();
+      try {
+        if (remember) {
+          localStorage.setItem(SESSION_STORAGE_KEY, token);
+        } else {
+          sessionStorage.setItem(SESSION_STORAGE_KEY, token);
+        }
+      } catch {}
+    }
+
+    function clearSavedSessionToken() {
+      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch {}
+      try { sessionStorage.removeItem(SESSION_STORAGE_KEY); } catch {}
+    }
+
+    function showAuthError(message) {
+      authErrorEl.textContent = message;
+      authErrorEl.classList.remove('hidden');
+    }
+
+    function hideAuthError() {
+      authErrorEl.textContent = '';
+      authErrorEl.classList.add('hidden');
+    }
+
+    function openAuthModal() {
+      hideAuthError();
+      tokenInputEl.value = '';
+      authModalEl.classList.remove('hidden');
+      requestAnimationFrame(() => tokenInputEl.focus());
+    }
+
+    function closeAuthModal() {
+      authModalEl.classList.add('hidden');
+      tokenInputEl.value = '';
+      hideAuthError();
+    }
+
+    function unlockHub() {
+      isHubUnlocked = true;
+      closeAuthModal();
+      gateEl.classList.add('hidden');
+      hubAppEl.classList.remove('hidden');
+      document.body.classList.add('hub-unlocked');
+      document.title = 'Workspace Hub | All Apps & Experiments';
+      renderCards();
+    }
+
+    function lockHub() {
+      isHubUnlocked = false;
+      clearSavedSessionToken();
+      hubAppEl.classList.add('hidden');
+      gateEl.classList.remove('hidden');
+      document.body.classList.remove('hub-unlocked');
+      document.title = '문서를 찾을 수 없습니다';
+      iconClickCount = 0;
+    }
+
+    secretIconBtn.addEventListener('click', () => {
+      if (isHubUnlocked) return;
+      iconClickCount += 1;
+      clearTimeout(iconResetTimer);
+      if (iconClickCount >= REQUIRED_CLICKS) {
+        iconClickCount = 0;
+        openAuthModal();
+        return;
+      }
+      iconResetTimer = setTimeout(() => {
+        iconClickCount = 0;
+      }, 6000);
+    });
+
+    authCloseBtn.addEventListener('click', closeAuthModal);
+    authModalEl.addEventListener('click', (e) => {
+      if (e.target === authModalEl) closeAuthModal();
+    });
+    hubLockBtn.addEventListener('click', lockHub);
+
+    authFormEl.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const token = tokenInputEl.value.trim();
+      const remember = rememberCheckboxEl.checked;
+      if (!token) {
+        showAuthError('세션 토큰을 입력하세요.');
+        tokenInputEl.focus();
+        return;
+      }
+
+      hideAuthError();
+      authSubmitBtn.disabled = true;
+      authSubmitBtn.textContent = '확인 중...';
+
+      try {
+        const res = await fetch('/api/hub-auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, remember }),
+        });
+        let data = {};
+        try { data = await res.json(); } catch {}
+
+        if (res.ok && data.ok && data.sessionToken) {
+          saveSessionToken(data.sessionToken, remember);
+          unlockHub();
+          return;
+        }
+
+        showAuthError(data.error || '세션 토큰이 올바르지 않습니다.');
+        tokenInputEl.select();
+      } catch {
+        showAuthError('인증 서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.');
+      } finally {
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = '확인';
+      }
+    });
+
+    async function verifyExistingSession() {
+      const saved = getSavedSessionToken();
+      if (!saved) return;
+      try {
+        const res = await fetch('/api/hub-auth', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${saved}` },
+        });
+        if (res.ok) {
+          const data = await res.json().catch(() => ({}));
+          if (data.authenticated) {
+            unlockHub();
+            return;
+          }
+        }
+        clearSavedSessionToken();
+      } catch {
+        // 오프라인/오류 시 404 게이트 유지
+      }
+    }
+
     window.addEventListener('keydown', (e) => {
+      if (!isHubUnlocked) {
+        if (e.key === 'Escape' && !authModalEl.classList.contains('hidden')) {
+          closeAuthModal();
+        }
+        return;
+      }
+
       const isTyping = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
 
       if (e.key === '/' && !isTyping) {
@@ -505,7 +839,7 @@
       }
     });
 
-    renderCards();
+    verifyExistingSession();
   </script>
 </body>
 </html>
