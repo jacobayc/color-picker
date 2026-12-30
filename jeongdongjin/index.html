@@ -4687,6 +4687,40 @@
       lampHeadInst.instanceMatrix.needsUpdate = true;
       scene.add(lampPoleInst, lampHeadInst);
 
+      // 플랫폼 & KTX 드론뷰 조명 보강 (그림자 없는 경량 PointLight + 바닥 광원 풀)
+      const platformGroundGlows = [];
+      const groundGlowGeo = new THREE.PlaneGeometry(7.2, 7.2);
+      groundGlowGeo.rotateX(-Math.PI / 2);
+      lampPositions.forEach(([lx, lz]) => {
+        const gMat = new THREE.MeshBasicMaterial({
+          map: texGlow,
+          color: 0xffd18c,
+          transparent: true,
+          opacity: 0.34,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+        });
+        platformGroundGlows.push(gMat);
+        const pool = new THREE.Mesh(groundGlowGeo, gMat);
+        pool.position.set(lx, PLAT_Y + 0.025, lz);
+        scene.add(pool);
+      });
+
+      // 하행선(KTX 정차면)·상행선·역사 처마를 환하게 비추는 웜톤 포인트 라이트
+      const platformLights = [
+        { pos: [-16, 4.9, 8.2], color: 0xffdfa8, base: 18, dist: 32, decay: 1.35 },
+        { pos: [0, 5.4, 7.6], color: 0xfff0d4, base: 26, dist: 38, decay: 1.28 },
+        { pos: [16, 4.9, 8.2], color: 0xffdfa8, base: 18, dist: 32, decay: 1.35 },
+        { pos: [0, 6.2, -5.8], color: 0xffdcb0, base: 20, dist: 36, decay: 1.32 },
+      ].map((cfg) => {
+        const pt = new THREE.PointLight(cfg.color, cfg.base, cfg.dist, cfg.decay);
+        pt.position.set(cfg.pos[0], cfg.pos[1], cfg.pos[2]);
+        scene.add(pt);
+        return { light: pt, base: cfg.base };
+      });
+
       // --- 4.8 정동진역 건널목 고도화 (쌍안 적색 점멸등 + X자 멈춤 표지 + 전동 차단기/차단봉 + 오늘 해뜨는 시각 안내판 + 파란 벤치·통나무 열) ---
       function makeSunriseSignTex(hourStr = "07", minStr = "38") {
         const w = 1024,
