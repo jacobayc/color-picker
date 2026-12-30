@@ -13557,9 +13557,15 @@
           nb,
           clamp(1 - smoothstep(0.55, 0.92, p), 0.05, 1.0),
         );
-        lampHeadMat.emissiveIntensity = 1.9 * lampPower;
+        lampHeadMat.emissiveIntensity = 2.2 * lampPower;
         lampGlows.forEach((s) => {
-          s.opacity = 0.72 * lampPower;
+          s.opacity = 0.85 * lampPower;
+        });
+        platformGroundGlows.forEach((g) => {
+          g.opacity = 0.38 * lampPower;
+        });
+        platformLights.forEach((pl) => {
+          pl.light.intensity = pl.base * lampPower;
         });
 
         // KTX 객실 내부 불빛 & 외측 반사 유리 전환
@@ -13691,26 +13697,186 @@
       let elapsed = 0;
       let lastZoneLabel = "";
 
-      // 정동진역 하차 시네마틱 시퀀스 (4단계 액션 연출):
-      // 1) [0.0 ~ 1.95s] 내릴 KTX 3호차 출입문·객실 클로즈업 → 문 & 2단 발판 개방 → 캐릭터 하차
-      // 2) [1.95 ~ 4.45s] 열차 전체 5량·정동진역사가 보이는 넓은 드론 구도로 줌아웃
-      // 3) [3.25 ~ 6.2s] 출입문이 닫히면서 내 캐릭터가 해변 내려가는 계단(0, 12.6)으로 이동
-      // 4) [4.45 ~ 7.6s] 카메라가 캐릭터 등 뒤 3인칭(tpv) 바다뷰(+Z)로 자연스럽게 전환 → 일출 시나리오 이어서 진행
-      const DISEMBARK_DOOR_X = -3.45 * KTX_MODEL_SCALE; // car3 남측(-X) 출입문 정확한 월드 X 좌표 (-3.864m)
-      const DISEMBARK_DOOR_Z = RAIL2_Z + 1.23 * KTX_MODEL_SCALE; // 플랫폼(+Z) 방향 출입문 외벽 근처 Z (≈5.43m)
+      // 정동진역 하차 시네마틱 시퀀스:
+      // 1) [0.0 ~ 2.2s] 객실 안쪽 시점에서 KTX 출입문이 열리며 열린 문 앞으로 정동진 앞바다 풍경이 펼쳐짐
+      // 2) [2.2 ~ 4.8s] 환하게 조명된 KTX 5량·플랫폼·정동진역사가 보이는 드론뷰로 전환 & 캐릭터 하차
+      // 3) [3.55 ~ 6.45s] 문이 닫히면서 내 캐릭터가 해변 내려가는 계단(0, 12.6)으로 이동
+      // 4) [4.8 ~ 7.8s] 카메라가 캐릭터 등 뒤 3인칭(tpv) 바다뷰(+Z)로 자연스럽게 합류 → 일출 시나리오 이어서 진행
+      const DISEMBARK_DOOR_X = -3.45 * KTX_MODEL_SCALE; // car3 남측(-X) 출입문 월드 X (-3.864m)
+      const DISEMBARK_DOOR_Z = RAIL2_Z + 1.23 * KTX_MODEL_SCALE; // 플랫폼(+Z) 방향 출입문 외벽 Z (≈5.43m)
+
+      function buildDisembarkDoorFrame() {
+        const g = new THREE.Group();
+        const wallMat = new THREE.MeshBasicMaterial({ color: 0x162238 });
+        const trimMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1 });
+        const doorLeafMat = new THREE.MeshBasicMaterial({ color: 0x263854 });
+        const yellowMat = new THREE.MeshBasicMaterial({ color: 0xf4c430 });
+        const glassMat = new THREE.MeshBasicMaterial({
+          color: 0x9ec5e6,
+          transparent: true,
+          opacity: 0.24,
+        });
+        const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe8b8 });
+
+        // 출입구 개구부 크기 (가로 1.18m, 세로 1.72m — 열린 문 너머 해변·바다가 시원하게 보이도록 설계)
+        const openW = 1.18;
+        const openH = 1.72;
+        const panelW = 1.8;
+        const panelH = 2.6;
+
+        // 좌/우 객실 내벽 프레임
+        const leftWall = new THREE.Mesh(
+          new THREE.PlaneGeometry(panelW, panelH),
+          wallMat,
+        );
+        leftWall.position.set(-(openW / 2 + panelW / 2), 0, 0);
+        const rightWall = new THREE.Mesh(
+          new THREE.PlaneGeometry(panelW, panelH),
+          wallMat,
+        );
+        rightWall.position.set(openW / 2 + panelW / 2, 0, 0);
+
+        // 상/하단 헤더·발판 프레임
+        const topWall = new THREE.Mesh(
+          new THREE.PlaneGeometry(openW + panelW * 2, 0.8),
+          wallMat,
+        );
+        topWall.position.set(0, openH / 2 + 0.4, 0);
+        const topLamp = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.92, 0.065),
+          lampMat,
+        );
+        topLamp.position.set(0, openH / 2 + 0.08, -0.02);
+
+        const bottomStep = new THREE.Mesh(
+          new THREE.PlaneGeometry(openW + panelW * 2, 0.6),
+          wallMat,
+        );
+        bottomStep.position.set(0, -(openH / 2 + 0.3), 0);
+        const yellowEdge = new THREE.Mesh(
+          new THREE.PlaneGeometry(openW, 0.055),
+          yellowMat,
+        );
+        yellowEdge.position.set(0, -(openH / 2 - 0.025), -0.02);
+
+        // 출입구 금속 테두리 몰딩
+        const trimL = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.05, openH + 0.04),
+          trimMat,
+        );
+        trimL.position.set(-openW / 2, 0, -0.015);
+        const trimR = trimL.clone();
+        trimR.position.set(openW / 2, 0, -0.015);
+        const trimT = new THREE.Mesh(
+          new THREE.PlaneGeometry(openW + 0.1, 0.05),
+          trimMat,
+        );
+        trimT.position.set(0, openH / 2, -0.015);
+
+        // 실제로 옆으로 스르르 열리는 객실 안쪽 슬라이딩 플러그 도어
+        const doorLeaf = new THREE.Group();
+        const leafBody = new THREE.Mesh(
+          new THREE.PlaneGeometry(openW + 0.04, openH + 0.02),
+          doorLeafMat,
+        );
+        const glassW = 0.38;
+        const glassH = 0.86;
+        const leafWin = new THREE.Mesh(
+          new THREE.PlaneGeometry(glassW, glassH),
+          glassMat,
+        );
+        leafWin.position.set(0, 0.16, -0.01);
+        const winFrameT = new THREE.Mesh(
+          new THREE.PlaneGeometry(glassW + 0.05, 0.03),
+          trimMat,
+        );
+        winFrameT.position.set(0, 0.16 + glassH / 2, -0.012);
+        const winFrameB = winFrameT.clone();
+        winFrameB.position.set(0, 0.16 - glassH / 2, -0.012);
+        const winFrameL = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.03, glassH + 0.03),
+          trimMat,
+        );
+        winFrameL.position.set(-glassW / 2 - 0.01, 0.16, -0.012);
+        const winFrameR = winFrameL.clone();
+        winFrameR.position.set(glassW / 2 + 0.01, 0.16, -0.012);
+        const leafStripe = new THREE.Mesh(
+          new THREE.PlaneGeometry(openW + 0.04, 0.05),
+          yellowMat,
+        );
+        leafStripe.position.set(0, -0.36, -0.01);
+        // 중앙 세로 손잡이
+        const handleBar = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.035, 0.48),
+          trimMat,
+        );
+        handleBar.position.set(openW * 0.34, -0.05, -0.014);
+
+        doorLeaf.add(
+          leafBody,
+          leafWin,
+          winFrameT,
+          winFrameB,
+          winFrameL,
+          winFrameR,
+          leafStripe,
+          handleBar,
+        );
+        doorLeaf.position.set(0, 0, 0.025);
+
+        g.add(
+          leftWall,
+          rightWall,
+          topWall,
+          topLamp,
+          bottomStep,
+          yellowEdge,
+          trimL,
+          trimR,
+          trimT,
+          doorLeaf,
+        );
+        g.position.set(DISEMBARK_DOOR_X, PLAT_Y + 1.38, DISEMBARK_DOOR_Z + 0.62);
+        // local -Z가 객실 안쪽 카메라를 향하도록 유지
+        g.rotation.y = 0;
+        g.visible = false;
+        g.renderOrder = 20;
+        g.traverse((o) => {
+          if (o.isMesh) {
+            o.frustumCulled = false;
+            o.material.side = THREE.DoubleSide;
+          }
+        });
+        scene.add(g);
+        return { group: g, doorLeaf, openW };
+      }
+      const disembarkDoorFrame = buildDisembarkDoorFrame();
+
       const disembarkCinematic = {
         active: false,
         t: 0,
         doorOpenSfxPlayed: false,
         doorCloseSfxPlayed: false,
-        // Beat 1: 문·열차칸 클로즈업 (시작 -> 하차 직후 살짝 트래킹 아웃)
-        camDoorClosePos: new THREE.Vector3(DISEMBARK_DOOR_X + 2.75, 2.05, DISEMBARK_DOOR_Z + 4.15),
-        camDoorCloseLook: new THREE.Vector3(DISEMBARK_DOOR_X - 0.15, 1.52, DISEMBARK_DOOR_Z - 0.15),
-        camStepOutPos: new THREE.Vector3(DISEMBARK_DOOR_X + 4.15, 2.55, DISEMBARK_DOOR_Z + 5.75),
-        camStepOutLook: new THREE.Vector3(DISEMBARK_DOOR_X + 0.1, 1.38, DISEMBARK_DOOR_Z + 0.95),
-        // Beat 2: KTX-이음 5량 전체 편성 + 정동진역사 와이드 드론 구도
-        camWideTrainPos: new THREE.Vector3(11.5, 13.4, 29.5),
-        camWideTrainLook: new THREE.Vector3(-1.8, 2.35, 4.2),
+        // Beat 1: 객실 문 안쪽 → 열린 문 너머 정동진 앞바다 풍경으로 살짝 전진
+        camInsideStart: new THREE.Vector3(
+          DISEMBARK_DOOR_X,
+          PLAT_Y + 1.38,
+          DISEMBARK_DOOR_Z + 0.14,
+        ),
+        camInsideEnd: new THREE.Vector3(
+          DISEMBARK_DOOR_X,
+          PLAT_Y + 1.36,
+          DISEMBARK_DOOR_Z + 0.92,
+        ),
+        camInsideLook: new THREE.Vector3(
+          DISEMBARK_DOOR_X + 0.15,
+          PLAT_Y + 0.95,
+          36.0,
+        ),
+        // Beat 2: 조명 밝아진 KTX-이음 5량 전체 편성 + 정동진역사 드론뷰
+        camDroneStartPos: new THREE.Vector3(10.8, 12.2, 27.5),
+        camDroneEndPos: new THREE.Vector3(12.2, 13.4, 29.5),
+        camDroneLook: new THREE.Vector3(-1.8, 2.25, 4.4),
         tmpPosA: new THREE.Vector3(),
         tmpPosB: new THREE.Vector3(),
         tmpLookA: new THREE.Vector3(),
@@ -13718,9 +13884,10 @@
       };
 
       function finishDisembarkKtxDoors() {
+        disembarkDoorFrame.group.visible = false;
         ktx.doorProgress = 0;
         ktx.doorCloseSfxPlayed = true;
-        ktx.timer = 1.1; // 출발 전 경적 후 자연 출발 대기
+        ktx.timer = 1.1;
         ktxRig.setDoorOpen(0, "both");
       }
 
@@ -13729,22 +13896,22 @@
         const t = disembarkCinematic.t;
 
         // KTX 출입문 열림/닫힘 직접 동기화
-        // [0.05 ~ 1.05s] 개방 -> [1.05 ~ 3.25s] 개방 유지 -> [3.25 ~ 4.45s] 닫힘
+        // [0.08 ~ 1.15s] 개방 -> [1.15 ~ 3.55s] 개방 유지 -> [3.55 ~ 4.75s] 닫힘
         if (!disembarkCinematic.doorOpenSfxPlayed && t >= 0.08) {
           disembarkCinematic.doorOpenSfxPlayed = true;
           if (audio.ready && audio.enabled) audio.playKtxDoorSfx(true);
         }
-        if (!disembarkCinematic.doorCloseSfxPlayed && t >= 3.25) {
+        if (!disembarkCinematic.doorCloseSfxPlayed && t >= 3.55) {
           disembarkCinematic.doorCloseSfxPlayed = true;
           if (audio.ready && audio.enabled) audio.playKtxDoorSfx(false);
         }
         let targetDoor = 0;
-        if (t < 1.05) {
-          targetDoor = smoothstep(0.05, 1.05, t);
-        } else if (t < 3.25) {
+        if (t < 1.15) {
+          targetDoor = smoothstep(0.08, 1.15, t);
+        } else if (t < 3.55) {
           targetDoor = 1.0;
-        } else if (t < 4.45) {
-          targetDoor = 1.0 - smoothstep(3.25, 4.45, t);
+        } else if (t < 4.75) {
+          targetDoor = 1.0 - smoothstep(3.55, 4.75, t);
         } else {
           targetDoor = 0.0;
         }
@@ -13757,37 +13924,47 @@
           );
         }
 
+        // 안쪽 슬라이딩 도어 애니메이션 (Beat 1 전용)
+        if (t < 2.2) {
+          disembarkDoorFrame.group.visible = true;
+          const openAmt = smoothstep(0.08, 1.15, t);
+          disembarkDoorFrame.doorLeaf.position.x =
+            -openAmt * (disembarkDoorFrame.openW + 0.08);
+        } else {
+          disembarkDoorFrame.group.visible = false;
+        }
+
         const prevX = player.x;
         const prevZ = player.z;
         let isMoving = false;
 
-        if (t < 0.72) {
-          // 문이 열리는 동안 객실 출입구 안쪽 대기
+        if (t < 2.15) {
+          // Beat 1: 안에서 문이 열리는 동안 열린 문 앞으로 정동진 바다 풍경 감상 (아바타 숨김)
           avatar.visible = false;
           player.x = DISEMBARK_DOOR_X;
           player.z = DISEMBARK_DOOR_Z - 0.15;
           player.y = PLAT_Y + 0.12;
           player.bodyYaw = 0.0;
           player.yaw = 0.0;
-        } else if (t < 1.78) {
-          // KTX 3호차 출입문 2단 발판을 밟고 하행선 플랫폼(P2)으로 하차
+        } else if (t < 3.2) {
+          // Beat 2: 드론뷰에서 주인공이 3호차 2단 발판을 밟고 플랫폼으로 하차
           avatar.visible = true;
-          const u = smoothstep(0.72, 1.78, t);
+          const u = smoothstep(2.15, 3.2, t);
           player.x = DISEMBARK_DOOR_X;
           player.z = lerp(DISEMBARK_DOOR_Z - 0.15, 7.15, u);
-          player.y = lerp(PLAT_Y + 0.12, PLAT_Y, smoothstep(0.0, 0.75, u));
+          player.y = lerp(PLAT_Y + 0.12, PLAT_Y, smoothstep(0.0, 0.72, u));
           isMoving = true;
-        } else if (t < 3.35) {
-          // 플랫폼에서 잠시 멈춰 숨 고르며 열차 전체를 배경으로 서 있음
+        } else if (t < 3.6) {
+          // 플랫폼에서 잠시 숨 고르며 밝게 빛나는 KTX 전경 앞에 서 있음
           avatar.visible = true;
           player.x = DISEMBARK_DOOR_X;
           player.z = 7.15;
           player.y = PLAT_Y;
           isMoving = false;
-        } else if (t < 6.25) {
+        } else if (t < 6.45) {
           // 문이 닫히기 시작하면서 모래시계소나무 옆을 지나 해변 계단 입구(0, 12.6)로 이동
           avatar.visible = true;
-          const u = smoothstep(3.35, 6.25, t);
+          const u = smoothstep(3.6, 6.45, t);
           const inv = 1 - u;
           player.x =
             inv * inv * DISEMBARK_DOOR_X + 2 * inv * u * -1.35 + u * u * 0.0;
@@ -13795,7 +13972,7 @@
           player.y = PLAT_Y;
           isMoving = true;
         } else {
-          // 해변 계단 상단에서 동해 바다(+Z)를 바라보며 자연 정지
+          // 해변 계단 상단에서 동해 바다(+Z)를 바라보며 정지
           avatar.visible = true;
           player.x = 0.0;
           player.z = 12.6;
@@ -13808,8 +13985,7 @@
         if (isMoving && Math.hypot(dx, dz) > 0.0005) {
           player.bodyYaw = Math.atan2(dx, dz);
           player.yaw = lerp(player.yaw, player.bodyYaw, clamp(dt * 5.0, 0, 1));
-        } else if (t >= 6.25) {
-          // 바닷가 정면(+Z)으로 시선·몸통 부드럽게 정렬
+        } else if (t >= 6.45) {
           player.bodyYaw = lerp(player.bodyYaw, 0.0, clamp(dt * 5.0, 0, 1));
           player.yaw = lerp(player.yaw, 0.0, clamp(dt * 5.0, 0, 1));
           player.pitch = lerp(player.pitch, 0.05, clamp(dt * 5.0, 0, 1));
@@ -13857,17 +14033,17 @@
           playerRig.headGroup.rotation.y = Math.sin(elapsed * 0.8) * 0.06;
         }
 
-        // 시야각(FOV) 연출: 클로즈업(52°) -> 전체 열차 와이드(64°) -> 3인칭(62°)
+        // 시야각(FOV) 연출: 문 안쪽 바다 오픈(60°) -> 드론 와이드(64°) -> 3인칭(62°)
         let targetFov = 62;
-        if (t < 1.95) {
-          targetFov = lerp(52, 56, smoothstep(0.0, 1.95, t));
-        } else if (t < 4.45) {
-          targetFov = lerp(56, 64, smoothstep(1.95, 4.45, t));
+        if (t < 2.2) {
+          targetFov = lerp(58, 66, smoothstep(0.5, 2.2, t));
+        } else if (t < 4.8) {
+          targetFov = 64;
         } else {
-          targetFov = lerp(64, 62, smoothstep(4.45, 7.6, t));
+          targetFov = lerp(64, 62, smoothstep(4.8, 7.8, t));
         }
         if (Math.abs(camera.fov - targetFov) > 0.02) {
-          camera.fov = lerp(camera.fov, targetFov, 0.16);
+          camera.fov = lerp(camera.fov, targetFov, 0.18);
           camera.updateProjectionMatrix();
         }
 
@@ -13884,60 +14060,49 @@
         const finalLookZ =
           player.z + Math.cos(finalYaw) * Math.cos(tpvPitch) * 2.5;
 
-        if (t < 1.95) {
-          // Beat 1: 문 열림·하차 클로즈업에서 살짝 트래킹 아웃
-          const u = smoothstep(0.0, 1.95, t);
+        if (t < 2.2) {
+          // Beat 1: 문이 열리며 정동진 바다 풍경이 펼쳐지는 객실 안쪽 시점 (부드럽게 전진)
+          const u = smoothstep(0.75, 2.2, t);
           disembarkCinematic.tmpPosA.lerpVectors(
-            disembarkCinematic.camDoorClosePos,
-            disembarkCinematic.camStepOutPos,
-            u,
-          );
-          disembarkCinematic.tmpLookA.lerpVectors(
-            disembarkCinematic.camDoorCloseLook,
-            disembarkCinematic.camStepOutLook,
+            disembarkCinematic.camInsideStart,
+            disembarkCinematic.camInsideEnd,
             u,
           );
           camera.position.copy(disembarkCinematic.tmpPosA);
-          camera.lookAt(disembarkCinematic.tmpLookA);
-        } else if (t < 4.45) {
-          // Beat 2: KTX-이음 5량 전체 편성 + 정동진역사가 한눈에 보이도록 와이드 드론 줌아웃
-          const u = smoothstep(1.95, 4.15, t);
+          camera.lookAt(disembarkCinematic.camInsideLook);
+        } else if (t < 4.8) {
+          // Beat 2: 조명 밝아진 KTX 전체 & 하차하는 캐릭터를 비추는 드론뷰
+          const u = smoothstep(2.2, 4.8, t);
           disembarkCinematic.tmpPosA.lerpVectors(
-            disembarkCinematic.camStepOutPos,
-            disembarkCinematic.camWideTrainPos,
-            u,
-          );
-          disembarkCinematic.tmpLookA.lerpVectors(
-            disembarkCinematic.camStepOutLook,
-            disembarkCinematic.camWideTrainLook,
+            disembarkCinematic.camDroneStartPos,
+            disembarkCinematic.camDroneEndPos,
             u,
           );
           camera.position.copy(disembarkCinematic.tmpPosA);
-          camera.lookAt(disembarkCinematic.tmpLookA);
+          camera.lookAt(disembarkCinematic.camDroneLook);
         } else {
-          // Beat 3~4: 문 닫힘 & 계단 이동을 비추며 캐릭터 등 뒤 3인칭(tpv) 바다뷰로 매끄럽게 하강·합류
-          const u = smoothstep(4.45, 7.6, t);
+          // Beat 3~4: 계단으로 이동하는 캐릭터를 따라 등 뒤 3인칭 바다뷰(tpv)로 부드럽게 합류
+          const u = smoothstep(4.8, 7.8, t);
           disembarkCinematic.tmpPosB.set(finalCamX, finalCamY, finalCamZ);
           camera.position.lerpVectors(
-            disembarkCinematic.camWideTrainPos,
+            disembarkCinematic.camDroneEndPos,
             disembarkCinematic.tmpPosB,
             u,
           );
-          // 오른쪽 바깥으로 부드러운 호(arc)를 그려 열차 지붕과 겹치지 않게 유도
           camera.position.x += Math.sin(u * Math.PI) * 2.2;
           camera.position.y += Math.sin(u * Math.PI) * 1.1;
 
           disembarkCinematic.tmpLookB.set(finalLookX, finalLookY, finalLookZ);
           disembarkCinematic.tmpLookA.lerpVectors(
-            disembarkCinematic.camWideTrainLook,
+            disembarkCinematic.camDroneLook,
             disembarkCinematic.tmpLookB,
             u,
           );
           camera.lookAt(disembarkCinematic.tmpLookA);
         }
 
-        // 7.6초 완료: 3인칭 바다뷰로 이음새 없이 넘기고 기존 일출 시나리오 자동 시작!
-        if (t >= 7.6) {
+        // 7.8초 완료: 3인칭 바다뷰로 이음새 없이 전환하고 기존 일출 시나리오 자동 시작!
+        if (t >= 7.8) {
           disembarkCinematic.active = false;
           finishDisembarkKtxDoors();
           avatar.visible = true;
@@ -19453,14 +19618,17 @@
             avatar.position.set(player.x, player.y, player.z);
             avatar.visible = false;
 
+            disembarkDoorFrame.doorLeaf.position.x = 0;
+            disembarkDoorFrame.group.visible = true;
+
             disembarkCinematic.active = true;
             disembarkCinematic.t = 0;
             disembarkCinematic.doorOpenSfxPlayed = false;
             disembarkCinematic.doorCloseSfxPlayed = false;
-            camera.fov = 52;
+            camera.fov = 58;
             camera.updateProjectionMatrix();
-            camera.position.copy(disembarkCinematic.camDoorClosePos);
-            camera.lookAt(disembarkCinematic.camDoorCloseLook);
+            camera.position.copy(disembarkCinematic.camInsideStart);
+            camera.lookAt(disembarkCinematic.camInsideLook);
 
             showToast(
               "정동진역에 도착했습니다. 열차 문이 열리고 해변으로 이동합니다.",
