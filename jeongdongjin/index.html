@@ -11065,13 +11065,7 @@
         ctx.translate(artOffsetX, artOffsetY);
         ctx.scale(artScale, artScale);
 
-        // (a) 복실복실한 양털 스타일 '2 0 2 7' (오프스크린 캔버스로 0 안쪽 구멍 깔끔하게 타공)
-        const digitCanvas = document.createElement("canvas");
-        digitCanvas.width = 640 * 2;
-        digitCanvas.height = 240 * 2;
-        const dctx = digitCanvas.getContext("2d");
-        dctx.scale(2, 2);
-
+        // (a) 복실복실한 양털 스타일 '2 0 2 7' (오프스크린 캔버스 없이 메인 캔버스에 직접 그려 srcdoc/모바일 메모리 및 호환성 최적화)
         // 경로(점 배열)를 따라 몽글몽글 양털 원들을 샘플링
         const sampleWoolPuffs = (pts, baseR, step) => {
           const out = [];
@@ -11116,7 +11110,6 @@
             19.5,
             13.5,
           ),
-          // 몽글한 외곽 볼륨 보강
           [ox - 46, 76, 17],
           [ox + 4, 46, 19],
           [ox + 44, 80, 18],
@@ -11179,7 +11172,7 @@
           c.closePath();
         };
 
-        const woolGrad = dctx.createLinearGradient(0, 42, 0, 194);
+        const woolGrad = ctx.createLinearGradient(0, 42, 0, 194);
         woolGrad.addColorStop(0, "#ffb49a");
         woolGrad.addColorStop(0.55, "#ff977a");
         woolGrad.addColorStop(1, "#f27d63");
@@ -11187,64 +11180,57 @@
         // 각 숫자별로: (1) 밝은 크림 후광 → (2) 진한 브라운 양털 외곽선 → (3) 코랄 핑크 양털 채움 → (4) 0 안쪽 타공
         woolDigits.forEach((dg) => {
           // 1) 태양빛 배경 대비용 부드러운 크림 후광
-          dctx.save();
-          dctx.fillStyle = "rgba(255, 250, 240, 0.9)";
+          ctx.save();
+          ctx.fillStyle = "rgba(255, 250, 240, 0.9)";
           dg.puffs.forEach(([px, py, pr]) => {
-            dctx.beginPath();
-            dctx.arc(px, py, pr + 5.8, 0, Math.PI * 2);
-            dctx.fill();
+            ctx.beginPath();
+            ctx.arc(px, py, pr + 5.8, 0, Math.PI * 2);
+            ctx.fill();
           });
-          dctx.restore();
+          ctx.restore();
 
           // 2) 따뜻한 짙은 브라운 외곽선 (#5a3426)
-          dctx.save();
-          dctx.fillStyle = "#5a3426";
+          ctx.save();
+          ctx.fillStyle = "#5a3426";
           dg.puffs.forEach(([px, py, pr]) => {
-            dctx.beginPath();
-            dctx.arc(px, py, pr + 2.9, 0, Math.PI * 2);
-            dctx.fill();
+            ctx.beginPath();
+            ctx.arc(px, py, pr + 2.9, 0, Math.PI * 2);
+            ctx.fill();
           });
-          dctx.restore();
+          ctx.restore();
 
           // 3) 복실복실 코랄-피치 양털 채움
-          dctx.save();
-          dctx.fillStyle = woolGrad;
+          ctx.save();
+          ctx.fillStyle = woolGrad;
           dg.puffs.forEach(([px, py, pr]) => {
-            dctx.beginPath();
-            dctx.arc(px, py, pr, 0, Math.PI * 2);
-            dctx.fill();
+            ctx.beginPath();
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.fill();
           });
 
           // 상단 하이라이트 볼륨감
-          dctx.fillStyle = "rgba(255, 232, 222, 0.34)";
+          ctx.fillStyle = "rgba(255, 232, 222, 0.34)";
           dg.puffs.forEach(([px, py, pr], idx) => {
             if (idx % 2 !== 0) return;
-            dctx.beginPath();
-            dctx.arc(px - pr * 0.22, py - pr * 0.24, pr * 0.45, 0, Math.PI * 2);
-            dctx.fill();
+            ctx.beginPath();
+            ctx.arc(px - pr * 0.22, py - pr * 0.24, pr * 0.45, 0, Math.PI * 2);
+            ctx.fill();
           });
-          dctx.restore();
+          ctx.restore();
 
           // 4) 숫자 '0' 중앙 몽글몽글 구멍 (안쪽 브라운 테두리 + 깔끔한 투명 타공)
           if (dg.type === "0") {
-            dctx.save();
-            traceScallopedHole(dctx, dg.ox, 114, 21.5, 31.5, 8);
-            dctx.fillStyle = "#5a3426";
-            dctx.fill();
+            ctx.save();
+            traceScallopedHole(ctx, dg.ox, 114, 21.5, 31.5, 8);
+            ctx.fillStyle = "#5a3426";
+            ctx.fill();
 
-            dctx.globalCompositeOperation = "destination-out";
-            traceScallopedHole(dctx, dg.ox, 114, 18.2, 28.0, 8);
-            dctx.fill();
-            dctx.restore();
+            ctx.globalCompositeOperation = "destination-out";
+            traceScallopedHole(ctx, dg.ox, 114, 18.2, 28.0, 8);
+            ctx.fill();
+            ctx.restore();
           }
         });
-
-        ctx.save();
-        ctx.shadowColor = "rgba(90, 52, 38, 0.28)";
-        ctx.shadowBlur = 12;
-        ctx.shadowOffsetY = 5;
-        ctx.drawImage(digitCanvas, 0, 0, 640, 240);
-        ctx.restore();
 
         // (b) 상단 은은한 새해 반짝이 & 구름 악센트
         ctx.save();
@@ -11495,7 +11481,8 @@
 
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
+        tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+        tex.needsUpdate = true;
         return tex;
       }
 
@@ -11506,24 +11493,32 @@
         const planeH = planeW * (860 / 1408); // 약 11.73m (1408x860 고가독성 비율 유지)
 
         let creditMat = null;
+        let creditTex = null;
         let initialized = false;
         const ensureInit = () => {
           if (initialized) return;
           initialized = true;
-          const creditTex = makeNewYear2027CreditTex();
-          creditMat = new THREE.MeshBasicMaterial({
-            map: creditTex,
-            transparent: true,
-            opacity: 0.0,
-            depthWrite: false,
-            fog: false,
-            side: THREE.DoubleSide,
-          });
-          const creditPlane = new THREE.Mesh(
-            new THREE.PlaneGeometry(planeW, planeH),
-            creditMat,
-          );
-          cardPivot.add(creditPlane);
+          try {
+            creditTex = makeNewYear2027CreditTex();
+            creditMat = new THREE.MeshBasicMaterial({
+              map: creditTex,
+              transparent: true,
+              opacity: 0.0,
+              depthWrite: false,
+              depthTest: false,
+              fog: false,
+              side: THREE.DoubleSide,
+            });
+            const creditPlane = new THREE.Mesh(
+              new THREE.PlaneGeometry(planeW, planeH),
+              creditMat,
+            );
+            creditPlane.renderOrder = 25;
+            creditPlane.frustumCulled = false;
+            cardPivot.add(creditPlane);
+          } catch (e) {
+            creditMat = null;
+          }
         };
 
         group.add(cardPivot);
@@ -11532,6 +11527,7 @@
         // 바다 수면(y=-1.85)과 일출 태양 사이의 황금 하늘 중앙에 가깝고 크게 배치, 해변(-Z) 방향을 바라봄
         group.position.set(0, 4.45, 43.0);
         group.rotation.y = Math.PI;
+        group.renderOrder = 25;
         scene.add(group);
 
         let cElapsed = 0;
@@ -11541,7 +11537,14 @@
           targetAlpha = show ? 1.0 : 0.0;
           if (show) {
             ensureInit();
-            group.visible = true;
+            if (creditTex) creditTex.needsUpdate = true;
+            if (creditMat) {
+              group.visible = true;
+            } else if (sunriseCreditOverlay) {
+              sunriseCreditOverlay.classList.add("is-show");
+            }
+          } else if (sunriseCreditOverlay) {
+            sunriseCreditOverlay.classList.remove("is-show");
           }
         };
         const update = (dt) => {
@@ -11561,7 +11564,7 @@
             group.visible = false;
           }
         };
-        return { group, setShown, update };
+        return { group, setShown, update, ensureInit };
       }
       const sunriseCredit3D = createSunriseCredit20273D();
 
@@ -14271,27 +14274,47 @@
           this.tunnelGain.gain.setTargetAtTime(tunnelAmt * 0.16, now, 0.12);
         },
         silence() {
-          if (!this.ready) return;
-          const now = audio.ctx.currentTime;
-          this.rollGain.gain.setTargetAtTime(0, now, 0.05);
-          this.invGain.gain.setTargetAtTime(0, now, 0.05);
-          this.tunnelGain.gain.setTargetAtTime(0, now, 0.05);
           if (introState.activeSrc) {
             try {
               introState.activeSrc.stop();
+              introState.activeSrc.disconnect();
             } catch (e) {}
             introState.activeSrc = null;
           }
+          try {
+            if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          } catch (e) {}
+          if (!this.ready || !audio.ctx) return;
+          const now = audio.ctx.currentTime;
+          [this.rollGain, this.invGain, this.tunnelGain].forEach((g) => {
+            if (!g) return;
+            try {
+              g.gain.cancelScheduledValues(now);
+              g.gain.setValueAtTime(0, now);
+            } catch (e) {
+              g.gain.setTargetAtTime(0, now, 0.02);
+            }
+          });
         },
       };
 
       function showIntroSubtitle(text, dur = 8.5) {
+        if (
+          introState.transitioning ||
+          (APP_MODE !== "riding" && APP_MODE !== "arrived_wait")
+        )
+          return;
         introAnnounceBar.textContent = text;
         introAnnounceBar.classList.add("is-show");
         introState.subTimer = dur;
       }
 
       function playIntroAnnouncement(key) {
+        if (
+          introState.transitioning ||
+          (APP_MODE !== "riding" && APP_MODE !== "arrived_wait")
+        )
+          return;
         const msg = INTRO_ANNOUNCE_SCRIPTS[key];
         if (!msg) return;
         showIntroSubtitle(`📢 ${msg}`, key === "approach" ? 9.5 : 14.5);
@@ -14300,6 +14323,7 @@
         if (introState.activeSrc) {
           try {
             introState.activeSrc.stop();
+            introState.activeSrc.disconnect();
           } catch (e) {}
           introState.activeSrc = null;
         }
@@ -19200,8 +19224,16 @@
         introState.transitioning = true;
         ensureAudioUnlocked();
         unlockTts();
+        // 기내 안내방송·주행음·자막 즉시 완전 차단 (건너뛰기 직후 560ms 페이드 중 잔여 재생 방지)
+        introState.chimeDepartPlayed = true;
+        introState.departPlayed = true;
+        introState.chimeApproachPlayed = true;
+        introState.approachPlayed = true;
+        introState.arrivedPlayed = true;
         introAudio.silence();
         audio.stopAnnouncement();
+        introAnnounceBar.classList.remove("is-show");
+        disembarkBtn.classList.add("is-hidden");
         cancelSunriseScenario(true);
 
         fadeCurtain.classList.add("is-black");
@@ -19213,8 +19245,13 @@
           document.getElementById("unhideBtn").classList.remove("intro-hidden");
           introAnnounceBar.classList.remove("is-show");
 
-          // 인트로 객실·씬 완전 정리
+          // 인트로 객실·씬·오디오 완전 정리
           disposeAllIntroResources();
+          introAudio.silence();
+          audio.stopAnnouncement();
+
+          // 2027 새해 일출 크레딧 텍스처 사전 초기화 (srcdoc 포함 지연 업로드 누락 방지)
+          sunriseCredit3D.ensureInit();
 
           // 하행선 플랫폼(P2) 모래시계소나무(-4.9, 10.35) 우측 앞 -> 동해 바다 정면(+Z) 스폰
           disembarkCinematic.active = false;
