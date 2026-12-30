@@ -11888,16 +11888,10 @@
           player.autoWaiting = false;
           autoWaypoints = buildAutoPath("toSun");
           goStationBtn.classList.remove("is-running");
-          showToast(
-            "3인칭 시점으로 해변 일출 명당으로 이동합니다 (드래그로 시선 자유)",
-            "info",
-            2800,
-          );
         } else {
           cancelAutoMove();
           player.yaw = 0;
           player.pitch = 0.06;
-          showToast("동해의 새해 첫 일출이 시작됩니다.", "info", 2600);
         }
         goSunBtn.classList.add("is-running");
       }
@@ -14224,13 +14218,6 @@
               if (autoWaypoints.length === 0) {
                 const doneMode = player.autoMode;
                 cancelAutoMove();
-                showToast(
-                  doneMode === "toSun"
-                    ? "동해 파도 물가에 도착했습니다."
-                    : "정동진역 앞에 도착했습니다.",
-                  "info",
-                  2500,
-                );
                 // 목적지 도착 시 시선 부드럽게 정렬
                 if (doneMode === "toSun") {
                   player.yaw = 0;
@@ -19629,12 +19616,6 @@
             camera.updateProjectionMatrix();
             camera.position.copy(disembarkCinematic.camInsideStart);
             camera.lookAt(disembarkCinematic.camInsideLook);
-
-            showToast(
-              "정동진역에 도착했습니다. 열차 문이 열리고 해변으로 이동합니다.",
-              "info",
-              3200,
-            );
           }
 
           APP_MODE = "explore";
