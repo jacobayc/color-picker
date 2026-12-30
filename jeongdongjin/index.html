@@ -8332,32 +8332,47 @@
         batonTip: new THREE.CylinderGeometry(0.02, 0.02, 0.28, 6),
       };
 
-      function getTorsoGeo(isFemale, top) {
-        const key = `${isFemale ? "f" : "m"}_${top}`;
+      function getTorsoGeo(isFemale, top, isNeutral = false) {
+        const key = `${isNeutral ? "n" : isFemale ? "f" : "m"}_${top}`;
         if (!charCommonGeo.torso[key]) {
-          const pts = isFemale
+          const pts = isNeutral
             ? [
                 new THREE.Vector2(0.0, 0.0),
-                new THREE.Vector2(top === "coat" ? 0.19 : 0.175, 0.01),
-                new THREE.Vector2(top === "padding" ? 0.21 : 0.165, 0.16),
-                new THREE.Vector2(top === "padding" ? 0.21 : 0.14, 0.3),
-                new THREE.Vector2(top === "padding" ? 0.22 : 0.18, 0.45),
-                new THREE.Vector2(0.188, 0.54),
-                new THREE.Vector2(0.12, 0.58),
-                new THREE.Vector2(0.06, 0.6),
+                new THREE.Vector2(
+                  top === "coat" ? 0.178 : top === "padding" ? 0.19 : 0.17,
+                  0.015,
+                ),
+                new THREE.Vector2(top === "padding" ? 0.215 : 0.174, 0.15),
+                new THREE.Vector2(top === "padding" ? 0.218 : 0.158, 0.3),
+                new THREE.Vector2(top === "padding" ? 0.225 : 0.19, 0.45),
+                new THREE.Vector2(0.196, 0.54),
+                new THREE.Vector2(0.13, 0.58),
+                new THREE.Vector2(0.062, 0.6),
                 new THREE.Vector2(0.0, 0.6),
               ]
-            : [
-                new THREE.Vector2(0.0, 0.0),
-                new THREE.Vector2(top === "padding" ? 0.19 : 0.165, 0.02),
-                new THREE.Vector2(top === "padding" ? 0.22 : 0.18, 0.14),
-                new THREE.Vector2(top === "padding" ? 0.225 : 0.16, 0.29),
-                new THREE.Vector2(top === "padding" ? 0.23 : 0.2, 0.44),
-                new THREE.Vector2(0.208, 0.54),
-                new THREE.Vector2(0.14, 0.58),
-                new THREE.Vector2(0.065, 0.6),
-                new THREE.Vector2(0.0, 0.6),
-              ];
+            : isFemale
+              ? [
+                  new THREE.Vector2(0.0, 0.0),
+                  new THREE.Vector2(top === "coat" ? 0.19 : 0.175, 0.01),
+                  new THREE.Vector2(top === "padding" ? 0.21 : 0.165, 0.16),
+                  new THREE.Vector2(top === "padding" ? 0.21 : 0.14, 0.3),
+                  new THREE.Vector2(top === "padding" ? 0.22 : 0.18, 0.45),
+                  new THREE.Vector2(0.188, 0.54),
+                  new THREE.Vector2(0.12, 0.58),
+                  new THREE.Vector2(0.06, 0.6),
+                  new THREE.Vector2(0.0, 0.6),
+                ]
+              : [
+                  new THREE.Vector2(0.0, 0.0),
+                  new THREE.Vector2(top === "padding" ? 0.19 : 0.165, 0.02),
+                  new THREE.Vector2(top === "padding" ? 0.22 : 0.18, 0.14),
+                  new THREE.Vector2(top === "padding" ? 0.225 : 0.16, 0.29),
+                  new THREE.Vector2(top === "padding" ? 0.23 : 0.2, 0.44),
+                  new THREE.Vector2(0.208, 0.54),
+                  new THREE.Vector2(0.14, 0.58),
+                  new THREE.Vector2(0.065, 0.6),
+                  new THREE.Vector2(0.0, 0.6),
+                ];
           charCommonGeo.torso[key] = new THREE.LatheGeometry(pts, 14);
         }
         return charCommonGeo.torso[key];
@@ -8522,10 +8537,12 @@
         castShadow,
         bagColor,
         carrierColor,
+        isNeutral = false,
       ) {
         const g = new THREE.Group();
         const mat = new THREE.MeshStandardMaterial({
-          color: bagColor ?? (isFemale ? 0xc2936b : 0x5c4636),
+          color:
+            bagColor ?? (isNeutral ? 0x4c4844 : isFemale ? 0xc2936b : 0x5c4636),
           roughness: 0.85,
           bumpMap: woolBump,
           bumpScale: 0.01,
@@ -8553,7 +8570,7 @@
           pocket.position.set(0, 0.3, -0.27);
           g.add(body, topCap, pocket);
         } else if (type === "smallPack") {
-          const s = isFemale ? 0.85 : 0.95;
+          const s = isNeutral ? 0.9 : isFemale ? 0.85 : 0.95;
           const body = new THREE.Mesh(
             new THREE.CapsuleGeometry(0.105, 0.15, 4, 8),
             mat,
@@ -8564,19 +8581,23 @@
           g.add(body);
         } else if (type === "carrier") {
           const cMat = new THREE.MeshStandardMaterial({
-            color: carrierColor ?? (isFemale ? 0xd98a7c : 0x3b4d63),
+            color:
+              carrierColor ??
+              (isNeutral ? 0x5c646d : isFemale ? 0xd98a7c : 0x3b4d63),
             roughness: 0.36,
             metalness: 0.28,
           });
           const ribMat = new THREE.MeshStandardMaterial({
-            color: carrierColor ?? (isFemale ? 0xd98a7c : 0x3b4d63),
+            color:
+              carrierColor ??
+              (isNeutral ? 0x5c646d : isFemale ? 0xd98a7c : 0x3b4d63),
             roughness: 0.52,
             metalness: 0.18,
           });
           // 피벗(cg origin): 앞쪽 바퀴(사람 쪽) 회전축 중심 = 바닥 접지 Y=0.022m, Z=0
           // +X 회전(앞으로 기울임) 시 손잡이는 사람 손(+Z) 쪽으로 기울고, 몸체(-Z)와 뒷바퀴는 지면 위로 살짝 들림!
           const wheelR = 0.022;
-          const armOff = isFemale ? 0.195 : 0.215;
+          const armOff = isNeutral ? 0.205 : isFemale ? 0.195 : 0.215;
           // armL(rotation.z = -0.14) 손바닥 X좌표와 정확히 정렬
           const handLocalX =
             -armOff + (-0.028 * Math.cos(-0.14) - -0.535 * Math.sin(-0.14));
@@ -8775,7 +8796,7 @@
 
       function createCharacter({
         age = "adult", // 'adult' | 'senior' | 'child'
-        gender = "male",
+        gender = "male", // 'male' | 'female' | 'neutral'
         top = "coat",
         bag = "smallPack",
         hat = "none",
@@ -8787,6 +8808,7 @@
         withShadowBlob = false,
         scaleMult = 1.0,
       } = {}) {
+        const isNeutral = gender === "neutral";
         const isFemale = gender === "female";
         const isSenior = age === "senior";
         const isChild = age === "child";
@@ -8796,27 +8818,36 @@
           colors.top ??
           (isMaster
             ? 0x10284c
-            : isSenior
-              ? isFemale
-                ? 0x7b5e7a
-                : 0x4f5b4d
-              : isChild
+            : isNeutral
+              ? 0x7d766d // 웜 그레이지/토프 남녀공용 코트
+              : isSenior
                 ? isFemale
-                  ? 0xf2a6b3
-                  : 0x5c9ce6
-                : top === "coat"
+                  ? 0x7b5e7a
+                  : 0x4f5b4d
+                : isChild
                   ? isFemale
-                    ? 0x8a4b4f
-                    : 0x263b57
-                  : top === "padding"
+                    ? 0xf2a6b3
+                    : 0x5c9ce6
+                  : top === "coat"
                     ? isFemale
-                      ? 0xe6e0d4
-                      : 0x2f3b35
-                    : isFemale
-                      ? 0xd9a7b0
-                      : 0x4b5d73);
+                      ? 0x8a4b4f
+                      : 0x263b57
+                    : top === "padding"
+                      ? isFemale
+                        ? 0xe6e0d4
+                        : 0x2f3b35
+                      : isFemale
+                        ? 0xd9a7b0
+                        : 0x4b5d73);
         const hairColor =
-          colors.hair ?? (isSenior ? 0xd5dae0 : isFemale ? 0x3b261d : 0x1c191f);
+          colors.hair ??
+          (isSenior
+            ? 0xd5dae0
+            : isNeutral
+              ? 0x2e2521 // 소프트 에스프레소 브라운
+              : isFemale
+                ? 0x3b261d
+                : 0x1c191f);
 
         const mats = {
           coat: new THREE.MeshStandardMaterial({
@@ -8834,13 +8865,15 @@
               colors.scarf ??
               (isMaster
                 ? 0xe8b931
-                : isSenior
-                  ? 0xe3cfbe
-                  : isChild
-                    ? 0xf7d060
-                    : isFemale
-                      ? 0xf2d9b1
-                      : 0xc9463a),
+                : isNeutral
+                  ? 0xe8dfd1 // 오트밀 크림 니트 머플러
+                  : isSenior
+                    ? 0xe3cfbe
+                    : isChild
+                      ? 0xf7d060
+                      : isFemale
+                        ? 0xf2d9b1
+                        : 0xc9463a),
             roughness: 0.94,
             bumpMap: knitBump,
             bumpScale: 0.018,
@@ -8850,11 +8883,13 @@
               colors.pants ??
               (isMaster
                 ? 0x10284c
-                : isSenior
-                  ? 0x3f3c3a
-                  : isFemale
-                    ? 0x3b3538
-                    : 0x22262e),
+                : isNeutral
+                  ? 0x2f3136 // 차콜 슬랙스
+                  : isSenior
+                    ? 0x3f3c3a
+                    : isFemale
+                      ? 0x3b3538
+                      : 0x22262e),
             roughness: 0.88,
           }),
           hair: new THREE.MeshStandardMaterial({
@@ -8862,7 +8897,9 @@
             roughness: 0.65,
           }),
           shoe: new THREE.MeshStandardMaterial({
-            color: colors.shoe ?? (isFemale ? 0x4a3228 : 0x1d1f24),
+            color:
+              colors.shoe ??
+              (isNeutral ? 0x332b26 : isFemale ? 0x4a3228 : 0x1d1f24),
             roughness: 0.52,
           }),
         };
@@ -8894,7 +8931,7 @@
         const effTop = isMaster ? "coat" : top;
 
         const bodyMesh = new THREE.Mesh(
-          getTorsoGeo(isFemale, effTop),
+          getTorsoGeo(isFemale, effTop, isNeutral),
           mats.coat,
         );
         bodyMesh.scale.set(1.06, 1, effTop === "padding" ? 0.78 : 0.68);
@@ -8931,7 +8968,11 @@
               charCommonGeo.button,
               charCommonMats.metal,
             );
-            btn.position.set(0, 0.22 + i * 0.11, isFemale ? 0.118 : 0.132);
+            btn.position.set(
+              0,
+              0.22 + i * 0.11,
+              isNeutral ? 0.125 : isFemale ? 0.118 : 0.132,
+            );
             torsoGroup.add(btn);
           }
           const scarfRing = new THREE.Mesh(charCommonGeo.scarfRing, mats.scarf);
@@ -8939,8 +8980,12 @@
           scarfRing.position.y = 0.59;
           const scarfTail = new THREE.Mesh(charCommonGeo.scarfTail, mats.scarf);
           scarfTail.scale.set(1.2, 1, 0.45);
-          scarfTail.position.set(isFemale ? -0.055 : 0.06, 0.46, 0.135);
-          scarfTail.rotation.z = isFemale ? 0.12 : -0.12;
+          scarfTail.position.set(
+            isNeutral ? 0.0 : isFemale ? -0.055 : 0.06,
+            0.46,
+            0.135,
+          );
+          scarfTail.rotation.z = isNeutral ? 0.03 : isFemale ? 0.12 : -0.12;
           torsoGroup.add(scarfRing, scarfTail);
         } else if (effTop === "padding") {
           for (let i = 0; i < 3; i++) {
@@ -8993,6 +9038,7 @@
               castShadow,
               colors.bag,
               colors.carrier,
+              isNeutral,
             );
             carrierRig = bagGroup.userData.carrierRig || null;
             avatar.add(bagGroup);
@@ -9004,6 +9050,7 @@
                 castShadow,
                 colors.bag,
                 colors.carrier,
+                isNeutral,
               ),
             );
           }
@@ -9128,6 +9175,29 @@
             pig.scale.set(0.9, 1.15, 0.9);
             hairGroup.add(tie, pig);
           });
+        } else if (isNeutral) {
+          // 중성적인 세미 숏단발/울프컷 (긴 포니테일·리본 없이, 너무 짧지도 않은 부드러운 레이어드 뒷머리)
+          const sideL = new THREE.Mesh(charCommonGeo.sideBob, mats.hair);
+          sideL.position.set(-0.122, -0.005, 0.012);
+          sideL.rotation.z = 0.1;
+          sideL.scale.set(0.88, 0.72, 0.92);
+          const sideR = new THREE.Mesh(charCommonGeo.sideBob, mats.hair);
+          sideR.position.set(0.122, -0.005, 0.012);
+          sideR.rotation.z = -0.1;
+          sideR.scale.set(0.88, 0.72, 0.92);
+          const nape = new THREE.Mesh(charCommonGeo.nape, mats.hair);
+          nape.rotation.x = Math.PI + 0.18;
+          nape.scale.set(1.06, 1.12, 0.68);
+          nape.position.set(0, -0.052, -0.088);
+          const backL = new THREE.Mesh(charCommonGeo.sideBob, mats.hair);
+          backL.position.set(-0.068, -0.056, -0.095);
+          backL.rotation.set(0.18, 0, 0.12);
+          backL.scale.set(1.05, 0.68, 0.88);
+          const backR = new THREE.Mesh(charCommonGeo.sideBob, mats.hair);
+          backR.position.set(0.068, -0.056, -0.095);
+          backR.rotation.set(0.18, 0, -0.12);
+          backR.scale.set(1.05, 0.68, 0.88);
+          hairGroup.add(sideL, sideR, nape, backL, backR);
         } else if (isFemale) {
           const bobL = new THREE.Mesh(charCommonGeo.sideBob, mats.hair);
           bobL.position.set(-0.125, -0.015, 0.015);
@@ -9207,12 +9277,13 @@
           hip.add(thigh, knee, shin, shoeGroup);
           return hip;
         }
-        const legL = makeLeg(isFemale ? -0.088 : -0.095);
-        const legR = makeLeg(isFemale ? 0.088 : 0.095);
+        const legSpread = isNeutral ? 0.0915 : isFemale ? 0.088 : 0.095;
+        const legL = makeLeg(-legSpread);
+        const legR = makeLeg(legSpread);
         avatar.add(legL, legR);
 
         // 팔 & 손
-        const armOffset = isFemale ? 0.195 : 0.215;
+        const armOffset = isNeutral ? 0.205 : isFemale ? 0.195 : 0.215;
         function makeArm(side) {
           const shoulder = new THREE.Group();
           shoulder.position.set(side * armOffset, 1.22, 0);
@@ -9274,9 +9345,11 @@
           ? 0.68
           : isSenior
             ? 0.94
-            : isFemale
-              ? 0.96
-              : 1.0;
+            : isNeutral
+              ? 0.98
+              : isFemale
+                ? 0.96
+                : 1.0;
         avatar.scale.setScalar(baseBodyScale * scaleMult);
 
         // 캐릭터별 자연스러운 투명도 페이드인/아웃 (공유 재질은 첫 페이드 시 1회만 클론)
@@ -9405,10 +9478,10 @@
         return rigObj;
       }
 
-      // 3인칭 / 드론뷰 플레이어 아바타 (성인 남자 여행자 기본)
+      // 3인칭 / 드론뷰 플레이어 아바타 (중성적인 성인 여행자 기본)
       const playerRig = createCharacter({
         age: "adult",
-        gender: "male",
+        gender: "neutral",
         top: "coat",
         bag: "smallPack",
         hat: "none",
