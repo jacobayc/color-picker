@@ -9,7 +9,7 @@
     <title>정동진역 새해 일출 3D 메타공간</title>
     <meta
       name="description"
-      content="서울역에서 KTX-이음을 타고 정동진역에 내려 모래시계소나무와 동해 새해 일출·파도를 감상하는 3D 웹 메타공간"
+      content="정동진 3D 공간에서 전하는 2027 새해 인사"
     />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="ko_KR" />
@@ -18,7 +18,7 @@
     <meta property="og:title" content="정동진역 새해 일출 3D 메타공간" />
     <meta
       property="og:description"
-      content="서울역 승차권 → KTX-이음 창가 여정 → 정동진역 하차와 동해 파도·일출을 경험하는 경량 3D 공간"
+      content="정동진 3D 공간에서 전하는 2027 새해 인사"
     />
     <meta
       property="og:image"
@@ -35,7 +35,7 @@
     <meta name="twitter:title" content="정동진역 새해 일출 3D 메타공간" />
     <meta
       name="twitter:description"
-      content="서울역 승차권 → KTX-이음 창가 여정 → 정동진역 하차와 동해 파도·일출을 경험하는 경량 3D 공간"
+      content="정동진 3D 공간에서 전하는 2027 새해 인사"
     />
     <meta
       name="twitter:image"
@@ -2667,16 +2667,16 @@
       float dawnWindow = smoothstep(-0.08, 0.02, sunElev) * (1.0 - smoothstep(0.14, 0.24, sunElev));
       col = mix(col, vec3(0.68, 0.36, 0.52), venusBand * 0.36 * dayVis * (0.45 + 0.55 * dawnWindow));
 
-      // 수평선 부근 짙은 태양 산란 오라 (해외 유명 일출지 웜 글로우)
-      float horizonBelt = exp(-h * 7.2) * (0.28 + 0.72 * pow(max(sunDot, 0.0001), 2.4));
-      col += mix(uHorizonColor, uSunColor, 0.52) * horizonBelt * (0.25 + 0.55 * dayVis) * smoothstep(-0.18, 0.04, sunElev);
+      // 수평선 부근 부드러운 태양 산란 오라 (해·바다 경계가 자연스럽게 이어지도록 완만하게 감쇠)
+      float horizonBelt = exp(-h * 5.2) * (0.24 + 0.66 * pow(max(sunDot, 0.0001), 2.2));
+      col += mix(uHorizonColor, uSunColor, 0.44) * horizonBelt * (0.22 + 0.48 * dayVis) * smoothstep(-0.18, 0.04, sunElev);
 
-      // 태양 방향 대기 산란 글로우 (과노출로 태양 위치가 뭉개지지 않도록 절제된 붉은 산란)
+      // 태양 방향 대기 산란 글로우 (과노출 및 수평선 띠 경계 방지)
       float lowSunRed = 1.0 - smoothstep(0.01, 0.18, sunElev);
-      vec3 scatterTint = mix(uSunColor, vec3(0.98, 0.22, 0.08), lowSunRed * 0.58);
-      float wideGlow = pow(max(sunDot, 0.0001), 7.5) * 0.28 + pow(max(sunDot, 0.0001), 28.0) * 0.34;
-      float midGlow = pow(max(sunDot, 0.0001), 130.0) * 0.38;
-      col += scatterTint * (wideGlow + midGlow) * smoothstep(-0.10, 0.07, dir.y) * smoothstep(-0.09, 0.02, sunElev);
+      vec3 scatterTint = mix(uSunColor, vec3(0.98, 0.24, 0.09), lowSunRed * 0.52);
+      float wideGlow = pow(max(sunDot, 0.0001), 6.5) * 0.26 + pow(max(sunDot, 0.0001), 24.0) * 0.30;
+      float midGlow = pow(max(sunDot, 0.0001), 120.0) * 0.34;
+      col += scatterTint * (wideGlow + midGlow) * smoothstep(-0.08, 0.14, dir.y) * smoothstep(-0.09, 0.02, sunElev);
 
       // 은은한 새벽 별 (반짝임 포함)
       if (uStarOpacity > 0.01 && dir.y > 0.06) {
@@ -7140,10 +7140,15 @@
       float mirrorSun = pow(ndh, 110.0) * 1.35 + pow(ndh, 24.0) * 0.34;
       lit += mix(sandSunCol, vec3(1.0, 0.90, 0.72), 0.48) * mirrorSun * filmMask * mix(0.18, 1.0, dayVis);
 
-      // 마른·반건조 모래의 미세 석영(Quartz) 반짝임
-      float spkSeed = hash(floor(p * 18.0));
-      float spkMask = smoothstep(0.992, 0.999, spkSeed) * (1.0 - filmMask * 0.72) * pow(ndh, 14.0);
-      lit += mix(sandSunCol, vec3(1.0, 0.94, 0.80), 0.55) * spkMask * (0.9 + 0.4 * sin(uTime * 3.0 + spkSeed * 40.0)) * dayVis;
+      // 마른·반건조 모래의 미세 원형 석영(Quartz) 반짝임 (격자 네모 대신 작은 둥근 점)
+      vec2 spkCell = floor(p * 32.0);
+      vec2 spkF = fract(p * 32.0) - 0.5;
+      float spkSeed = hash(spkCell);
+      vec2 spkJit = vec2(hash(spkCell + vec2(13.7, 4.1)), hash(spkCell + vec2(29.3, 9.7))) - 0.5;
+      float spkDist = length(spkF - spkJit * 0.55);
+      float spkDot = 1.0 - smoothstep(0.03, 0.12, spkDist);
+      float spkMask = smoothstep(0.965, 0.996, spkSeed) * spkDot * (1.0 - filmMask * 0.78) * pow(ndh, 12.0);
+      lit += mix(sandSunCol, vec3(1.0, 0.94, 0.80), 0.6) * spkMask * (0.45 + 0.35 * sin(uTime * 3.0 + spkSeed * 40.0)) * dayVis;
 
       // 지형 안개
       float dist = length(cameraPosition - vWorldPos);
@@ -7284,16 +7289,17 @@
       vec3 glitterCol = mix(seaSunBase, vec3(1.0, 0.86, 0.56), clamp(facet * (0.7 - lowSunSea * 0.22), 0.0, 1.0));
       col += (mix(uSkyHorizon, seaSunBase, 0.62) * sunBroad + glitterCol * (sunMid + bokeh)) * mix(0.20, 1.0, dayVis);
 
-      // 원거리 수평선 대기 원근(하늘·태양 글로우와 경계 없이 녹아들도록 방향성 산란 결합)
+      // 원거리 수평선 대기 원근(하늘 수평선과 경계 없이 부드럽게 용해)
       float dist = length(cameraPosition - vWorldPos);
-      float fogTerm = max(dist * (uFogDensity * 0.36), 0.0001);
+      float fogTerm = max(dist * (uFogDensity * 0.42), 0.0001);
       float fogF = 1.0 - exp(-(fogTerm * fogTerm));
       vec2 hv = -V.xz;
       vec2 hs = L.xz;
       float hAlign = max(dot(hv / max(length(hv), 0.0001), hs / max(length(hs), 0.0001)), 0.0);
-      vec3 horizonHaze = mix(uFogColor, mix(uSkyMid, uSkyHorizon, 0.78), 0.68);
-      horizonHaze += uSunColor * (pow(max(hAlign, 0.0001), 4.0) * 0.36 + pow(max(hAlign, 0.0001), 18.0) * 0.30) * dayVis;
-      col = mix(col, horizonHaze, clamp(fogF, 0.0, 0.88));
+      vec3 horizonHaze = mix(uFogColor, uSkyHorizon, 0.84);
+      horizonHaze = mix(horizonHaze, uSkyMid, 0.14);
+      horizonHaze += mix(uSunColor, uSkyHorizon, 0.45) * (pow(max(hAlign, 0.0001), 3.0) * 0.24 + pow(max(hAlign, 0.0001), 10.0) * 0.22) * dayVis;
+      col = mix(col, horizonHaze, clamp(fogF, 0.0, 0.96));
 
       gl_FragColor = vec4(col, 1.0);
     }
