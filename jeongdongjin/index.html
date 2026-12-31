@@ -530,6 +530,14 @@
         gap: 8px;
         align-items: center;
         margin: 0 auto 4px;
+        transition:
+          opacity 0.25s ease,
+          transform 0.25s ease;
+      }
+      .auto-nav.is-scenario-hidden {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(10px);
       }
       .nav-cta {
         height: 44px;
@@ -1642,7 +1650,7 @@
           <span class="joystick-hint">WASD / 조이스틱</span>
         </div>
 
-        <div class="auto-nav" role="group" aria-label="자동 이동 버튼">
+        <div class="auto-nav" id="autoNav" role="group" aria-label="자동 이동 버튼">
           <button type="button" class="nav-cta sun-btn" id="goSunBtn">
             ☀ 일출 보러 가기
           </button>
@@ -4862,17 +4870,20 @@
         scene.add(tunnelGroup);
       })();
 
-      // --- 4.4-B 남쪽(-X) 우측(-Z) 산 뒤로 부드럽게 꺾여 사라지는 곡선 철로 ---
+      // --- 4.4-B 남쪽(-X) 우측(-Z) 안개 속으로 부드럽게 꺾여 사라지는 곡선 철로 + 해안 연무 ---
+      const southMistRefs = [];
       (() => {
         const curvedTracks = [
           {
             // 상행선 (역사쪽 TRACK1_Z=-7.5, RAIL1_Z=-6.95)
+            // X=-60 -> -68 직선 연장점을 두어 접속부 접선이 정확히 수평(-X)으로 이어지도록 보장
             bedPts: [
               new THREE.Vector3(TRACK_SOUTH_X, 0, TRACK1_Z),
-              new THREE.Vector3(-76, 0, TRACK1_Z - 1.7),
-              new THREE.Vector3(-92, 0, TRACK1_Z - 9.2),
-              new THREE.Vector3(-108, 0, TRACK1_Z - 22.0),
-              new THREE.Vector3(-124, 0, TRACK1_Z - 40.0),
+              new THREE.Vector3(-68, 0, TRACK1_Z),
+              new THREE.Vector3(-82, 0, TRACK1_Z - 2.6),
+              new THREE.Vector3(-98, 0, TRACK1_Z - 11.2),
+              new THREE.Vector3(-114, 0, TRACK1_Z - 25.0),
+              new THREE.Vector3(-130, 0, TRACK1_Z - 42.0),
             ],
             railOffsetZ: RAIL1_Z - TRACK1_Z,
           },
@@ -4880,16 +4891,17 @@
             // 하행선 (바닷가쪽 TRACK2_Z=+3.5, RAIL2_Z=+4.05)
             bedPts: [
               new THREE.Vector3(TRACK_SOUTH_X, 0, TRACK2_Z),
-              new THREE.Vector3(-78, 0, TRACK2_Z - 2.3),
-              new THREE.Vector3(-96, 0, TRACK2_Z - 10.7),
-              new THREE.Vector3(-114, 0, TRACK2_Z - 24.5),
-              new THREE.Vector3(-132, 0, TRACK2_Z - 43.0),
+              new THREE.Vector3(-68, 0, TRACK2_Z),
+              new THREE.Vector3(-84, 0, TRACK2_Z - 3.2),
+              new THREE.Vector3(-102, 0, TRACK2_Z - 12.8),
+              new THREE.Vector3(-120, 0, TRACK2_Z - 27.5),
+              new THREE.Vector3(-136, 0, TRACK2_Z - 45.0),
             ],
             railOffsetZ: RAIL2_Z - TRACK2_Z,
           },
         ];
 
-        const segCount = 34;
+        const segCount = 40;
         const curvedSleeperMatrices = [];
         const upVec = new THREE.Vector3(0, 1, 0);
         const tangent = new THREE.Vector3();
@@ -4906,7 +4918,7 @@
             const p0 = curve.getPoint(t0);
             const p1 = curve.getPoint(t1);
             const mid = p0.clone().add(p1).multiplyScalar(0.5);
-            const segLen = p0.distanceTo(p1) + 0.18;
+            const segLen = p0.distanceTo(p1) + 0.16;
             const angY = -Math.atan2(p1.z - p0.z, p1.x - p0.x);
 
             const bedSeg = new THREE.Mesh(
@@ -4919,7 +4931,8 @@
             scene.add(bedSeg);
 
             curve.getTangent((t0 + t1) * 0.5, tangent).normalize();
-            rightNormal.crossVectors(tangent, upVec).normalize();
+            // 진행방향이 -X일 때 up x tangent = (0, 0, +1) -> 직선 레일의 +Z 오프셋과 완벽 일치!
+            rightNormal.crossVectors(upVec, tangent).normalize();
 
             [tr.railOffsetZ - 0.9, tr.railOffsetZ + 0.9].forEach((lat) => {
               const railSeg = new THREE.Mesh(
@@ -4937,12 +4950,12 @@
           }
 
           // 곡선 침목 매트릭스 수집
-          const nSleepers = Math.floor(totalLen / 1.55);
+          const nSleepers = Math.floor(totalLen / 1.5);
           for (let i = 1; i < nSleepers; i++) {
             const u = i / nSleepers;
             const pt = curve.getPoint(u);
             curve.getTangent(u, tangent).normalize();
-            rightNormal.crossVectors(tangent, upVec).normalize();
+            rightNormal.crossVectors(upVec, tangent).normalize();
             const angY = -Math.atan2(tangent.z, tangent.x);
             dummy.position.set(
               pt.x + rightNormal.x * tr.railOffsetZ,
@@ -4967,21 +4980,60 @@
         curvedSleeperInst.instanceMatrix.needsUpdate = true;
         scene.add(curvedSleeperInst);
 
-        // 곡선이 감춰지는 남서쪽 산기슭 보강 마운드 (역에서 볼 때 철로 끝이 산 뒤로 완전히 숨겨지도록)
-        const ridgeGeo = new THREE.ConeGeometry(28, 19, 10);
-        ridgeGeo.scale(1.35, 1.0, 1.15);
-        const ridgeMat = new THREE.MeshStandardMaterial({
-          color: 0x263d2e,
-          roughness: 0.94,
-        });
-        const ridgeHide = new THREE.Mesh(ridgeGeo, ridgeMat);
-        ridgeHide.position.set(-106, 6.2, -19.5);
-        scene.add(ridgeHide);
+        // 철로 끝 & 선크루즈 산아래 평지 전반에 부드럽게 깔리는 해안 연무(안개) 레이어
+        const mistCanvas = document.createElement("canvas");
+        mistCanvas.width = 256;
+        mistCanvas.height = 128;
+        const mCtx = mistCanvas.getContext("2d");
+        const grad = mCtx.createRadialGradient(128, 64, 8, 128, 64, 124);
+        grad.addColorStop(0.0, "rgba(255,255,255,0.92)");
+        grad.addColorStop(0.42, "rgba(245,248,255,0.52)");
+        grad.addColorStop(0.75, "rgba(235,240,250,0.16)");
+        grad.addColorStop(1.0, "rgba(235,240,250,0.0)");
+        mCtx.fillStyle = grad;
+        mCtx.fillRect(0, 0, 256, 128);
+        const mistTex = new THREE.CanvasTexture(mistCanvas);
+        mistTex.colorSpace = THREE.SRGBColorSpace;
 
-        const ridgeHide2 = new THREE.Mesh(ridgeGeo, ridgeMat);
-        ridgeHide2.position.set(-124, 7.8, -32.0);
-        ridgeHide2.scale.set(1.5, 1.15, 1.25);
-        scene.add(ridgeHide2);
+        const mistDefs = [
+          // 남쪽 곡선 철로 소실 구간 (짙고 부드럽게 덮어 자연스럽게 안개 속으로 사라짐)
+          { x: -94, y: 2.8, z: -12, sx: 48, sy: 18, op: 0.42 },
+          { x: -108, y: 4.2, z: -22, sx: 64, sy: 24, op: 0.68 },
+          { x: -122, y: 5.5, z: -32, sx: 76, sy: 28, op: 0.86 },
+          { x: -132, y: 6.8, z: -18, sx: 72, sy: 26, op: 0.78 },
+          { x: -116, y: 3.6, z: -6, sx: 62, sy: 20, op: 0.64 },
+          { x: -98, y: 2.4, z: -2, sx: 50, sy: 16, op: 0.44 },
+          // 썬크루즈 절벽·산 아래쪽 및 평지 연결부 연무
+          { x: -82, y: 2.2, z: 12, sx: 54, sy: 15, op: 0.34 },
+          { x: -98, y: 3.2, z: 16, sx: 64, sy: 18, op: 0.48 },
+          { x: -114, y: 4.4, z: 24, sx: 68, sy: 20, op: 0.56 },
+          { x: -88, y: 2.0, z: 28, sx: 56, sy: 14, op: 0.30 },
+          { x: -104, y: 3.4, z: 38, sx: 62, sy: 18, op: 0.36 },
+          { x: -122, y: 4.8, z: 8, sx: 70, sy: 22, op: 0.62 },
+        ];
+        mistDefs.forEach((d, idx) => {
+          const mat = new THREE.SpriteMaterial({
+            map: mistTex,
+            color: 0xd0dce8,
+            transparent: true,
+            opacity: d.op,
+            depthWrite: false,
+            fog: false,
+          });
+          const sp = new THREE.Sprite(mat);
+          sp.position.set(d.x, d.y, d.z);
+          sp.scale.set(d.sx, d.sy, 1);
+          sp.renderOrder = 3;
+          scene.add(sp);
+          southMistRefs.push({
+            sprite: sp,
+            mat,
+            baseX: d.x,
+            baseY: d.y,
+            baseOp: d.op,
+            phase: idx * 0.9,
+          });
+        });
       })();
 
       // --- 4.5 중간 횡단 나무 데크 2개 + 완만한 경사로 ---
@@ -6800,33 +6852,36 @@
       float ndl = max(dot(N, L), 0.16);
       float dayVis = smoothstep(-0.18, 0.05, L.y);
 
-      vec3 amb = mix(vec3(0.14, 0.16, 0.24), vec3(0.36, 0.30, 0.34), dayVis);
-      vec3 lit = baseCol * (amb + uSunColor * ndl * mix(0.28, 0.80, dayVis));
+      vec3 amb = mix(vec3(0.14, 0.16, 0.24), vec3(0.38, 0.34, 0.36), dayVis);
+      // 하늘의 강렬한 붉은 태양이 모래사장까지 과하게 붉게 물들이지 않도록 따뜻한 황금·피치 톤으로 완화
+      vec3 sandSunCol = mix(uSunColor, vec3(1.0, 0.85, 0.66), 0.62);
+      vec3 lit = baseCol * (amb + sandSunCol * ndl * mix(0.28, 0.68, dayVis));
 
-      // 박막 거울 젖은 모래 반사 (하늘 그라데이션 + 구름 띠 + 긴 오메가 태양 반사 기둥)
+      // 박막 거울 젖은 모래 반사 (하늘 그라데이션 + 구름 띠 + 따뜻한 일출 반사 기둥)
       vec3 R = reflect(-V, N);
       float rElev = clamp(R.y, 0.0, 1.0);
-      vec3 skyRefl = mix(uSkyHorizon, uSkyMid, smoothstep(0.0, 0.24, rElev));
+      vec3 softHorRefl = mix(uSkyHorizon, vec3(0.95, 0.72, 0.58), 0.42);
+      vec3 skyRefl = mix(softHorRefl, uSkyMid, smoothstep(0.0, 0.24, rElev));
       skyRefl = mix(skyRefl, uSkyTop, smoothstep(0.18, 0.65, rElev));
-      // 젖은 모래에 일렁이며 비치는 구름의 불타는 노을 결
+      // 젖은 모래에 일렁이며 비치는 구름의 은은한 노을 결
       float rc = noise(R.xz / (rElev + 0.18) * vec2(1.1, 1.8) + vec2(-uTime * 0.012, uTime * 0.005));
-      skyRefl = mix(skyRefl, mix(uSkyHorizon, uSunColor, 0.62) * 1.08, smoothstep(0.48, 0.78, rc) * 0.55 * dayVis);
+      skyRefl = mix(skyRefl, mix(softHorRefl, sandSunCol, 0.52) * 1.04, smoothstep(0.48, 0.78, rc) * 0.42 * dayVis);
 
       float fresBase = max(1.0 - max(dot(N, V), 0.0), 0.0001);
       float fres = pow(fresBase, 2.6);
-      float mirrorAmt = filmMask * mix(0.26, 0.86, fres) * mix(0.32, 1.0, dayVis);
-      lit = mix(lit, skyRefl, clamp(mirrorAmt, 0.0, 0.78));
+      float mirrorAmt = filmMask * mix(0.24, 0.78, fres) * mix(0.32, 1.0, dayVis);
+      lit = mix(lit, skyRefl, clamp(mirrorAmt, 0.0, 0.72));
 
-      // 길게 뻗는 일출 태양 반사(윤슬 미러 스트릭)
+      // 길게 뻗는 일출 태양 반사(윤슬 미러 스트릭 — 붉은 기운을 덜고 황금빛으로 자연스럽게)
       vec3 H = normalize(L + V);
       float ndh = max(dot(N, H), 0.0001);
-      float mirrorSun = pow(ndh, 110.0) * 1.55 + pow(ndh, 22.0) * 0.42;
-      lit += uSunColor * mirrorSun * filmMask * mix(0.18, 1.0, dayVis);
+      float mirrorSun = pow(ndh, 110.0) * 1.35 + pow(ndh, 24.0) * 0.34;
+      lit += mix(sandSunCol, vec3(1.0, 0.90, 0.72), 0.48) * mirrorSun * filmMask * mix(0.18, 1.0, dayVis);
 
       // 마른·반건조 모래의 미세 석영(Quartz) 반짝임
       float spkSeed = hash(floor(p * 18.0));
       float spkMask = smoothstep(0.992, 0.999, spkSeed) * (1.0 - filmMask * 0.72) * pow(ndh, 14.0);
-      lit += uSunColor * spkMask * (0.9 + 0.4 * sin(uTime * 3.0 + spkSeed * 40.0)) * dayVis;
+      lit += mix(sandSunCol, vec3(1.0, 0.94, 0.80), 0.55) * spkMask * (0.9 + 0.4 * sin(uTime * 3.0 + spkSeed * 40.0)) * dayVis;
 
       // 지형 안개
       float dist = length(cameraPosition - vWorldPos);
@@ -11827,8 +11882,18 @@
       }
 
       let autoWaypoints = [];
+      const autoNavEl = document.getElementById("autoNav");
       const goSunBtn = document.getElementById("goSunBtn");
       const goStationBtn = document.getElementById("goStationBtn");
+      function syncAutoNavVisibility() {
+        if (!autoNavEl) return;
+        const hide = Boolean(
+          (typeof disembarkCinematic !== "undefined" &&
+            disembarkCinematic.active) ||
+            (typeof sunriseScenario !== "undefined" && sunriseScenario.active),
+        );
+        autoNavEl.classList.toggle("is-scenario-hidden", hide);
+      }
       const viewBtn = document.getElementById("viewBtn");
       const sunriseCreditOverlay = document.getElementById(
         "sunriseCreditOverlay",
@@ -12447,6 +12512,8 @@
         creditShown: false,
         creditFadedOut: false,
         creditAge: 0,
+        greetingSpoken: false,
+        greetingTimer: 0,
         camZoomCancelled: false,
         autoStartTimer: null,
       };
@@ -12616,6 +12683,8 @@
         sunriseScenario.creditShown = false;
         sunriseScenario.creditFadedOut = false;
         sunriseScenario.creditAge = 0;
+        sunriseScenario.greetingSpoken = false;
+        sunriseScenario.greetingTimer = 0;
         sunriseScenario.camZoomCancelled = false;
         goSunBtn.classList.remove("is-running");
         if (hideCredit) {
@@ -12672,6 +12741,8 @@
         sunriseScenario.creditShown = false;
         sunriseScenario.creditFadedOut = false;
         sunriseScenario.creditAge = 0;
+        sunriseScenario.greetingSpoken = false;
+        sunriseScenario.greetingTimer = 0;
         sunriseScenario.camZoomCancelled = false;
 
         // 큰 파도 도달선 밖 마른 모래사장(0, 22.0)으로 자동 이동
@@ -12734,7 +12805,7 @@
           }
         }
 
-        // 1) 일출 후반(아침 되기 직전 구간: sunProgress >= 0.58) 진입 시 3D 크레딧 등장 + TTS 재생 + 시네마틱 줌인 시작
+        // 1) 일출 후반(sunProgress >= 0.58) 진입 시 3D 문구 먼저 노출 + 시네마틱 줌인 시작
         if (
           !sunriseScenario.creditShown &&
           sunProgress >= 0.58 &&
@@ -12743,8 +12814,22 @@
           sunriseScenario.creditShown = true;
           sunriseScenario.creditFadedOut = false;
           sunriseScenario.creditAge = 0;
+          sunriseScenario.greetingSpoken = false;
+          sunriseScenario.greetingTimer = 0;
           sunriseCredit3D.setShown(true);
-          speakNewYearGreeting();
+        }
+
+        // 1-b) 문구가 먼저 보인 뒤 1.0초 후 새해 인사 음성 재생
+        if (
+          sunriseScenario.creditShown &&
+          !sunriseScenario.creditFadedOut &&
+          !sunriseScenario.greetingSpoken
+        ) {
+          sunriseScenario.greetingTimer += dt;
+          if (sunriseScenario.greetingTimer >= 1.0) {
+            sunriseScenario.greetingSpoken = true;
+            speakNewYearGreeting();
+          }
         }
 
         // 2) 아침(sunProgress >= 0.86) 진입 시 크레딧 자연 FADE OUT + 해맞이 인파 3단계 자연 해산
@@ -12758,8 +12843,8 @@
           disperseSunriseCrowd();
         }
 
-        // 3) 아침 구간 완료 시 자유 움직임 모드 복귀
-        if (sunProgress >= 0.992) {
+        // 3) 아침 진입 후 빠르게 여정 마무리 & 자유 둘러보기 안내
+        if (sunProgress >= 0.965) {
           sunriseCredit3D.setShown(false);
           sunriseScenario.active = false;
           goSunBtn.classList.remove("is-running");
@@ -12767,7 +12852,7 @@
           showToast(
             "새해 일출 감상이 완료되었습니다. 이제 자유롭게 정동진역을 둘러보세요!",
             "info",
-            3400,
+            3600,
           );
         }
       }
@@ -13051,11 +13136,9 @@
         ensureAudioUnlocked();
         unlockTts();
         if (sunriseScenario.creditShown) sunriseScenario.camZoomCancelled = true;
-        if (sunriseScenario.active) cancelSunriseScenario(true);
         player.autoMode = "toTap";
         player.autoWaiting = false;
         autoWaypoints = buildTapPath(target.x, target.z);
-        goSunBtn.classList.remove("is-running");
         goStationBtn.classList.remove("is-running");
         showTapMarker(target.x, target.z);
       }
@@ -13614,22 +13697,34 @@
               !this.ctx
             )
               return;
-            try {
-              if (this.ctx.state !== "running")
-                this.ctx.resume().catch(() => {});
-              const src = this.ctx.createBufferSource();
-              src.buffer = buf;
-              const g = this.ctx.createGain();
-              g.gain.value = 1.05;
-              src.connect(g);
-              g.connect(this.master);
-              const rec = { src, gain: g };
-              this.activeGreeting = rec;
-              src.onended = () => {
-                if (this.activeGreeting === rec) this.activeGreeting = null;
-              };
-              src.start();
-            } catch (e) {}
+            const startNow = () => {
+              if (
+                !this.enabled ||
+                this.isBackgrounded ||
+                document.hidden ||
+                !this.ctx
+              )
+                return;
+              try {
+                const src = this.ctx.createBufferSource();
+                src.buffer = buf;
+                const g = this.ctx.createGain();
+                g.gain.value = 1.05;
+                src.connect(g);
+                g.connect(this.master);
+                const rec = { src, gain: g };
+                this.activeGreeting = rec;
+                src.onended = () => {
+                  if (this.activeGreeting === rec) this.activeGreeting = null;
+                };
+                src.start();
+              } catch (e) {}
+            };
+            if (this.ctx.state !== "running") {
+              this.ctx.resume().then(startNow).catch(startNow);
+            } else {
+              startNow();
+            }
           };
           if (this.newYearGreetingBuffer) {
             playBuf(this.newYearGreetingBuffer);
@@ -14522,6 +14617,7 @@
       const cNightHor = new THREE.Color(0x16223b);
       const cNightSun = new THREE.Color(0x283e63);
       const cNightFog = new THREE.Color(0x0f182c);
+      const cWarmSunLight = new THREE.Color(0xffdcb0);
 
       // 5-스톱 해외 명소풍 시네마틱 일출 팔레트 (여명 -> 불타는 붉은 오메가 일출 -> 황금·진홍 절정 -> 일출 마무리 -> 짧은 화사한 아침)
       const cStops = [
@@ -14655,15 +14751,26 @@
         seaMat.uniforms.uFogDensity.value = fog.density;
 
         sunLight.position.set(sx * 120, Math.max(8, sy * 120 + 6), sz * 120);
-        sunLight.color.copy(tmpSun);
+        // 하늘 태양은 붉게 유지하되, 해변·역사·캐릭터에 닿는 직사광은 따뜻한 황금빛으로 완화
+        sunLight.color.copy(tmpSun).lerp(cWarmSunLight, lerp(0.56, 0.25, nb));
         sunLight.intensity = lerp(
-          lerp(0.78, 2.4, smoothstep(0.0, 0.88, p)),
+          lerp(0.78, 2.35, smoothstep(0.0, 0.88, p)),
           0.22,
           nb,
         );
 
         hemiLight.color.copy(tmpMid);
         hemiLight.intensity = lerp(lerp(0.46, 0.92, p), 0.34, nb);
+
+        // 남쪽 곡선 철로·썬크루즈 하단 해안 연무 색감을 시간대(야간/여명/일출/아침) 안개색과 동기화
+        if (southMistRefs && southMistRefs.length) {
+          const mistOpacityScale = lerp(lerp(0.95, 0.85, p), 0.72, nb);
+          for (let i = 0; i < southMistRefs.length; i++) {
+            const mr = southMistRefs[i];
+            mr.mat.color.copy(tmpFog).lerp(tmpHor, lerp(0.28, 0.08, nb));
+            mr.mat.opacity = mr.baseOp * mistOpacityScale;
+          }
+        }
 
         // 저해상도 환경맵(IBL) 간헐 갱신 — 유리·레일·KTX 반사 질감
         updateEnvironmentIBL(p - nb * 0.2, false);
@@ -21020,7 +21127,9 @@
             nightFadeActive = false;
           }
         } else if (sunAutoPlay) {
-          sunProgress += dt / 60.0; // 약 60초 완주 후 아침에서 자연 정지
+          // 아침(0.86 이상) 진입 후에는 빠르게 마무리해 완료 안내가 바로 뜨도록 조정
+          const autoStep = sunProgress >= 0.86 ? dt / 14.0 : dt / 60.0;
+          sunProgress += autoStep;
           if (sunProgress >= 1.0) {
             sunProgress = 1.0;
             sunAutoPlay = false;
@@ -21041,6 +21150,14 @@
         updateTapMarker(dt);
         updateNpcs(dt, elapsed);
         updateSunriseScenario(dt);
+        syncAutoNavVisibility();
+        for (let i = 0; i < southMistRefs.length; i++) {
+          const mr = southMistRefs[i];
+          mr.sprite.position.x =
+            mr.baseX + Math.sin(elapsed * 0.14 + mr.phase) * 2.4;
+          mr.sprite.position.y =
+            mr.baseY + Math.cos(elapsed * 0.18 + mr.phase * 1.3) * 0.35;
+        }
         updateStationAutoDoor(dt);
         sunCruiseResort.update(dt);
         audio.update(dt, waveState, elapsed);
