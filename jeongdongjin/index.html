@@ -4587,15 +4587,19 @@
       barrBandInst.instanceMatrix.needsUpdate = true;
       scene.add(barrPostInst, barrBarInst, barrBandInst);
 
-      // --- 4.4 상·하행 선로 (역사쪽 상행선 RAIL1_Z=-6.95, 바닷가쪽 하행선 RAIL2_Z=+4.05, 비주얼 ±125m) ---
-      const trackLen = 250;
+      // --- 4.4 상·하행 선로 (직선 구간 X=-60..+96, 북쪽=+X 터널, 남쪽=-X 우측(-Z) 산 뒤 곡선 진입) ---
+      const TRACK_SOUTH_X = -60;
+      const TRACK_NORTH_X = 96;
+      const trackLen = TRACK_NORTH_X - TRACK_SOUTH_X; // 156m
+      const trackCenterX = (TRACK_SOUTH_X + TRACK_NORTH_X) * 0.5; // +18m
+
       [TRACK1_Z, TRACK2_Z].forEach((tz, idx) => {
         const rz = idx === 0 ? RAIL1_Z : RAIL2_Z;
         const bed = new THREE.Mesh(
           new THREE.BoxGeometry(trackLen, 0.14, 5.0),
           staticMats.ballast,
         );
-        bed.position.set(0, -0.07, tz);
+        bed.position.set(trackCenterX, -0.07, tz);
         bed.receiveShadow = true;
         scene.add(bed);
 
@@ -4604,13 +4608,14 @@
             new THREE.BoxGeometry(trackLen, 0.14, 0.11),
             staticMats.railSteel,
           );
-          rail.position.set(0, 0.07, rz + ro);
+          rail.position.set(trackCenterX, 0.07, rz + ro);
           scene.add(rail);
         });
       });
 
-      // 침목 InstancedMesh (2선 합산)
-      const sleeperCountPerTrack = 160;
+      // 직선 구간 침목 InstancedMesh (2선 합산, X=-59..+95)
+      const sleeperStep = 1.5;
+      const sleeperCountPerTrack = Math.floor((trackLen - 2) / sleeperStep) + 1;
       const sleeperInst = new THREE.InstancedMesh(
         new THREE.BoxGeometry(0.24, 0.1, 2.35),
         staticMats.sleeperWood,
@@ -4619,14 +4624,352 @@
       let sIdx = 0;
       [RAIL1_Z, RAIL2_Z].forEach((rz) => {
         for (let i = 0; i < sleeperCountPerTrack; i++) {
-          dummy.position.set(-120 + i * 1.5, -0.01, rz);
+          dummy.position.set(TRACK_SOUTH_X + 1.0 + i * sleeperStep, -0.01, rz);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.set(1, 1, 1);
           dummy.updateMatrix();
           sleeperInst.setMatrixAt(sIdx++, dummy.matrix);
         }
       });
+      sleeperInst.instanceMatrix.needsUpdate = true;
       scene.add(sleeperInst);
+
+      // --- 4.4-A 북쪽(+X) 복선 해안 산악 터널 + 포털 + 암부 터널 내부 + 해안 능선 ---
+      (() => {
+        const tunnelGroup = new THREE.Group();
+        const tunnelCenterZ = -1.6;
+        const innerHalfW = 8.9; // 상·하행 복선(Z=-10.0 ~ +6.0) 여유 있게 수용
+        const wallH = 3.2;
+        const archR = innerHalfW;
+        const portalW = 28.0;
+        const portalH = 14.5;
+        const tunnelDepth = 46.0;
+
+        // 콘크리트 아치 포털 (ExtrudeGeometry 관통 아치 홀)
+        const portalShape = new THREE.Shape();
+        portalShape.moveTo(-portalW / 2, -0.5);
+        portalShape.lineTo(portalW / 2, -0.5);
+        portalShape.lineTo(portalW / 2, portalH);
+        portalShape.lineTo(-portalW / 2, portalH);
+        portalShape.closePath();
+
+        const archHole = new THREE.Path();
+        archHole.moveTo(-innerHalfW, -0.5);
+        archHole.lineTo(-innerHalfW, wallH);
+        archHole.absellipse(
+          0,
+          wallH,
+          archR,
+          4.8,
+          Math.PI,
+          0,
+          true,
+          0,
+        );
+        archHole.lineTo(innerHalfW, -0.5);
+        archHole.closePath();
+        portalShape.holes.push(archHole);
+
+        const portalGeo = new THREE.ExtrudeGeometry(portalShape, {
+          depth: 3.2,
+          bevelEnabled: true,
+          bevelThickness: 0.25,
+          bevelSize: 0.22,
+          bevelSegments: 2,
+          curveSegments: 24,
+        });
+        // +X 방향을 따라 뻗도록 Y축 회전 (+90°: shape X -> world -Z, extrude Z -> world +X)
+        portalGeo.rotateY(Math.PI / 2);
+
+        const portalConcreteMat = new THREE.MeshStandardMaterial({
+          color: 0x6f7378,
+          roughness: 0.9,
+          metalness: 0.05,
+        });
+        const portalTrimMat = new THREE.MeshStandardMaterial({
+          color: 0x52565c,
+          roughness: 0.88,
+        });
+        const portalDarkMat = new THREE.MeshBasicMaterial({
+          color: 0x05070c,
+          side: THREE.DoubleSide,
+        });
+
+        const portalMesh = new THREE.Mesh(portalGeo, portalConcreteMat);
+        portalMesh.position.set(TRACK_NORTH_X, 0, tunnelCenterZ);
+        portalMesh.castShadow = true;
+        portalMesh.receiveShadow = true;
+        tunnelGroup.add(portalMesh);
+
+        // 포털 상단 코핑(두꺼운 턱) & 좌우 경사 옹벽
+        const coping = new THREE.Mesh(
+          new THREE.BoxGeometry(3.8, 0.85, portalW + 1.2),
+          portalTrimMat,
+        );
+        coping.position.set(TRACK_NORTH_X + 1.5, portalH + 0.2, tunnelCenterZ);
+        tunnelGroup.add(coping);
+
+        [-1, 1].forEach((side) => {
+          const wing = new THREE.Mesh(
+            new THREE.BoxGeometry(10.5, 5.8, 1.3),
+            portalConcreteMat,
+          );
+          wing.position.set(
+            TRACK_NORTH_X - 4.2,
+            2.6,
+            tunnelCenterZ + side * (innerHalfW + 3.1),
+          );
+          wing.rotation.y = side * 0.28;
+          tunnelGroup.add(wing);
+        });
+
+        // 터널 내부 어두운 박스 볼트 + 끝단 암막 (선로가 하늘로 뚫려 보이지 않도록 마감)
+        const innerFloor = new THREE.Mesh(
+          new THREE.PlaneGeometry(tunnelDepth, innerHalfW * 2 + 1),
+          staticMats.ballast,
+        );
+        innerFloor.rotation.x = -Math.PI / 2;
+        innerFloor.position.set(
+          TRACK_NORTH_X + tunnelDepth * 0.5,
+          -0.02,
+          tunnelCenterZ,
+        );
+        const vaultGeo = new THREE.CylinderGeometry(
+          innerHalfW,
+          innerHalfW,
+          tunnelDepth,
+          24,
+          1,
+          true,
+          0,
+          Math.PI,
+        );
+        vaultGeo.rotateZ(Math.PI / 2);
+        vaultGeo.scale(1, 0.62, 1);
+        const vault = new THREE.Mesh(vaultGeo, portalDarkMat);
+        vault.position.set(
+          TRACK_NORTH_X + tunnelDepth * 0.5,
+          wallH,
+          tunnelCenterZ,
+        );
+        const backCap = new THREE.Mesh(
+          new THREE.PlaneGeometry(innerHalfW * 2 + 2, 10.5),
+          portalDarkMat,
+        );
+        backCap.rotation.y = -Math.PI / 2;
+        backCap.position.set(
+          TRACK_NORTH_X + tunnelDepth,
+          4.2,
+          tunnelCenterZ,
+        );
+        tunnelGroup.add(innerFloor, vault, backCap);
+
+        // 터널 내부 바닥 연장 레일 (입구 안쪽 28m)
+        [RAIL1_Z, RAIL2_Z].forEach((rz) => {
+          [-0.9, 0.9].forEach((ro) => {
+            const r = new THREE.Mesh(
+              new THREE.BoxGeometry(28, 0.14, 0.11),
+              staticMats.railSteel,
+            );
+            r.position.set(TRACK_NORTH_X + 14, 0.07, rz + ro);
+            tunnelGroup.add(r);
+          });
+        });
+
+        // 터널 상단 및 북쪽 해안을 감싸는 숲 능선 지형
+        const nhGeo = new THREE.PlaneGeometry(58, 72, 28, 28);
+        nhGeo.rotateX(-Math.PI / 2);
+        const nhPos = nhGeo.attributes.position;
+        const nhCenterX = TRACK_NORTH_X + 26;
+        const nhCenterZ = -14.0;
+        const nhColors = new Float32Array(nhPos.count * 3);
+        const cForest = new THREE.Color(0x21382a);
+        const cMid = new THREE.Color(0x314a39);
+        const cRock = new THREE.Color(0x4f565b);
+        const tmpCol = new THREE.Color();
+        for (let i = 0; i < nhPos.count; i++) {
+          const wx = nhPos.getX(i) + nhCenterX;
+          const wz = nhPos.getZ(i) + nhCenterZ;
+          const ex =
+            smoothstep(TRACK_NORTH_X - 2, TRACK_NORTH_X + 12, wx) *
+            (1.0 - smoothstep(TRACK_NORTH_X + 44, TRACK_NORTH_X + 55, wx));
+          const ez =
+            smoothstep(-50, -34, wz) * (1.0 - smoothstep(10, 22, wz));
+          const bump =
+            Math.sin(wx * 0.11 + wz * 0.09) * 2.4 +
+            Math.cos(wx * 0.18 - wz * 0.13) * 1.4;
+          let h = Math.max(-0.4, ex * ez * (17.5 + bump));
+          // 포털 입구 전면(wx < TRACK_NORTH_X+4, 터널 폭 안쪽)은 살짝 낮추어 개구부 확보
+          if (
+            wx < TRACK_NORTH_X + 4.5 &&
+            Math.abs(wz - tunnelCenterZ) < innerHalfW + 0.8
+          ) {
+            h = Math.min(h, 0.2);
+          } else if (Math.abs(wz - tunnelCenterZ) < innerHalfW + 1.5 && wx < TRACK_NORTH_X + 14) {
+            // 터널 위는 포털 높이 이상으로 자연스럽게 덮어줌
+            const over = smoothstep(TRACK_NORTH_X + 1.5, TRACK_NORTH_X + 10, wx);
+            h = Math.max(h, lerp(portalH * 0.72, portalH + 3.2, over));
+          }
+          nhPos.setY(i, h);
+          const alt = clamp(h / 18.0, 0, 1);
+          tmpCol.lerpColors(cForest, cMid, clamp(alt * 1.2, 0, 1));
+          if (alt > 0.65) tmpCol.lerp(cRock, (alt - 0.65) * 0.85);
+          nhColors[i * 3] = tmpCol.r;
+          nhColors[i * 3 + 1] = tmpCol.g;
+          nhColors[i * 3 + 2] = tmpCol.b;
+        }
+        nhGeo.setAttribute("color", new THREE.BufferAttribute(nhColors, 3));
+        nhGeo.computeVertexNormals();
+        const nhMesh = new THREE.Mesh(nhGeo, staticMats.hillGreen);
+        nhMesh.position.set(nhCenterX, 0, nhCenterZ);
+        nhMesh.receiveShadow = true;
+        tunnelGroup.add(nhMesh);
+
+        // 터널 능선 위 소나무 군락 몇 그루 (실루엣 자연 마감)
+        const ridgePineGeo = new THREE.ConeGeometry(1.9, 5.2, 7);
+        const ridgePineMat = new THREE.MeshStandardMaterial({
+          color: 0x1a3324,
+          roughness: 0.92,
+        });
+        [
+          [TRACK_NORTH_X + 7, 13.8, tunnelCenterZ - 9],
+          [TRACK_NORTH_X + 11, 16.2, tunnelCenterZ - 2],
+          [TRACK_NORTH_X + 9, 14.5, tunnelCenterZ + 6],
+          [TRACK_NORTH_X + 16, 17.0, tunnelCenterZ - 6],
+          [TRACK_NORTH_X + 18, 16.2, tunnelCenterZ + 4],
+          [TRACK_NORTH_X + 22, 15.2, tunnelCenterZ - 14],
+          [TRACK_NORTH_X + 14, 14.8, tunnelCenterZ + 12],
+        ].forEach(([px, py, pz], pi) => {
+          const tree = new THREE.Mesh(ridgePineGeo, ridgePineMat);
+          tree.position.set(px, py, pz);
+          tree.scale.setScalar(0.85 + (pi % 3) * 0.22);
+          tunnelGroup.add(tree);
+        });
+
+        scene.add(tunnelGroup);
+      })();
+
+      // --- 4.4-B 남쪽(-X) 우측(-Z) 산 뒤로 부드럽게 꺾여 사라지는 곡선 철로 ---
+      (() => {
+        const curvedTracks = [
+          {
+            // 상행선 (역사쪽 TRACK1_Z=-7.5, RAIL1_Z=-6.95)
+            bedPts: [
+              new THREE.Vector3(TRACK_SOUTH_X, 0, TRACK1_Z),
+              new THREE.Vector3(-76, 0, TRACK1_Z - 1.7),
+              new THREE.Vector3(-92, 0, TRACK1_Z - 9.2),
+              new THREE.Vector3(-108, 0, TRACK1_Z - 22.0),
+              new THREE.Vector3(-124, 0, TRACK1_Z - 40.0),
+            ],
+            railOffsetZ: RAIL1_Z - TRACK1_Z,
+          },
+          {
+            // 하행선 (바닷가쪽 TRACK2_Z=+3.5, RAIL2_Z=+4.05)
+            bedPts: [
+              new THREE.Vector3(TRACK_SOUTH_X, 0, TRACK2_Z),
+              new THREE.Vector3(-78, 0, TRACK2_Z - 2.3),
+              new THREE.Vector3(-96, 0, TRACK2_Z - 10.7),
+              new THREE.Vector3(-114, 0, TRACK2_Z - 24.5),
+              new THREE.Vector3(-132, 0, TRACK2_Z - 43.0),
+            ],
+            railOffsetZ: RAIL2_Z - TRACK2_Z,
+          },
+        ];
+
+        const segCount = 34;
+        const curvedSleeperMatrices = [];
+        const upVec = new THREE.Vector3(0, 1, 0);
+        const tangent = new THREE.Vector3();
+        const rightNormal = new THREE.Vector3();
+
+        curvedTracks.forEach((tr) => {
+          const curve = new THREE.CatmullRomCurve3(tr.bedPts);
+          const totalLen = curve.getLength();
+
+          // 곡선 자갈 도상 & 레일 세그먼트
+          for (let i = 0; i < segCount; i++) {
+            const t0 = i / segCount;
+            const t1 = (i + 1) / segCount;
+            const p0 = curve.getPoint(t0);
+            const p1 = curve.getPoint(t1);
+            const mid = p0.clone().add(p1).multiplyScalar(0.5);
+            const segLen = p0.distanceTo(p1) + 0.18;
+            const angY = -Math.atan2(p1.z - p0.z, p1.x - p0.x);
+
+            const bedSeg = new THREE.Mesh(
+              new THREE.BoxGeometry(segLen, 0.14, 5.0),
+              staticMats.ballast,
+            );
+            bedSeg.position.set(mid.x, -0.07, mid.z);
+            bedSeg.rotation.y = angY;
+            bedSeg.receiveShadow = true;
+            scene.add(bedSeg);
+
+            curve.getTangent((t0 + t1) * 0.5, tangent).normalize();
+            rightNormal.crossVectors(tangent, upVec).normalize();
+
+            [tr.railOffsetZ - 0.9, tr.railOffsetZ + 0.9].forEach((lat) => {
+              const railSeg = new THREE.Mesh(
+                new THREE.BoxGeometry(segLen, 0.14, 0.11),
+                staticMats.railSteel,
+              );
+              railSeg.position.set(
+                mid.x + rightNormal.x * lat,
+                0.07,
+                mid.z + rightNormal.z * lat,
+              );
+              railSeg.rotation.y = angY;
+              scene.add(railSeg);
+            });
+          }
+
+          // 곡선 침목 매트릭스 수집
+          const nSleepers = Math.floor(totalLen / 1.55);
+          for (let i = 1; i < nSleepers; i++) {
+            const u = i / nSleepers;
+            const pt = curve.getPoint(u);
+            curve.getTangent(u, tangent).normalize();
+            rightNormal.crossVectors(tangent, upVec).normalize();
+            const angY = -Math.atan2(tangent.z, tangent.x);
+            dummy.position.set(
+              pt.x + rightNormal.x * tr.railOffsetZ,
+              -0.01,
+              pt.z + rightNormal.z * tr.railOffsetZ,
+            );
+            dummy.rotation.set(0, angY, 0);
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            curvedSleeperMatrices.push(dummy.matrix.clone());
+          }
+        });
+
+        const curvedSleeperInst = new THREE.InstancedMesh(
+          new THREE.BoxGeometry(0.24, 0.1, 2.35),
+          staticMats.sleeperWood,
+          curvedSleeperMatrices.length,
+        );
+        curvedSleeperMatrices.forEach((m, i) =>
+          curvedSleeperInst.setMatrixAt(i, m),
+        );
+        curvedSleeperInst.instanceMatrix.needsUpdate = true;
+        scene.add(curvedSleeperInst);
+
+        // 곡선이 감춰지는 남서쪽 산기슭 보강 마운드 (역에서 볼 때 철로 끝이 산 뒤로 완전히 숨겨지도록)
+        const ridgeGeo = new THREE.ConeGeometry(28, 19, 10);
+        ridgeGeo.scale(1.35, 1.0, 1.15);
+        const ridgeMat = new THREE.MeshStandardMaterial({
+          color: 0x263d2e,
+          roughness: 0.94,
+        });
+        const ridgeHide = new THREE.Mesh(ridgeGeo, ridgeMat);
+        ridgeHide.position.set(-106, 6.2, -19.5);
+        scene.add(ridgeHide);
+
+        const ridgeHide2 = new THREE.Mesh(ridgeGeo, ridgeMat);
+        ridgeHide2.position.set(-124, 7.8, -32.0);
+        ridgeHide2.scale.set(1.5, 1.15, 1.25);
+        scene.add(ridgeHide2);
+      })();
 
       // --- 4.5 중간 횡단 나무 데크 2개 + 완만한 경사로 ---
       [TRACK1_Z, TRACK2_Z].forEach((tz) => {
@@ -14465,28 +14808,53 @@
 
       function buildDisembarkDoorFrame() {
         const g = new THREE.Group();
-        const wallMat = new THREE.MeshBasicMaterial({ color: 0x162238 });
-        const trimMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1 });
-        const darkTrimMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
-        const doorLeafMat = new THREE.MeshBasicMaterial({ color: 0x263854 });
-        const kickPlateMat = new THREE.MeshBasicMaterial({ color: 0x1c283d });
+        const wallMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1 });
+        const sideWallMat = new THREE.MeshBasicMaterial({ color: 0xbfc9d6 });
+        const floorMat = new THREE.MeshBasicMaterial({ color: 0x64748b });
+        const ceilMat = new THREE.MeshBasicMaterial({ color: 0xdbe2ec });
+        const trimMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+        const darkTrimMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+        const ktxBlueMat = new THREE.MeshBasicMaterial({ color: 0x1e3f8f });
+        const ktxBlueDarkMat = new THREE.MeshBasicMaterial({ color: 0x173170 });
+        const redBoxMat = new THREE.MeshBasicMaterial({ color: 0xc93b3b });
         const yellowMat = new THREE.MeshBasicMaterial({ color: 0xf4c430 });
         const glassMat = new THREE.MeshBasicMaterial({
           color: 0xdbeafe,
           transparent: true,
-          opacity: 0.14,
+          opacity: 0.1,
           depthWrite: false,
         });
-        const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe8b8 });
+        const lampMat = new THREE.MeshBasicMaterial({ color: 0xfff6dc });
         const ledGreenMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+        const ledAmberMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
 
-        // 출입구 개구부 크기 (가로 1.18m, 세로 1.72m — 열린 문 너머 해변·바다가 시원하게 보이도록 설계)
+        // 출입구 발판 KORAIL 스텐 플레이트 텍스처
+        const stepCanvas = document.createElement("canvas");
+        stepCanvas.width = 512;
+        stepCanvas.height = 96;
+        const sCtx = stepCanvas.getContext("2d");
+        sCtx.fillStyle = "#b8c2cf";
+        sCtx.fillRect(0, 0, 512, 96);
+        sCtx.fillStyle = "#94a3b8";
+        sCtx.fillRect(0, 0, 512, 10);
+        sCtx.fillRect(0, 82, 512, 14);
+        sCtx.font = "900 44px sans-serif";
+        sCtx.textAlign = "center";
+        sCtx.textBaseline = "middle";
+        sCtx.fillStyle = "#0f2e7a";
+        sCtx.fillText("KORAIL", 256, 48);
+        const stepTex = new THREE.CanvasTexture(stepCanvas);
+        stepTex.colorSpace = THREE.SRGBColorSpace;
+        const stepPlateMat = new THREE.MeshBasicMaterial({ map: stepTex });
+
+        // 출입구 개구부 크기 (가로 1.18m, 세로 1.76m — 열린 문 너머 정동진 플랫폼·바다가 시원하게 개방)
         const openW = 1.18;
-        const openH = 1.72;
-        const panelW = 2.8;
-        const panelH = 3.6;
+        const openH = 1.76;
+        const panelW = 2.6;
+        const panelH = 3.4;
+        const vestDepth = 2.1;
 
-        // 좌/우 객실 내벽 프레임 (뒤로 물러난 카메라에서도 빈 틈이 보이지 않도록 넉넉히 확장)
+        // 앞쪽 정면 내벽 프레임 (좌/우/상/하)
         const leftWall = new THREE.Mesh(
           new THREE.PlaneGeometry(panelW, panelH),
           wallMat,
@@ -14498,62 +14866,130 @@
         );
         rightWall.position.set(openW / 2 + panelW / 2, 0, 0);
 
-        // 상/하단 헤더·발판 프레임
         const topWall = new THREE.Mesh(
           new THREE.PlaneGeometry(openW + panelW * 2, 1.4),
           wallMat,
         );
         topWall.position.set(0, openH / 2 + 0.7, 0);
-        const topLamp = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.96, 0.065),
-          lampMat,
-        );
-        topLamp.position.set(0, openH / 2 + 0.09, -0.02);
-        // 상단 슬라이딩 도어 레일 커버 & 상태 LED
-        const railCover = new THREE.Mesh(
-          new THREE.PlaneGeometry(openW * 1.9, 0.08),
-          darkTrimMat,
-        );
-        railCover.position.set(-openW * 0.35, openH / 2 + 0.16, -0.018);
-        const statusLed = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.08, 0.028),
-          ledGreenMat,
-        );
-        statusLed.position.set(openW / 2 - 0.12, openH / 2 + 0.16, -0.024);
 
-        const bottomStep = new THREE.Mesh(
+        const bottomWall = new THREE.Mesh(
           new THREE.PlaneGeometry(openW + panelW * 2, 1.2),
-          wallMat,
+          floorMat,
         );
-        bottomStep.position.set(0, -(openH / 2 + 0.6), 0);
+        bottomWall.position.set(0, -(openH / 2 + 0.6), 0);
+
+        // KORAIL 금속 발판 플레이트 (문 바로 아래)
+        const korailStep = new THREE.Mesh(
+          new THREE.PlaneGeometry(openW, 0.22),
+          stepPlateMat,
+        );
+        korailStep.rotation.x = -Math.PI / 2;
+        korailStep.position.set(0, -(openH / 2) + 0.01, -0.1);
         const yellowEdge = new THREE.Mesh(
-          new THREE.PlaneGeometry(openW, 0.055),
+          new THREE.PlaneGeometry(openW, 0.045),
           yellowMat,
         );
-        yellowEdge.position.set(0, -(openH / 2 - 0.028), -0.02);
+        yellowEdge.rotation.x = -Math.PI / 2;
+        yellowEdge.position.set(0, -(openH / 2) + 0.015, -0.23);
 
-        // 출입구 금속 테두리 몰딩
-        const trimL = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.055, openH + 0.06),
+        // 객실 데크(승강대) 3D 좌/우 벽 · 바닥 · 천장 + LED 조명
+        const vFloor = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.6, vestDepth),
+          floorMat,
+        );
+        vFloor.rotation.x = -Math.PI / 2;
+        vFloor.position.set(0, -(openH / 2), -vestDepth / 2);
+
+        const vCeil = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.6, vestDepth),
+          ceilMat,
+        );
+        vCeil.rotation.x = Math.PI / 2;
+        vCeil.position.set(0, openH / 2 + 0.18, -vestDepth / 2);
+
+        const vSideL = new THREE.Mesh(
+          new THREE.PlaneGeometry(vestDepth, openH + 0.3),
+          sideWallMat,
+        );
+        vSideL.rotation.y = Math.PI / 2;
+        vSideL.position.set(-1.12, 0.05, -vestDepth / 2);
+
+        const vSideR = vSideL.clone();
+        vSideR.rotation.y = -Math.PI / 2;
+        vSideR.position.set(1.12, 0.05, -vestDepth / 2);
+
+        // 천장 LED 등 + 상단 도어 레일 & 상태등
+        const topLamp = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.92, 0.08),
+          lampMat,
+        );
+        topLamp.position.set(0, openH / 2 + 0.1, -0.02);
+        const ceilLamp = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.86, 0.16),
+          lampMat,
+        );
+        ceilLamp.rotation.x = Math.PI / 2;
+        ceilLamp.position.set(0, openH / 2 + 0.17, -0.78);
+
+        const statusLed = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.11, 0.036),
+          ledGreenMat,
+        );
+        statusLed.position.set(0, openH / 2 + 0.05, -0.025);
+
+        // 우측 내벽 디테일 (실제 KTX 사진처럼 인터콤/소화함 패널, 스테인리스 손잡이 봉, 초록 열림 버튼)
+        const rightPillar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.22, openH + 0.1, 0.24),
           trimMat,
+        );
+        rightPillar.position.set(openW / 2 + 0.11, 0, -0.12);
+        const redPanel = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 0.36, 0.04),
+          redBoxMat,
+        );
+        redPanel.position.set(openW / 2 + 0.11, 0.42, -0.25);
+        const grabPole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.018, 0.018, 0.92, 10),
+          trimMat,
+        );
+        grabPole.position.set(openW / 2 + 0.24, -0.05, -0.22);
+        const btnBox = new THREE.Mesh(
+          new THREE.BoxGeometry(0.07, 0.16, 0.035),
+          darkTrimMat,
+        );
+        btnBox.position.set(openW / 2 + 0.11, 0.06, -0.25);
+        const openBtnDot = new THREE.Mesh(
+          new THREE.CircleGeometry(0.022, 16),
+          ledGreenMat,
+        );
+        openBtnDot.position.set(openW / 2 + 0.11, 0.09, -0.27);
+        const closeBtnDot = new THREE.Mesh(
+          new THREE.CircleGeometry(0.018, 16),
+          ledAmberMat,
+        );
+        closeBtnDot.position.set(openW / 2 + 0.11, 0.03, -0.27);
+
+        // 출입구 테두리 블랙 고무 패킹 + 메탈 몰딩
+        const trimL = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.05, openH + 0.05),
+          darkTrimMat,
         );
         trimL.position.set(-openW / 2, 0, -0.015);
         const trimR = trimL.clone();
         trimR.position.set(openW / 2, 0, -0.015);
         const trimT = new THREE.Mesh(
-          new THREE.PlaneGeometry(openW + 0.11, 0.055),
-          trimMat,
+          new THREE.PlaneGeometry(openW + 0.1, 0.05),
+          darkTrimMat,
         );
         trimT.position.set(0, openH / 2, -0.015);
 
-        // 실제로 옆으로 스르르 열리는 객실 안쪽 슬라이딩 플러그 도어
-        // 중앙에 작고 동그란 창문(실제 관통 홀)을 뚫어 닫혀있거나 열리는 중에도 바깥 정동진 앞바다가 보이게 처리!
+        // === 실제 KTX 코레일 블루 슬라이딩 도어 + 큰 세로 타원형 관통 창문 ===
         const doorLeaf = new THREE.Group();
         const leafW = openW + 0.04;
         const leafH = openH + 0.02;
-        const winCenterY = 0.28;
-        const winRx = 0.16;
-        const winRy = 0.22;
+        const winCenterY = 0.22;
+        const winRx = 0.26;
+        const winRy = 0.42;
 
         const doorShape = new THREE.Shape();
         doorShape.moveTo(-leafW / 2, -leafH / 2);
@@ -14562,111 +14998,78 @@
         doorShape.lineTo(-leafW / 2, leafH / 2);
         doorShape.closePath();
 
-        // 작고 둥근 타원형(KTX 출입문 창문 비율) 실제 관통 구멍
+        // 실제 관통 타원형 창문 홀 (닫혀 있을 때나 열리는 중에도 바깥 플랫폼·바다가 그대로 보임!)
         const winHole = new THREE.Path();
         winHole.absellipse(0, winCenterY, winRx, winRy, 0, Math.PI * 2, true, 0);
         doorShape.holes.push(winHole);
 
         const leafBodyGeo = new THREE.ExtrudeGeometry(doorShape, {
-          depth: 0.036,
+          depth: 0.04,
           bevelEnabled: false,
-          curveSegments: 28,
+          curveSegments: 32,
         });
-        const leafBody = new THREE.Mesh(leafBodyGeo, doorLeafMat);
-        leafBody.position.set(0, 0, -0.018);
+        const leafBody = new THREE.Mesh(leafBodyGeo, ktxBlueMat);
+        leafBody.position.set(0, 0, -0.02);
 
-        // 투명 얇은 유리 광택 (구멍을 막지 않도록 낮은 투명도 + depthWrite: false)
+        // 아주 얇은 유리 광택 (시야를 가리지 않도록 opacity: 0.10, depthWrite: false)
         const glassShape = new THREE.Shape();
         glassShape.absellipse(0, 0, winRx, winRy, 0, Math.PI * 2, false, 0);
         const leafWin = new THREE.Mesh(
-          new THREE.ShapeGeometry(glassShape, 28),
+          new THREE.ShapeGeometry(glassShape, 32),
           glassMat,
         );
         leafWin.position.set(0, winCenterY, 0.0);
 
-        // 창문 고무 가스켓 & 메탈 베젤 링
-        const bezelOuter = new THREE.TorusGeometry(1, 0.095, 10, 32);
-        const winGasket = new THREE.Mesh(bezelOuter, darkTrimMat);
-        winGasket.scale.set(winRx + 0.012, winRy + 0.012, 0.55);
-        winGasket.position.set(0, winCenterY, -0.018);
+        // 창문 고무 가스켓 링
+        const bezelGeo = new THREE.TorusGeometry(1, 0.068, 10, 36);
+        const winGasket = new THREE.Mesh(bezelGeo, darkTrimMat);
+        winGasket.scale.set(winRx + 0.014, winRy + 0.014, 0.65);
+        winGasket.position.set(0, winCenterY, -0.022);
 
-        const winRimGeo = new THREE.TorusGeometry(1, 0.038, 8, 32);
-        const winRim = new THREE.Mesh(winRimGeo, trimMat);
-        winRim.scale.set(winRx + 0.018, winRy + 0.018, 0.6);
-        winRim.position.set(0, winCenterY, -0.022);
+        // 하단 도어 라인 몰딩 & 우측 비상/개방 원형 인디케이터 2개 (첨부 사진 디테일)
+        const lowerPanel = new THREE.Mesh(
+          new THREE.PlaneGeometry(leafW - 0.04, 0.42),
+          ktxBlueDarkMat,
+        );
+        lowerPanel.position.set(0, -leafH / 2 + 0.21, -0.023);
 
-        // 하단 킥플레이트 & 노란 안전 띠
-        const kickPlate = new THREE.Mesh(
-          new THREE.PlaneGeometry(leafW - 0.02, 0.38),
-          kickPlateMat,
-        );
-        kickPlate.position.set(0, -leafH / 2 + 0.19, -0.021);
-        const leafStripe = new THREE.Mesh(
-          new THREE.PlaneGeometry(leafW, 0.048),
-          yellowMat,
-        );
-        leafStripe.position.set(0, -0.28, -0.022);
+        [0.54, 0.16].forEach((iy) => {
+          const indRing = new THREE.Mesh(
+            new THREE.CircleGeometry(0.036, 18),
+            trimMat,
+          );
+          indRing.position.set(openW * 0.36, iy, -0.024);
+          const indDot = new THREE.Mesh(
+            new THREE.CircleGeometry(0.02, 16),
+            redBoxMat,
+          );
+          indDot.position.set(openW * 0.36, iy, -0.026);
+          doorLeaf.add(indRing, indDot);
+        });
 
-        // 측면 고무 패킹 & 브러시드 스틸 세로 손잡이 + 브래킷
-        const sealL = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.035, leafH),
-          darkTrimMat,
-        );
-        sealL.position.set(-leafW / 2 + 0.018, 0, -0.021);
-        const sealR = sealL.clone();
-        sealR.position.set(leafW / 2 - 0.018, 0, -0.021);
-
-        const handleBar = new THREE.Mesh(
-          new THREE.BoxGeometry(0.026, 0.44, 0.022),
-          trimMat,
-        );
-        handleBar.position.set(openW * 0.34, -0.02, -0.032);
-        const hBracketT = new THREE.Mesh(
-          new THREE.BoxGeometry(0.038, 0.03, 0.028),
-          darkTrimMat,
-        );
-        hBracketT.position.set(openW * 0.34, 0.18, -0.026);
-        const hBracketB = hBracketT.clone();
-        hBracketB.position.set(openW * 0.34, -0.22, -0.026);
-
-        // 문 상단 코레일/열림 안내 버튼 디테일
-        const openBtnBezel = new THREE.Mesh(
-          new THREE.CircleGeometry(0.038, 20),
-          darkTrimMat,
-        );
-        openBtnBezel.position.set(openW * 0.34, -0.34, -0.022);
-        const openBtn = new THREE.Mesh(
-          new THREE.CircleGeometry(0.024, 20),
-          ledGreenMat,
-        );
-        openBtn.position.set(openW * 0.34, -0.34, -0.024);
-
-        doorLeaf.add(
-          leafBody,
-          leafWin,
-          winGasket,
-          winRim,
-          kickPlate,
-          leafStripe,
-          sealL,
-          sealR,
-          handleBar,
-          hBracketT,
-          hBracketB,
-          openBtnBezel,
-          openBtn,
-        );
+        doorLeaf.add(leafBody, leafWin, winGasket, lowerPanel);
         doorLeaf.position.set(0, 0, 0.025);
 
         g.add(
           leftWall,
           rightWall,
           topWall,
-          topLamp,
-          railCover,
-          statusLed,
-          bottomStep,
+          bottomWall,
+          korailStep,
           yellowEdge,
+          vFloor,
+          vCeil,
+          vSideL,
+          vSideR,
+          topLamp,
+          ceilLamp,
+          statusLed,
+          rightPillar,
+          redPanel,
+          grabPole,
+          btnBox,
+          openBtnDot,
+          closeBtnDot,
           trimL,
           trimR,
           trimT,
@@ -14693,19 +15096,19 @@
         t: 0,
         doorOpenSfxPlayed: false,
         doorCloseSfxPlayed: false,
-        // Beat 1: 객실 문 안쪽 조금 더 뒤에서 디테일한 문과 동그란 창 너머 바다를 보여준 뒤, 문이 열리며 전진
+        // Beat 1: 밝은 KTX 내부 승강대에서 문이 열리는 것을 본 뒤, 천천히 플랫폼으로 내려가는 1인칭 하차 워킹
         camInsideStart: new THREE.Vector3(
           DISEMBARK_DOOR_X,
-          PLAT_Y + 1.44,
-          DISEMBARK_DOOR_Z - 0.56,
+          PLAT_Y + 1.46,
+          DISEMBARK_DOOR_Z - 0.88,
         ),
         camInsideEnd: new THREE.Vector3(
           DISEMBARK_DOOR_X,
-          PLAT_Y + 1.36,
-          DISEMBARK_DOOR_Z + 0.9,
+          PLAT_Y + 1.32,
+          DISEMBARK_DOOR_Z + 1.38,
         ),
         camInsideLook: new THREE.Vector3(
-          DISEMBARK_DOOR_X + 0.1,
+          DISEMBARK_DOOR_X + 0.08,
           PLAT_Y + 1.18,
           36.0,
         ),
@@ -14721,6 +15124,7 @@
 
       function finishDisembarkKtxDoors() {
         disembarkDoorFrame.group.visible = false;
+        ktxGroup.visible = true;
         ktx.doorProgress = 0;
         ktx.doorCloseSfxPlayed = true;
         ktx.timer = 1.1;
@@ -14732,22 +15136,22 @@
         const t = disembarkCinematic.t;
 
         // KTX 출입문 열림/닫힘 직접 동기화
-        // [0.08 ~ 1.15s] 개방 -> [1.15 ~ 3.55s] 개방 유지 -> [3.55 ~ 4.75s] 닫힘
-        if (!disembarkCinematic.doorOpenSfxPlayed && t >= 0.08) {
+        // [0.15 ~ 1.35s] 개방 -> [1.35 ~ 4.2s] 개방 유지 -> [4.2 ~ 5.4s] 닫힘
+        if (!disembarkCinematic.doorOpenSfxPlayed && t >= 0.15) {
           disembarkCinematic.doorOpenSfxPlayed = true;
           if (audio.ready && audio.enabled) audio.playKtxDoorSfx(true);
         }
-        if (!disembarkCinematic.doorCloseSfxPlayed && t >= 3.55) {
+        if (!disembarkCinematic.doorCloseSfxPlayed && t >= 4.2) {
           disembarkCinematic.doorCloseSfxPlayed = true;
           if (audio.ready && audio.enabled) audio.playKtxDoorSfx(false);
         }
         let targetDoor = 0;
-        if (t < 1.15) {
-          targetDoor = smoothstep(0.08, 1.15, t);
-        } else if (t < 3.55) {
+        if (t < 1.35) {
+          targetDoor = smoothstep(0.15, 1.35, t);
+        } else if (t < 4.2) {
           targetDoor = 1.0;
-        } else if (t < 4.75) {
-          targetDoor = 1.0 - smoothstep(3.55, 4.75, t);
+        } else if (t < 5.4) {
+          targetDoor = 1.0 - smoothstep(4.2, 5.4, t);
         } else {
           targetDoor = 0.0;
         }
@@ -14760,13 +15164,15 @@
           );
         }
 
-        // 안쪽 슬라이딩 도어 애니메이션 (Beat 1 전용)
-        if (t < 2.2) {
+        // Beat 1 (t < 2.85): 외부 KTX 껍데기를 숨겨 시야 차단 없이 밝은 승강대 내부 문·타원형 창·바깥 플랫폼/바다를 선명하게 보여줌
+        if (t < 2.85) {
+          ktxGroup.visible = false;
           disembarkDoorFrame.group.visible = true;
-          const openAmt = smoothstep(0.08, 1.15, t);
+          const openAmt = smoothstep(0.15, 1.35, t);
           disembarkDoorFrame.doorLeaf.position.x =
             -openAmt * (disembarkDoorFrame.openW + 0.08);
         } else {
+          ktxGroup.visible = true;
           disembarkDoorFrame.group.visible = false;
         }
 
@@ -14774,33 +15180,33 @@
         const prevZ = player.z;
         let isMoving = false;
 
-        if (t < 2.15) {
-          // Beat 1: 안에서 문이 열리는 동안 열린 문 앞으로 정동진 바다 풍경 감상 (아바타 숨김)
+        if (t < 2.85) {
+          // Beat 1: 안에서 문이 열리고 천천히 플랫폼으로 내려가는 동안 아바타 숨김 (1인칭 시점)
           avatar.visible = false;
           player.x = DISEMBARK_DOOR_X;
-          player.z = DISEMBARK_DOOR_Z - 0.15;
-          player.y = PLAT_Y + 0.12;
+          player.z = DISEMBARK_DOOR_Z + 0.2;
+          player.y = PLAT_Y;
           player.bodyYaw = 0.0;
           player.yaw = 0.0;
-        } else if (t < 3.2) {
-          // Beat 2: 드론뷰에서 주인공이 3호차 2단 발판을 밟고 플랫폼으로 하차
+        } else if (t < 3.65) {
+          // Beat 2: 드론뷰에서 주인공이 3호차 문 앞 플랫폼으로 한 걸음 더 걸어 나옴
           avatar.visible = true;
-          const u = smoothstep(2.15, 3.2, t);
+          const u = smoothstep(2.85, 3.65, t);
           player.x = DISEMBARK_DOOR_X;
-          player.z = lerp(DISEMBARK_DOOR_Z - 0.15, 7.15, u);
-          player.y = lerp(PLAT_Y + 0.12, PLAT_Y, smoothstep(0.0, 0.72, u));
+          player.z = lerp(DISEMBARK_DOOR_Z + 0.2, 7.15, u);
+          player.y = PLAT_Y;
           isMoving = true;
-        } else if (t < 3.6) {
+        } else if (t < 4.2) {
           // 플랫폼에서 잠시 숨 고르며 밝게 빛나는 KTX 전경 앞에 서 있음
           avatar.visible = true;
           player.x = DISEMBARK_DOOR_X;
           player.z = 7.15;
           player.y = PLAT_Y;
           isMoving = false;
-        } else if (t < 6.45) {
+        } else if (t < 6.85) {
           // 문이 닫히기 시작하면서 모래시계소나무 옆을 지나 해변 계단 입구(0, 12.6)로 이동
           avatar.visible = true;
-          const u = smoothstep(3.6, 6.45, t);
+          const u = smoothstep(4.2, 6.85, t);
           const inv = 1 - u;
           player.x =
             inv * inv * DISEMBARK_DOOR_X + 2 * inv * u * -1.35 + u * u * 0.0;
@@ -14821,7 +15227,7 @@
         if (isMoving && Math.hypot(dx, dz) > 0.0005) {
           player.bodyYaw = Math.atan2(dx, dz);
           player.yaw = lerp(player.yaw, player.bodyYaw, clamp(dt * 5.0, 0, 1));
-        } else if (t >= 6.45) {
+        } else if (t >= 6.85) {
           player.bodyYaw = lerp(player.bodyYaw, 0.0, clamp(dt * 5.0, 0, 1));
           player.yaw = lerp(player.yaw, 0.0, clamp(dt * 5.0, 0, 1));
           player.pitch = lerp(player.pitch, 0.05, clamp(dt * 5.0, 0, 1));
@@ -14869,14 +15275,14 @@
           playerRig.headGroup.rotation.y = Math.sin(elapsed * 0.8) * 0.06;
         }
 
-        // 시야각(FOV) 연출: 문 안쪽 바다 오픈(60°) -> 드론 와이드(64°) -> 3인칭(62°)
+        // 시야각(FOV) 연출: 문 안쪽(58°) -> 플랫폼 진출(66°) -> 드론 와이드(64°) -> 3인칭(62°)
         let targetFov = 62;
-        if (t < 2.2) {
-          targetFov = lerp(58, 66, smoothstep(0.5, 2.2, t));
-        } else if (t < 4.8) {
+        if (t < 2.85) {
+          targetFov = lerp(58, 66, smoothstep(1.25, 2.85, t));
+        } else if (t < 5.2) {
           targetFov = 64;
         } else {
-          targetFov = lerp(64, 62, smoothstep(4.8, 7.8, t));
+          targetFov = lerp(64, 62, smoothstep(5.2, 8.2, t));
         }
         if (Math.abs(camera.fov - targetFov) > 0.02) {
           camera.fov = lerp(camera.fov, targetFov, 0.18);
@@ -14896,19 +15302,22 @@
         const finalLookZ =
           player.z + Math.cos(finalYaw) * Math.cos(tpvPitch) * 2.5;
 
-        if (t < 2.2) {
-          // Beat 1: 문이 열리며 정동진 바다 풍경이 펼쳐지는 객실 안쪽 시점 (부드럽게 전진)
-          const u = smoothstep(0.75, 2.2, t);
+        if (t < 2.85) {
+          // Beat 1: 안에서 문이 열리는 것을 본 뒤(0.15~1.35s), 천천히 플랫폼으로 걸어 내려가는 1인칭 워킹(1.25~2.85s)
+          const u = smoothstep(1.25, 2.85, t);
           disembarkCinematic.tmpPosA.lerpVectors(
             disembarkCinematic.camInsideStart,
             disembarkCinematic.camInsideEnd,
             u,
           );
+          if (u > 0.01 && u < 0.99) {
+            disembarkCinematic.tmpPosA.y += Math.sin(u * Math.PI * 5) * 0.018;
+          }
           camera.position.copy(disembarkCinematic.tmpPosA);
           camera.lookAt(disembarkCinematic.camInsideLook);
-        } else if (t < 4.8) {
-          // Beat 2: 조명 밝아진 KTX 전체 & 하차하는 캐릭터를 비추는 드론뷰
-          const u = smoothstep(2.2, 4.8, t);
+        } else if (t < 5.2) {
+          // Beat 2: 조명 밝아진 KTX 전체 & 하차한 캐릭터를 비추는 드론뷰
+          const u = smoothstep(2.85, 5.2, t);
           disembarkCinematic.tmpPosA.lerpVectors(
             disembarkCinematic.camDroneStartPos,
             disembarkCinematic.camDroneEndPos,
@@ -14918,7 +15327,7 @@
           camera.lookAt(disembarkCinematic.camDroneLook);
         } else {
           // Beat 3~4: 계단으로 이동하는 캐릭터를 따라 등 뒤 3인칭 바다뷰(tpv)로 부드럽게 합류
-          const u = smoothstep(4.8, 7.8, t);
+          const u = smoothstep(5.2, 8.2, t);
           disembarkCinematic.tmpPosB.set(finalCamX, finalCamY, finalCamZ);
           camera.position.lerpVectors(
             disembarkCinematic.camDroneEndPos,
@@ -14937,8 +15346,8 @@
           camera.lookAt(disembarkCinematic.tmpLookA);
         }
 
-        // 7.8초 완료: 3인칭 바다뷰로 이음새 없이 전환하고 기존 일출 시나리오 자동 시작!
-        if (t >= 7.8) {
+        // 8.2초 완료: 3인칭 바다뷰로 이음새 없이 전환하고 기존 일출 시나리오 자동 시작!
+        if (t >= 8.2) {
           disembarkCinematic.active = false;
           finishDisembarkKtxDoors();
           avatar.visible = true;
@@ -20472,10 +20881,10 @@
             ktx.doorProgress = 0.0;
             ktx.doorCloseSfxPlayed = false;
             ktx.hornPlayed = false;
-            ktxGroup.visible = true;
+            ktxGroup.visible = false;
             ktxGroup.position.set(0, RAIL_TOP_Y, RAIL2_Z);
             ktxGroup.rotation.y = Math.PI;
-            ktxRig.setDoorOpen(0.0, "both");
+            ktxRig.setDoorOpen(1.0, getKtxPlatformDoorSide(1), [1, 2, 3, 4, 5]);
             onKtxStopped(1);
 
             // 캐릭터를 3호차 남측 출입문(DISEMBARK_DOOR_X) 안쪽에 배치하고 문 클로즈업 구도에서 하차 시네마틱 시작
