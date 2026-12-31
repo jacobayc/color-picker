@@ -2659,10 +2659,12 @@
       float horizonBelt = exp(-h * 7.2) * (0.28 + 0.72 * pow(max(sunDot, 0.0001), 2.4));
       col += mix(uHorizonColor, uSunColor, 0.52) * horizonBelt * (0.25 + 0.55 * dayVis) * smoothstep(-0.18, 0.04, sunElev);
 
-      // 태양 방향 대기 산란 글로우 (과노출로 뭉개지지 않게 부드럽게 계단 확장)
-      float wideGlow = pow(max(sunDot, 0.0001), 6.0) * 0.42 + pow(max(sunDot, 0.0001), 24.0) * 0.46;
-      float midGlow = pow(max(sunDot, 0.0001), 95.0) * 0.44;
-      col += uSunColor * (wideGlow + midGlow) * smoothstep(-0.10, 0.08, dir.y) * smoothstep(-0.09, 0.02, sunElev);
+      // 태양 방향 대기 산란 글로우 (과노출로 태양 위치가 뭉개지지 않도록 절제된 붉은 산란)
+      float lowSunRed = 1.0 - smoothstep(0.01, 0.18, sunElev);
+      vec3 scatterTint = mix(uSunColor, vec3(0.98, 0.22, 0.08), lowSunRed * 0.58);
+      float wideGlow = pow(max(sunDot, 0.0001), 7.5) * 0.28 + pow(max(sunDot, 0.0001), 28.0) * 0.34;
+      float midGlow = pow(max(sunDot, 0.0001), 130.0) * 0.38;
+      col += scatterTint * (wideGlow + midGlow) * smoothstep(-0.10, 0.07, dir.y) * smoothstep(-0.09, 0.02, sunElev);
 
       // 은은한 새벽 별 (반짝임 포함)
       if (uStarOpacity > 0.01 && dir.y > 0.06) {
@@ -2680,13 +2682,14 @@
       if (dir.y > 0.0 && sunElev > -0.05) {
         float ang = atan(dir.x - sDir.x, max(dir.y + 0.03, 0.001));
         float rayPat = fbm(vec2(ang * 5.2 + uTime * 0.008, 1.7));
-        float rays = pow(max(rayPat, 0.0001), 3.4) * pow(max(sunDot, 0.0001), 6.0);
+        float rays = pow(max(rayPat, 0.0001), 3.4) * pow(max(sunDot, 0.0001), 6.5);
         rays *= smoothstep(0.0, 0.09, h) * (1.0 - smoothstep(0.32, 0.72, h));
         float rayFade = smoothstep(-0.04, 0.025, sunElev) * (1.0 - smoothstep(0.14, 0.25, sunElev));
-        col += mix(uSunColor, vec3(1.0, 0.84, 0.60), 0.45) * rays * 0.70 * rayFade * dayVis;
+        col += mix(scatterTint, vec3(1.0, 0.62, 0.30), 0.36) * rays * 0.52 * rayFade * dayVis;
       }
 
-      // 경계선 없는 자연스러운 일출 태양 (저고도 대기 오메가 신기루 + 연속 가우시안 코로나)
+      // 경계선 없이도 위치가 선명한 동해 일출 태양 (부드러운 주연감광 + 강렬한 붉은 코로나 + 저고도 오메가 신기루)
+      float sunCenterClear = 0.0;
       if (dir.y > -0.012 && sunElev > -0.045) {
         vec3 rightAx = normalize(cross(vec3(0.0, 1.0, 0.0), sDir));
         vec3 upAx = normalize(cross(sDir, rightAx));
@@ -2694,36 +2697,46 @@
         float du = dot(dOff, rightAx);
         float dv = dot(dOff, upAx);
 
-        // 대기 아지랑이 미세 굴절 (완벽한 기하학 원 느낌 제거)
-        float lowFac = 1.0 - smoothstep(-0.01, 0.14, sunElev);
-        float mirageWobble = (sin(dv * 210.0 + uTime * 0.85) * 0.0016 + sin(dv * 95.0 - uTime * 0.45) * 0.0012) * lowFac;
-        float rx = mix(0.036, 0.044, lowFac);
-        float ry = mix(0.036, 0.028, lowFac);
+        // 대기 아지랑이 미세 굴절 (인위적인 딱딱한 원 윤곽 방지)
+        float lowFac = 1.0 - smoothstep(-0.005, 0.15, sunElev);
+        float mirageWobble = (sin(dv * 185.0 + uTime * 0.85) * 0.0015 + sin(dv * 88.0 - uTime * 0.45) * 0.0011) * lowFac;
+        float rx = mix(0.036, 0.043, lowFac);
+        float ry = mix(0.036, 0.029, lowFac);
         float ed = length(vec2((du + mirageWobble) / rx, dv / ry));
 
-        // 1) 다층 가우시안 코로나 (검은/주황 테두리 없이 중심에서 하늘빛으로 자연스럽게 용해)
-        float sunVis = smoothstep(-0.032, 0.010, sunElev) * smoothstep(-0.006, 0.009, dir.y);
-        float coreBright = exp(-(ed * ed) * 1.45);      // 뜨거운 백금빛 중심부
-        float innerHalo = exp(-(ed * ed) * 0.34);       // 부드러운 금빛 내측 번짐
-        float outerHalo = exp(-ed * 0.82);              // 넓은 앰버·피치 대기 산란
+        float sunVis = smoothstep(-0.032, 0.008, sunElev) * smoothstep(-0.006, 0.008, dir.y);
+        // 1) 부드럽게 번지는 태양 본체 (하드 엣지 없이도 '태양이 여기 있다'는 존재감 확보)
+        float solarBody = 1.0 - smoothstep(0.62, 1.18, ed);
+        float solarHeart = exp(-(ed * ed) * 3.1);           // 응축된 중심 열기
+        float crimsonRim = smoothstep(0.18, 0.85, ed) * (1.0 - smoothstep(0.85, 1.48, ed)); // 가장자리 붉은 기운
+        float innerHalo = exp(-(ed * ed) * 0.58);           // 가까운 주홍·진홍 코로나
+        float outerHalo = exp(-ed * 1.15);                  // 넓게 스며드는 붉은 대기 산란
 
-        // 2) 수평선 직상 오메가(Ω) 신기루 목 (외곽 링 없이 부드러운 가산 발광)
+        // 2) 수평선 직상 오메가(Ω) 신기루 목
         float omegaPhase = smoothstep(-0.006, 0.014, sunElev) * (1.0 - smoothstep(0.042, 0.095, sunElev));
         float neckBand = (1.0 - smoothstep(0.0, 0.028, dir.y)) * smoothstep(-0.004, 0.004, dir.y);
-        float neckSpread = mix(0.034, 0.056, smoothstep(0.020, 0.0, dir.y));
+        float neckSpread = mix(0.032, 0.056, smoothstep(0.020, 0.0, dir.y));
         float neck = exp(-pow(max(abs(du) / max(neckSpread, 0.0001), 0.0001), 2.0)) * neckBand * omegaPhase;
 
-        vec3 amberGlow = mix(uSunColor, vec3(1.0, 0.68, 0.36), 0.42);
-        vec3 goldGlow = mix(vec3(1.0, 0.88, 0.62), vec3(1.0, 0.96, 0.82), 0.52);
-        vec3 whiteCore = vec3(1.0, 0.98, 0.90);
+        // 저고도일수록 강렬한 동해 주홍/진홍빛 -> 고도가 오르며 황금·백금빛으로 점진 전환
+        vec3 deepCrimson = vec3(0.95, 0.14, 0.04);
+        vec3 vermilion = vec3(1.0, 0.27, 0.07);
+        vec3 bodyTint = mix(vec3(1.0, 0.66, 0.28), vermilion, lowFac * 0.78);
+        vec3 heartTint = mix(vec3(1.0, 0.94, 0.74), vec3(1.0, 0.52, 0.18), lowFac * 0.72);
+        vec3 haloTint = mix(uSunColor, deepCrimson, lowFac * 0.75);
 
-        col += amberGlow * outerHalo * 0.32 * sunVis;
-        col += goldGlow * innerHalo * mix(0.58, 0.72, lowFac) * sunVis;
-        col += whiteCore * coreBright * mix(0.75, 0.52, lowFac) * sunVis;
-        col += mix(amberGlow, goldGlow, 0.45) * neck * 0.48 * sunVis;
+        // 먼저 주변 하늘을 붉은 본체로 부드럽게 대체(기존 흰색 뭉개짐 억제)한 뒤 발광 레이어 적층
+        col = mix(col, bodyTint * 1.18, solarBody * 0.76 * sunVis);
+        col += deepCrimson * crimsonRim * (0.48 + 0.42 * lowFac) * sunVis;
+        col += haloTint * outerHalo * (0.34 + 0.26 * lowFac) * sunVis;
+        col += mix(vermilion, vec3(1.0, 0.56, 0.20), 0.35 - 0.18 * lowFac) * innerHalo * (0.46 + 0.24 * lowFac) * sunVis;
+        col += heartTint * solarHeart * (0.72 + 0.18 * (1.0 - lowFac)) * sunVis;
+        col += mix(deepCrimson, vermilion, 0.45) * neck * 0.68 * sunVis;
+
+        sunCenterClear = (1.0 - smoothstep(0.65, 1.85, ed)) * sunVis;
       }
 
-      // 다층 FBM 여명 구름 (상층 권운 + 중하층 적층운 + 골든 라이닝 역광)
+      // 다층 FBM 여명 구름 (상층 권운 + 중하층 적층운 + 붉은 역광 라이닝)
       if (dir.y > 0.012) {
         float cFade = smoothstep(0.015, 0.115, h) * (1.0 - smoothstep(0.55, 0.96, h));
 
@@ -2731,25 +2744,25 @@
         vec2 uvHi = dir.xz / (dir.y + 0.22) * vec2(1.05, 2.35) + vec2(uTime * 0.007, -uTime * 0.003);
         float cHi = fbm(uvHi);
         float hiMask = smoothstep(0.49, 0.82, cHi) * cFade;
-        vec3 hiCol = mix(uMidColor * 1.15, mix(uHorizonColor, uSunColor, 0.58), 0.35 + 0.65 * pow(max(sunDot, 0.0001), 1.7));
-        hiCol *= mix(0.22, 1.12, dayVis);
-        col = mix(col, hiCol, hiMask * 0.48 * (0.28 + 0.72 * dayVis));
+        vec3 hiCol = mix(uMidColor * 1.12, mix(uHorizonColor, scatterTint, 0.64), 0.38 + 0.62 * pow(max(sunDot, 0.0001), 1.6));
+        hiCol *= mix(0.22, 1.10, dayVis);
+        col = mix(col, hiCol, hiMask * 0.44 * (1.0 - sunCenterClear * 0.65) * (0.28 + 0.72 * dayVis));
 
-        // 2) 중하층 드라마틱 여명 구름띠 (Stratocumulus + 불타는 아랫면 골든 라이닝)
+        // 2) 중하층 드라마틱 여명 구름띠 (Stratocumulus + 불타는 붉은 아랫면)
         vec2 uvLo = dir.xz / (dir.y + 0.145) * vec2(0.95, 1.58) + vec2(-uTime * 0.011, uTime * 0.004);
         float cLo = fbm(uvLo + vec2(2.4, -1.3));
         float cLit = fbm(uvLo + vec2(2.4, -1.3) + sDir.xz * 0.14);
         float loMask = smoothstep(0.47, 0.77, cLo) * smoothstep(0.02, 0.105, h) * (1.0 - smoothstep(0.38, 0.78, h));
 
         float rim = clamp((cLo - cLit) * 3.1 + 0.52, 0.0, 1.0);
-        float backLit = pow(max(sunDot, 0.0001), 2.6);
-        vec3 cloudDark = mix(uTopColor * 0.78, uMidColor * 0.68, 0.55);
-        vec3 cloudFire = mix(vec3(0.95, 0.36, 0.30), uSunColor * 1.24, 0.45 + 0.55 * backLit);
+        float backLit = pow(max(sunDot, 0.0001), 2.4);
+        vec3 cloudDark = mix(uTopColor * 0.76, uMidColor * 0.66, 0.55);
+        vec3 cloudFire = mix(vec3(0.96, 0.22, 0.14), mix(uSunColor, vec3(1.0, 0.34, 0.12), lowSunRed * 0.55) * 1.26, 0.45 + 0.55 * backLit);
         float glowAmt = clamp(rim * (0.36 + 0.85 * backLit) + (1.0 - smoothstep(0.48, 0.80, cLo)) * 0.42, 0.0, 1.0);
         vec3 loCol = mix(cloudDark, cloudFire, glowAmt * smoothstep(-0.08, 0.04, sunElev));
         loCol *= mix(0.20, 1.06, dayVis);
-        float transFade = 1.0 - smoothstep(0.9965, 0.9992, sunDot) * 0.48;
-        col = mix(col, loCol, loMask * 0.72 * transFade * (0.30 + 0.70 * dayVis));
+        // 태양 바로 앞에서는 구름이 태양 본체를 가리지 않도록 부드럽게 걷어줌
+        col = mix(col, loCol, loMask * 0.70 * (1.0 - sunCenterClear * 0.82) * (0.30 + 0.70 * dayVis));
       }
 
       if (dir.y < 0.0) {
@@ -6942,15 +6955,17 @@
       refl = mix(refl, mix(uSkyHorizon, uSunColor, 0.58) * 1.08, smoothstep(0.49, 0.80, rc) * 0.45 * dayVis);
       vec3 col = mix(waterCol, refl, clamp(fres * 0.68 + 0.08, 0.0, 0.74));
 
-      // 황금·코랄 보케 윤슬 (넓은 노을 띠 + 부서지는 스파클 파편)
+      // 진홍·황금 보케 윤슬 (저고도 일출 시 붉은 빛기둥이 수평선 태양 위치로 선명하게 연결)
+      float lowSunSea = 1.0 - smoothstep(0.01, 0.16, L.y);
       vec3 H = normalize(L + V);
       float ndh = max(dot(N, H), 0.0001);
-      float sunBroad = pow(ndh, 24.0) * 0.52;
-      float sunMid = pow(ndh, 110.0) * 1.35;
+      float sunBroad = pow(ndh, 24.0) * 0.50;
+      float sunMid = pow(ndh, 118.0) * 1.42;
       float facet = smoothstep(0.60, 0.86, noise(p * 1.65 + vec2(uTime * 0.24, -uTime * 0.72)) * 0.55 + noise(p * 3.8 - vec2(uTime * 0.38, uTime * 0.96)) * 0.45);
       float bokeh = pow(ndh, 260.0) * (1.2 + facet * 3.8) + pow(ndh, 48.0) * facet * 1.45;
-      vec3 glitterCol = mix(uSunColor, vec3(1.0, 0.94, 0.78), clamp(facet * 0.7, 0.0, 1.0));
-      col += (mix(uSkyHorizon, uSunColor, 0.55) * sunBroad + glitterCol * (sunMid + bokeh)) * mix(0.20, 1.0, dayVis);
+      vec3 seaSunBase = mix(uSunColor, vec3(1.0, 0.28, 0.09), lowSunSea * 0.58);
+      vec3 glitterCol = mix(seaSunBase, vec3(1.0, 0.86, 0.56), clamp(facet * (0.7 - lowSunSea * 0.22), 0.0, 1.0));
+      col += (mix(uSkyHorizon, seaSunBase, 0.62) * sunBroad + glitterCol * (sunMid + bokeh)) * mix(0.20, 1.0, dayVis);
 
       // 원거리 수평선 대기 원근(하늘·태양 글로우와 경계 없이 녹아들도록 방향성 산란 결합)
       float dist = length(cameraPosition - vWorldPos);
@@ -12688,12 +12703,12 @@
         ) {
           sunriseScenario.creditAge += dt;
           const age = sunriseScenario.creditAge;
-          if (age < 2.2) {
-            targetCamZoom = smoothstep(0.0, 2.2, age);
-          } else if (age < 7.8) {
+          if (age < 1.4) {
+            targetCamZoom = smoothstep(0.0, 1.4, age);
+          } else if (age < 2.9) {
             targetCamZoom = 1.0;
-          } else if (age < 14.8) {
-            targetCamZoom = 1.0 - smoothstep(7.8, 14.8, age);
+          } else if (age < 4.7) {
+            targetCamZoom = 1.0 - smoothstep(2.9, 4.7, age);
           } else {
             targetCamZoom = 0.0;
           }
@@ -12701,7 +12716,7 @@
         creditCamZoomAmt = lerp(
           creditCamZoomAmt,
           targetCamZoom,
-          clamp(dt * 2.2, 0, 1),
+          clamp(dt * 2.8, 0, 1),
         );
 
         if (!sunriseScenario.active) return;
@@ -14508,31 +14523,31 @@
       const cNightSun = new THREE.Color(0x283e63);
       const cNightFog = new THREE.Color(0x0f182c);
 
-      // 5-스톱 해외 명소풍 시네마틱 일출 팔레트 (여명 -> 불타는 오메가 일출 -> 황금 일출 절정 -> 일출 마무리 -> 짧은 화사한 아침)
+      // 5-스톱 해외 명소풍 시네마틱 일출 팔레트 (여명 -> 불타는 붉은 오메가 일출 -> 황금·진홍 절정 -> 일출 마무리 -> 짧은 화사한 아침)
       const cStops = [
         {
           p: 0.0,
-          top: new THREE.Color(0x0d1530),
-          mid: new THREE.Color(0x462d5a),
-          hor: new THREE.Color(0xd95548),
-          sun: new THREE.Color(0xff7e4a),
-          fog: new THREE.Color(0x312947),
+          top: new THREE.Color(0x0b122b),
+          mid: new THREE.Color(0x462850),
+          hor: new THREE.Color(0xc93a32),
+          sun: new THREE.Color(0xff4d24),
+          fog: new THREE.Color(0x31233e),
         },
         {
           p: 0.24,
-          top: new THREE.Color(0x192a58),
-          mid: new THREE.Color(0xc44b66),
-          hor: new THREE.Color(0xff8838),
-          sun: new THREE.Color(0xffbe58),
-          fog: new THREE.Color(0x8f4e59),
+          top: new THREE.Color(0x162552),
+          mid: new THREE.Color(0xb83850),
+          hor: new THREE.Color(0xf05226),
+          sun: new THREE.Color(0xff6b2b),
+          fog: new THREE.Color(0x883d46),
         },
         {
           p: 0.58,
-          top: new THREE.Color(0x234584),
-          mid: new THREE.Color(0xe07462),
-          hor: new THREE.Color(0xffbe72),
-          sun: new THREE.Color(0xffd78c),
-          fog: new THREE.Color(0xba8272),
+          top: new THREE.Color(0x22417f),
+          mid: new THREE.Color(0xd95f4e),
+          hor: new THREE.Color(0xff9c56),
+          sun: new THREE.Color(0xffad52),
+          fog: new THREE.Color(0xb47362),
         },
         {
           p: 0.86,
