@@ -6,6 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, viewport-fit=cover"
     />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
     <title>정동진역 새해 일출 3D 메타공간</title>
     <meta
       name="description"
@@ -105,6 +106,7 @@
           sans-serif;
         user-select: none;
         touch-action: none;
+        overscroll-behavior: none;
       }
 
       #canvas-wrap {
@@ -419,7 +421,7 @@
         top: 76px;
         left: 50%;
         transform: translateX(-50%);
-        z-index: 90;
+        z-index: 88;
         pointer-events: none;
         display: flex;
         flex-direction: column;
@@ -635,8 +637,8 @@
           gap: 8px;
         }
         .left-col {
-          width: 162px;
-          max-width: 48vw;
+          width: 150px;
+          max-width: 46vw;
           gap: 5px;
           flex: 0 0 auto;
         }
@@ -666,7 +668,7 @@
         }
         .ctrl-row {
           gap: 4px;
-          flex-wrap: nowrap;
+          flex-wrap: wrap;
         }
         .ctrl-btn {
           height: 30px;
@@ -791,7 +793,7 @@
       .fade-curtain {
         position: fixed;
         inset: 0;
-        z-index: 90;
+        z-index: 95;
         background: #060910;
         opacity: 0;
         pointer-events: none;
@@ -1321,6 +1323,9 @@
       }
       .settings-panel {
         width: min(92vw, 340px);
+        max-height: calc(100dvh - 24px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         border-radius: 18px;
         padding: 18px 18px 16px;
         color: #f8fafc;
@@ -1564,6 +1569,169 @@
         font-size: 10.5px;
         color: #94a3b8;
         line-height: 1.4;
+      }
+
+      /* 좁은 세로 모바일: 상단 가로/세로 전환 버튼과 승차권 키커 겹침 방지 */
+      @media (max-width: 520px) {
+        .ticket-kicker {
+          margin-top: 40px;
+          font-size: 11px;
+          padding: 4px 11px;
+        }
+      }
+
+      /* 낮은 가로 모바일(예: 844x390, 667x375): 컴팩트 HUD·오버레이 레이아웃 */
+      @media (max-height: 500px) {
+        .hud {
+          padding: max(8px, env(safe-area-inset-top))
+            max(10px, env(safe-area-inset-right))
+            max(8px, env(safe-area-inset-bottom))
+            max(10px, env(safe-area-inset-left));
+        }
+        .left-col {
+          width: 164px;
+          gap: 4px;
+        }
+        .status-card {
+          padding: 5px 8px;
+        }
+        .status-top {
+          font-size: 9.5px;
+          padding: 1px 6px;
+        }
+        .zone-name {
+          font-size: 12.5px;
+        }
+        .sound-mini {
+          display: none;
+        }
+        .time-panel {
+          padding: 4px 7px;
+          gap: 4px;
+        }
+        .time-play-btn {
+          width: 22px;
+          height: 22px;
+          font-size: 9.5px;
+        }
+        .time-label {
+          font-size: 10px;
+          min-width: 26px;
+        }
+        .ctrl-row {
+          gap: 4px;
+        }
+        .ctrl-btn {
+          height: 30px;
+          padding: 0 8px;
+          font-size: 10.5px;
+          border-width: 2.5px;
+          box-shadow: 0 3px 0 var(--ht-ink);
+        }
+        .ctrl-btn.icon-btn {
+          width: 30px;
+          padding: 0;
+        }
+        .ctrl-btn.icon-btn svg {
+          width: 15px;
+          height: 15px;
+        }
+        .joystick-wrap {
+          width: 82px;
+          height: 82px;
+          margin-bottom: 4px;
+          border-width: 3px;
+          box-shadow: 0 4px 0 var(--ht-ink);
+        }
+        .joystick-knob {
+          width: 34px;
+          height: 34px;
+          border-width: 2.5px;
+        }
+        .joystick-hint,
+        .hint-right {
+          display: none;
+        }
+        .nav-cta {
+          height: 34px;
+          padding: 0 12px;
+          font-size: 11.5px;
+          border-width: 2.5px;
+          box-shadow: 0 3px 0 var(--ht-ink);
+        }
+        .banner-wrap {
+          top: 58px;
+        }
+        .ticket-overlay {
+          padding: max(10px, env(safe-area-inset-top)) 14px
+            max(10px, env(safe-area-inset-bottom));
+        }
+        .ticket-kicker {
+          font-size: 11px;
+          padding: 3px 11px;
+        }
+        .ticket-actions {
+          width: min(460px, 92vw);
+          flex-direction: row;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 6px;
+        }
+        .ticket-actions > div {
+          width: 100%;
+          font-size: 10.5px !important;
+          margin-bottom: 0 !important;
+        }
+        .ticket-cta-primary,
+        .ticket-cta-secondary {
+          flex: 1 1 150px;
+          min-height: 38px;
+          padding: 6px 12px;
+          font-size: 13px;
+        }
+        .intro-hud {
+          padding: max(8px, env(safe-area-inset-top))
+            max(10px, env(safe-area-inset-right))
+            max(10px, env(safe-area-inset-bottom))
+            max(10px, env(safe-area-inset-left));
+        }
+        .intro-route-card {
+          padding: 5px 9px;
+          min-width: 145px;
+        }
+        .intro-seg-label {
+          font-size: 12.5px;
+        }
+        .intro-skip-btn {
+          height: 30px;
+          padding: 0 10px;
+          font-size: 11px;
+        }
+        .intro-announce-bar {
+          font-size: 11.5px;
+          padding: 6px 10px;
+        }
+        .disembark-btn {
+          min-height: 40px;
+          padding: 8px 18px;
+          font-size: 14px;
+        }
+        .intro-hint {
+          font-size: 10px;
+        }
+        .orient-hero {
+          padding: 0 2px 10px;
+        }
+        .orient-badge-icon {
+          width: 40px;
+          height: 40px;
+          margin-bottom: 8px;
+        }
+        .orient-sound-tip {
+          margin-top: 6px;
+          padding: 4px 9px;
+          font-size: 11px;
+        }
       }
     </style>
     <script type="importmap">
@@ -2122,6 +2290,30 @@
       renderer.shadowMap.needsUpdate = true;
       wrap.appendChild(renderer.domElement);
 
+      let webglContextLost = false;
+      renderer.domElement.addEventListener(
+        "webglcontextlost",
+        (e) => {
+          e.preventDefault();
+          webglContextLost = true;
+        },
+        false,
+      );
+      renderer.domElement.addEventListener(
+        "webglcontextrestored",
+        () => {
+          webglContextLost = false;
+          if (APP_MODE === "explore") {
+            lastLightSunP = -1;
+            applySunriseLighting(sunProgress);
+            updateEnvironmentIBL(sunProgress, true);
+            renderer.shadowMap.needsUpdate = true;
+          }
+          handleViewportResize();
+        },
+        false,
+      );
+
       const scene = new THREE.Scene();
       const fog = new THREE.FogExp2(0x1f2842, 0.0068);
       scene.fog = fog;
@@ -2291,6 +2483,7 @@
         if (isColor) {
           tex.colorSpace = THREE.SRGBColorSpace;
           registerKorailRefresh(() => {
+            if (tex.userData && tex.userData._disposed) return;
             ctx.clearRect(0, 0, w, h);
             drawFn(ctx, w, h);
             tex.needsUpdate = true;
@@ -9121,8 +9314,10 @@
 
       function updateKtx(dt) {
         if (!ktx.active) {
-          ktx.timer -= dt;
-          if (ktx.timer <= 0) startKtx();
+          if (!sunriseScenario.active && !disembarkCinematic.active) {
+            ktx.timer -= dt;
+            if (ktx.timer <= 0) startKtx();
+          }
         } else if (ktx.phase === "announcing") {
           ktx.phaseElapsed += dt;
           // 코레일풍 4음 차임벨(~1.34초)이 끝난 직후 1회 안내방송 시작
@@ -13834,8 +14029,14 @@
         tapDownTime = 0,
         tapMoved = false;
 
+      const activeLookPointers = new Set();
       wrap.addEventListener("pointerdown", (e) => {
         ensureAudioUnlocked();
+        activeLookPointers.add(e.pointerId);
+        if (activeLookPointers.size > 1) {
+          tapMoved = true;
+          return;
+        }
         lookPointerId = e.pointerId;
         lastLookX = e.clientX;
         lastLookY = e.clientY;
@@ -13843,7 +14044,9 @@
         tapDownY = e.clientY;
         tapDownTime = performance.now();
         tapMoved = false;
-        wrap.setPointerCapture(e.pointerId);
+        try {
+          wrap.setPointerCapture(e.pointerId);
+        } catch (err) {}
       });
       wrap.addEventListener("pointermove", (e) => {
         if (e.pointerId !== lookPointerId) return;
@@ -13909,6 +14112,7 @@
         }
       });
       function endLook(e) {
+        activeLookPointers.delete(e.pointerId);
         if (e.pointerId !== lookPointerId) return;
         const elapsedMs = performance.now() - tapDownTime;
         const isShortTap =
@@ -13918,7 +14122,8 @@
           APP_MODE === "explore" &&
           player.viewMode !== "drone" &&
           !disembarkCinematic.active &&
-          !(settingsBackdrop && settingsBackdrop.classList.contains("is-open"));
+          !(settingsBackdrop && settingsBackdrop.classList.contains("is-open")) &&
+          !(orientBackdrop && orientBackdrop.classList.contains("is-open"));
         lookPointerId = null;
         if (isShortTap) {
           startTapMoveFromPointer(e.clientX, e.clientY);
@@ -13930,14 +14135,22 @@
       // 키보드 이동
       const keys = {};
       window.addEventListener("keydown", (e) => {
-        if (
-          e.code === "Escape" &&
-          settingsBackdrop &&
-          settingsBackdrop.classList.contains("is-open")
-        ) {
-          closeSettings();
-          return;
+        const orientOpen =
+          orientBackdrop && orientBackdrop.classList.contains("is-open");
+        const settingsOpen =
+          settingsBackdrop && settingsBackdrop.classList.contains("is-open");
+        if (e.code === "Escape") {
+          if (orientOpen) {
+            markOrientPromptDone();
+            closeOrientPrompt();
+            return;
+          }
+          if (settingsOpen) {
+            closeSettings();
+            return;
+          }
         }
+        if (orientOpen || settingsOpen) return;
         keys[e.code] = true;
         if (e.code === "KeyV" && APP_MODE === "explore") toggleViewMode();
       });
@@ -13972,7 +14185,9 @@
         joy.active = true;
         joy.pointerId = e.pointerId;
         joyWrap.classList.add("is-dragging");
-        joyWrap.setPointerCapture(e.pointerId);
+        try {
+          joyWrap.setPointerCapture(e.pointerId);
+        } catch (err) {}
         updateJoystickFromEvent(e);
       });
       joyWrap.addEventListener("pointermove", (e) => {
@@ -13990,6 +14205,18 @@
       }
       joyWrap.addEventListener("pointerup", endJoy);
       joyWrap.addEventListener("pointercancel", endJoy);
+
+      function resetTransientInputs() {
+        for (const k in keys) keys[k] = false;
+        joy.active = false;
+        joy.pointerId = null;
+        joy.x = 0;
+        joy.y = 0;
+        joyKnob.style.transform = "translate(0px, 0px)";
+        joyWrap.classList.remove("is-dragging");
+        lookPointerId = null;
+        activeLookPointers.clear();
+      }
 
       /* =========================================================
        * 9. 거리 비례 5채널 공간 사운드 엔진 (100% Web Audio API)
@@ -14337,14 +14564,14 @@
           });
         },
 
-        stopAnnouncement() {
+        stopAnnouncement(keepGreeting = false) {
           if (this.activeAnnounce) {
             try {
               this.activeAnnounce.src.stop();
             } catch (e) {}
             this.activeAnnounce = null;
           }
-          if (this.activeGreeting) {
+          if (!keepGreeting && this.activeGreeting) {
             try {
               this.activeGreeting.src.stop();
             } catch (e) {}
@@ -14426,7 +14653,8 @@
 
         playAnnouncement(trackIdx) {
           if (!this.enabled || this.isBackgrounded || document.hidden) return;
-          this.stopAnnouncement();
+          if (this.activeGreeting) return;
+          this.stopAnnouncement(true);
           const key = trackIdx === 0 ? "up" : "down";
           const dist = Math.hypot(player.x, player.z + 16);
           const vol = clamp(1 - dist / 68, 0.22, 1.0);
@@ -15004,7 +15232,7 @@
           this.lastBarTrain = lerp(this.lastBarTrain, trainProx, 0.2);
           this.lastBarSt = lerp(this.lastBarSt, stProx, 0.15);
 
-          if (APP_MODE === "explore") {
+          if (APP_MODE === "explore" && !IS_MOBILE) {
             const pSea = Math.round(this.lastBarSea * 100);
             const pTrain = Math.round(this.lastBarTrain * 100);
             const pSt = Math.round(this.lastBarSt * 100);
@@ -15213,8 +15441,12 @@
 
       // 모바일 탭 전환 · 앱 백그라운드 · 화면 잠금 시 즉시 음소거 & AudioContext/TTS 중단
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) audio.suspendForBackground();
-        else audio.resumeFromBackground();
+        if (document.hidden) {
+          resetTransientInputs();
+          audio.suspendForBackground();
+        } else {
+          audio.resumeFromBackground();
+        }
       });
       window.addEventListener("pagehide", () => audio.suspendForBackground());
       window.addEventListener("pageshow", () => {
@@ -15225,6 +15457,7 @@
         if (!document.hidden) audio.resumeFromBackground();
       });
       window.addEventListener("blur", () => {
+        resetTransientInputs();
         if (document.hidden) audio.suspendForBackground();
       });
 
@@ -15256,10 +15489,18 @@
         }, ms);
       }
 
-      soundBtn.addEventListener("click", () => {
+      function toggleSoundFromButton(e) {
+        if (e && typeof e.stopPropagation === "function") e.stopPropagation();
+        setIosPlaybackAudioSession();
         autoSoundTried = true;
-        audio.setEnabled(!audio.enabled);
-      });
+        unlockTts();
+        const next = !audio.enabled;
+        audio.setEnabled(next);
+        if (next && audio.ready && audio.ctx) {
+          playSilentUnlockBuffer(audio.ctx);
+        }
+      }
+      soundBtn.addEventListener("click", toggleSoundFromButton);
       ktxBtn.addEventListener("click", () => {
         ensureAudioUnlocked();
         startKtx();
@@ -16497,6 +16738,8 @@
         invGain: null,
         invOsc: null,
         tunnelGain: null,
+        sources: [],
+        nodes: [],
         init() {
           if (this.ready || !audio.ready || !audio.ctx) return;
           const ctx = audio.ctx;
@@ -16550,6 +16793,8 @@
           this.invOsc = invOsc;
           this.invGain = invGain;
           this.tunnelGain = tunnelGain;
+          this.sources = [rollSrc, invOsc, tSrc];
+          this.nodes = [rollLpf, rollGain, invBp, invGain, tBp, tunnelGain];
           this.ready = true;
 
           // 추후 내장 MP3가 채워지면 자동 디코딩
@@ -16652,6 +16897,36 @@
               g.gain.setTargetAtTime(0, now, 0.02);
             }
           });
+        },
+        dispose() {
+          this.silence();
+          if (this.sources) {
+            this.sources.forEach((s) => {
+              if (!s) return;
+              try {
+                s.stop();
+              } catch (e) {}
+              try {
+                s.disconnect();
+              } catch (e) {}
+            });
+            this.sources = [];
+          }
+          if (this.nodes) {
+            this.nodes.forEach((n) => {
+              if (!n) return;
+              try {
+                n.disconnect();
+              } catch (e) {}
+            });
+            this.nodes = [];
+          }
+          this.rollGain = null;
+          this.rollLpf = null;
+          this.invGain = null;
+          this.invOsc = null;
+          this.tunnelGain = null;
+          this.ready = false;
         },
       };
 
@@ -19145,6 +19420,8 @@
         };
         updateLedBoard("06:56", "서울 출발 · 정동진행", 0);
         registerKorailRefresh(() => {
+          if (!introCabin || (ledTex.userData && ledTex.userData._disposed))
+            return;
           lastLedKey = "";
           updateLedBoard(
             driveState.clockStr,
@@ -19394,6 +19671,16 @@
             }
           });
         }
+        const texSlots = [
+          "map",
+          "emissiveMap",
+          "normalMap",
+          "roughnessMap",
+          "metalnessMap",
+          "bumpMap",
+          "alphaMap",
+          "aoMap",
+        ];
         root.traverse((obj) => {
           if (skipSet.has(obj)) return;
           if (obj.geometry) obj.geometry.dispose();
@@ -19402,8 +19689,14 @@
               ? obj.material
               : [obj.material];
             arr.forEach((m) => {
-              if (m.map) m.map.dispose();
-              if (m.emissiveMap) m.emissiveMap.dispose();
+              for (let i = 0; i < texSlots.length; i++) {
+                const tex = m[texSlots[i]];
+                if (tex && typeof tex.dispose === "function") {
+                  tex.userData = tex.userData || {};
+                  tex.userData._disposed = true;
+                  tex.dispose();
+                }
+              }
               m.dispose();
             });
           }
@@ -20169,100 +20462,109 @@
         canvas.height = h;
         const ctx = canvas.getContext("2d");
 
-        const parchment = "#f6efe0",
-          ink = "#1b1817",
-          blue = "#16489a",
-          yellow = "#f1b91e",
-          muted = "#5b554e";
-        ctx.fillStyle = parchment;
-        ctx.fillRect(0, 0, w, h);
+        const drawTicketFront = () => {
+          ctx.clearRect(0, 0, w, h);
+          const parchment = "#f6efe0",
+            ink = "#1b1817",
+            blue = "#16489a",
+            yellow = "#f1b91e",
+            muted = "#5b554e";
+          ctx.fillStyle = parchment;
+          ctx.fillRect(0, 0, w, h);
 
-        ctx.fillStyle = blue;
-        ctx.fillRect(0, 0, w, 108);
-        ctx.fillStyle = ink;
-        ctx.fillRect(0, 108, w, 8);
-
-        ctx.fillStyle = "#ffffff";
-        ctx.font = `italic 900 44px ${KORAIL_FONT}`;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "middle";
-        ctx.fillText("KORAIL", 44, 56);
-
-        ctx.fillStyle = yellow;
-        ctx.font = `bold 30px ${KORAIL_FONT}`;
-        ctx.textAlign = "right";
-        ctx.fillText("KTX-이음 801 · 일반실", w - 44, 56);
-
-        ctx.fillStyle = ink;
-        ctx.font = `900 72px ${KORAIL_FONT}`;
-        ctx.textAlign = "center";
-        ctx.fillText("서울", 200, 212);
-        ctx.fillText("정동진", w - 200, 212);
-
-        ctx.fillStyle = muted;
-        ctx.font = `bold 28px ${KORAIL_FONT}`;
-        ctx.fillText("06:00 출발", 200, 274);
-        ctx.fillText("08:12 도착", w - 200, 274);
-
-        ctx.fillStyle = blue;
-        ctx.font = `bold 28px ${KORAIL_FONT}`;
-        ctx.fillText("강릉선", w / 2, 184);
-
-        ctx.fillRect(360, 212, w - 740, 10);
-        ctx.beginPath();
-        ctx.moveTo(w - 350, 217);
-        ctx.lineTo(w - 388, 194);
-        ctx.lineTo(w - 388, 240);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.font = `bold 26px ${KORAIL_FONT}`;
-        ctx.fillText("하행", w / 2, 256);
-
-        ctx.save();
-        ctx.strokeStyle = "rgba(27,24,23,0.35)";
-        ctx.lineWidth = 4;
-        ctx.setLineDash([12, 10]);
-        ctx.beginPath();
-        ctx.moveTo(44, 326);
-        ctx.lineTo(w - 44, 326);
-        ctx.stroke();
-        ctx.restore();
-
-        [
-          { label: "타는 곳", val: "5번", x: 180 },
-          { label: "호차", val: "3호차", x: w / 2 },
-          { label: "좌석", val: "7A (창측)", x: w - 180 },
-        ].forEach(({ label, val, x }) => {
-          ctx.fillStyle = muted;
-          ctx.font = `bold 26px ${KORAIL_FONT}`;
-          ctx.fillText(label, x, 372);
+          ctx.fillStyle = blue;
+          ctx.fillRect(0, 0, w, 108);
           ctx.fillStyle = ink;
-          ctx.font = `900 42px ${KORAIL_FONT}`;
-          ctx.fillText(val, x, 424);
-        });
+          ctx.fillRect(0, 108, w, 8);
 
-        ctx.fillStyle = "#ede3cf";
-        ctx.fillRect(0, h - 86, w, 86);
-        ctx.fillStyle = ink;
-        ctx.fillRect(0, h - 86, w, 6);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `italic 900 44px ${KORAIL_FONT}`;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText("KORAIL", 44, 56);
 
-        ctx.fillStyle = ink;
-        ctx.font = `bold 28px ${KORAIL_FONT}`;
-        ctx.textAlign = "left";
-        ctx.fillText("2027.01.01 (금)", 44, h - 42);
+          ctx.fillStyle = yellow;
+          ctx.font = `bold 30px ${KORAIL_FONT}`;
+          ctx.textAlign = "right";
+          ctx.fillText("KTX-이음 801 · 일반실", w - 44, 56);
 
-        ctx.textAlign = "right";
-        ctx.fillStyle = blue;
-        ctx.fillText("No. 801-0307A", w - 44, h - 42);
+          ctx.fillStyle = ink;
+          ctx.font = `900 72px ${KORAIL_FONT}`;
+          ctx.textAlign = "center";
+          ctx.fillText("서울", 200, 212);
+          ctx.fillText("정동진", w - 200, 212);
 
-        ctx.strokeStyle = ink;
-        ctx.lineWidth = 20;
-        ctx.strokeRect(10, 10, w - 20, h - 20);
+          ctx.fillStyle = muted;
+          ctx.font = `bold 28px ${KORAIL_FONT}`;
+          ctx.fillText("06:00 출발", 200, 274);
+          ctx.fillText("08:12 도착", w - 200, 274);
 
+          ctx.fillStyle = blue;
+          ctx.font = `bold 28px ${KORAIL_FONT}`;
+          ctx.fillText("강릉선", w / 2, 184);
+
+          ctx.fillRect(360, 212, w - 740, 10);
+          ctx.beginPath();
+          ctx.moveTo(w - 350, 217);
+          ctx.lineTo(w - 388, 194);
+          ctx.lineTo(w - 388, 240);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.font = `bold 26px ${KORAIL_FONT}`;
+          ctx.fillText("하행", w / 2, 256);
+
+          ctx.save();
+          ctx.strokeStyle = "rgba(27,24,23,0.35)";
+          ctx.lineWidth = 4;
+          ctx.setLineDash([12, 10]);
+          ctx.beginPath();
+          ctx.moveTo(44, 326);
+          ctx.lineTo(w - 44, 326);
+          ctx.stroke();
+          ctx.restore();
+
+          [
+            { label: "타는 곳", val: "5번", x: 180 },
+            { label: "호차", val: "3호차", x: w / 2 },
+            { label: "좌석", val: "7A (창측)", x: w - 180 },
+          ].forEach(({ label, val, x }) => {
+            ctx.fillStyle = muted;
+            ctx.font = `bold 26px ${KORAIL_FONT}`;
+            ctx.fillText(label, x, 372);
+            ctx.fillStyle = ink;
+            ctx.font = `900 42px ${KORAIL_FONT}`;
+            ctx.fillText(val, x, 424);
+          });
+
+          ctx.fillStyle = "#ede3cf";
+          ctx.fillRect(0, h - 86, w, 86);
+          ctx.fillStyle = ink;
+          ctx.fillRect(0, h - 86, w, 6);
+
+          ctx.fillStyle = ink;
+          ctx.font = `bold 28px ${KORAIL_FONT}`;
+          ctx.textAlign = "left";
+          ctx.fillText("2027.01.01 (금)", 44, h - 42);
+
+          ctx.textAlign = "right";
+          ctx.fillStyle = blue;
+          ctx.fillText("No. 801-0307A", w - 44, h - 42);
+
+          ctx.strokeStyle = ink;
+          ctx.lineWidth = 20;
+          ctx.strokeRect(10, 10, w - 20, h - 20);
+        };
+
+        drawTicketFront();
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        registerKorailRefresh(() => {
+          if (tex.userData && tex.userData._disposed) return;
+          drawTicketFront();
+          tex.needsUpdate = true;
+        });
         return tex;
       }
 
@@ -20273,23 +20575,34 @@
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#ede3cf";
-        ctx.fillRect(0, 0, w, h);
-        ctx.fillStyle = "#1b1817";
-        ctx.fillRect(0, 80, w, 64);
-        for (let x = 220; x < w - 220; x += 14) {
-          const barW = (x * 7) % 10 > 4 ? 8 : 4;
-          ctx.fillRect(x, 220, barW, 140);
-        }
-        ctx.font = `bold 30px "KORAIL", "KorailRoundGothic", monospace`;
-        ctx.textAlign = "center";
-        ctx.fillText("KORAIL-KTX-EUM-801-20270101", w / 2, 412);
-        ctx.strokeStyle = "#1b1817";
-        ctx.lineWidth = 20;
-        ctx.strokeRect(10, 10, w - 20, h - 20);
+
+        const drawTicketBack = () => {
+          ctx.clearRect(0, 0, w, h);
+          ctx.fillStyle = "#ede3cf";
+          ctx.fillRect(0, 0, w, h);
+          ctx.fillStyle = "#1b1817";
+          ctx.fillRect(0, 80, w, 64);
+          for (let x = 220; x < w - 220; x += 14) {
+            const barW = (x * 7) % 10 > 4 ? 8 : 4;
+            ctx.fillRect(x, 220, barW, 140);
+          }
+          ctx.font = `bold 30px "KORAIL", "KorailRoundGothic", monospace`;
+          ctx.textAlign = "center";
+          ctx.fillText("KORAIL-KTX-EUM-801-20270101", w / 2, 412);
+          ctx.strokeStyle = "#1b1817";
+          ctx.lineWidth = 20;
+          ctx.strokeRect(10, 10, w - 20, h - 20);
+        };
+
+        drawTicketBack();
         const tex = new THREE.CanvasTexture(canvas);
         tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
+        tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+        registerKorailRefresh(() => {
+          if (tex.userData && tex.userData._disposed) return;
+          drawTicketBack();
+          tex.needsUpdate = true;
+        });
         return tex;
       }
 
@@ -20382,13 +20695,13 @@
         guideLine.position.set(0, 0.01, 2.5);
         group.add(guideLine);
 
-        // 2. 초대형 디지털 열차출발안내 전광판 (모바일 0.65배 해상도 스케일로 GPU 업로드 약 58% 절감, 시계만 부분 갱신)
+        // 2. 초대형 디지털 열차출발안내 전광판 (모바일 0.8배 해상도 스케일, 시계만 부분 갱신)
         const boardW = 14.8,
           boardH = 4.35,
           boardY = 5.95,
           boardZ = -6.0;
         let clockSec = 12;
-        const boardScale = IS_MOBILE ? 0.65 : 1.0;
+        const boardScale = IS_MOBILE ? 0.8 : 1.0;
         const boardCanvas = document.createElement("canvas");
         boardCanvas.width = Math.round(2048 * boardScale);
         boardCanvas.height = Math.round(610 * boardScale);
@@ -20398,18 +20711,23 @@
         const boardTex = new THREE.CanvasTexture(boardCanvas);
         boardTex.colorSpace = THREE.SRGBColorSpace;
         registerKorailRefresh(() => {
+          if (boardTex.userData && boardTex.userData._disposed) return;
           boardCtx.setTransform(boardScale, 0, 0, boardScale, 0, 0);
           drawSeoulStationBoard(boardCtx, clockSec);
           boardTex.needsUpdate = true;
         });
-        boardTex.anisotropy = IS_MOBILE ? 4 : 8;
+        boardTex.anisotropy = Math.min(
+          IS_MOBILE ? 4 : 8,
+          renderer.capabilities.getMaxAnisotropy(),
+        );
 
         const boardScreenMat = new THREE.MeshStandardMaterial({
           map: boardTex,
           emissiveMap: boardTex,
           emissive: new THREE.Color("#ffffff"),
           emissiveIntensity: 1.05,
-          roughness: 0.2,
+          roughness: 0.62,
+          metalness: 0.0,
         });
 
         const boardCase = new THREE.Mesh(
@@ -21639,7 +21957,7 @@
 
           // 인트로 객실·씬·오디오 완전 정리
           disposeAllIntroResources();
-          introAudio.silence();
+          introAudio.dispose();
           audio.stopAnnouncement();
 
           // 2027 새해 일출 크레딧 텍스처 사전 초기화 (srcdoc 포함 지연 업로드 누락 방지)
@@ -21724,11 +22042,7 @@
       directEnterBtn.addEventListener("click", () => enterExploreMode(false));
       introSkipBtn.addEventListener("click", () => enterExploreMode(true));
       disembarkBtn.addEventListener("click", () => enterExploreMode(true));
-      introSoundBtn.addEventListener("click", () => {
-        ensureAudioUnlocked();
-        unlockTts();
-        audio.setEnabled(!audio.enabled);
-      });
+      introSoundBtn.addEventListener("click", toggleSoundFromButton);
 
       const tpvCamTarget = new THREE.Vector3();
       const droneLookTarget = new THREE.Vector3();
@@ -21741,7 +22055,7 @@
 
       function animate(nowMs = 0) {
         requestAnimationFrame(animate);
-        if (document.hidden) {
+        if (document.hidden || webglContextLost) {
           clock.getDelta();
           return;
         }
@@ -21874,22 +22188,35 @@
       introSoundBtn.title = soundBtn.title;
       animate();
 
-      window.addEventListener("resize", () => {
-        camera.aspect = window.innerWidth / window.innerHeight;
-        camera.fov = getTargetFov();
+      function handleViewportResize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        if (w <= 0 || h <= 0) return;
+        camera.aspect = w / h;
+        if (!disembarkCinematic.active) {
+          camera.fov = getTargetFov();
+        }
         camera.updateProjectionMatrix();
         if (concourseRig && concourseCamera) {
           concourseRig.setupCamera(concourseCamera);
         }
         if (introCamera) {
-          introCamera.aspect = window.innerWidth / window.innerHeight;
+          introCamera.aspect = w / h;
           introCamera.fov = getIntroFov();
           introCamera.updateProjectionMatrix();
         }
         renderer.setPixelRatio(currentDpr);
-        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setSize(w, h);
         syncOrientUi();
+      }
+      window.addEventListener("resize", handleViewportResize);
+      window.addEventListener("orientationchange", () => {
+        handleViewportResize();
+        setTimeout(handleViewportResize, 180);
       });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener("resize", handleViewportResize);
+      }
     </script>
   </body>
 </html>
