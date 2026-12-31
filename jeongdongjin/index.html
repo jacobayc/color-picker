@@ -12755,10 +12755,10 @@
           return;
         }
         if (APP_MODE === "riding" || APP_MODE === "arrived_wait") {
-          // 좌측(동해 바다) 창가 시야 클램핑 (-60° 복도 ~ +96° 창밖)
+          // 좌측(동해 바다) 창가 ~ 우측(복도 건너편 좌석/승객) 시야 클램핑 (-85° 우측 ~ +96° 창밖)
           introLook.yaw = clamp(
             introLook.yaw + lookSign * dx * sens,
-            -1.05,
+            -1.48,
             1.68,
           );
           introLook.pitch = clamp(
@@ -14467,22 +14467,26 @@
         const g = new THREE.Group();
         const wallMat = new THREE.MeshBasicMaterial({ color: 0x162238 });
         const trimMat = new THREE.MeshBasicMaterial({ color: 0xcbd5e1 });
+        const darkTrimMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
         const doorLeafMat = new THREE.MeshBasicMaterial({ color: 0x263854 });
+        const kickPlateMat = new THREE.MeshBasicMaterial({ color: 0x1c283d });
         const yellowMat = new THREE.MeshBasicMaterial({ color: 0xf4c430 });
         const glassMat = new THREE.MeshBasicMaterial({
-          color: 0x9ec5e6,
+          color: 0xdbeafe,
           transparent: true,
-          opacity: 0.24,
+          opacity: 0.14,
+          depthWrite: false,
         });
         const lampMat = new THREE.MeshBasicMaterial({ color: 0xffe8b8 });
+        const ledGreenMat = new THREE.MeshBasicMaterial({ color: 0x34d399 });
 
         // 출입구 개구부 크기 (가로 1.18m, 세로 1.72m — 열린 문 너머 해변·바다가 시원하게 보이도록 설계)
         const openW = 1.18;
         const openH = 1.72;
-        const panelW = 1.8;
-        const panelH = 2.6;
+        const panelW = 2.8;
+        const panelH = 3.6;
 
-        // 좌/우 객실 내벽 프레임
+        // 좌/우 객실 내벽 프레임 (뒤로 물러난 카메라에서도 빈 틈이 보이지 않도록 넉넉히 확장)
         const leftWall = new THREE.Mesh(
           new THREE.PlaneGeometry(panelW, panelH),
           wallMat,
@@ -14496,89 +14500,161 @@
 
         // 상/하단 헤더·발판 프레임
         const topWall = new THREE.Mesh(
-          new THREE.PlaneGeometry(openW + panelW * 2, 0.8),
+          new THREE.PlaneGeometry(openW + panelW * 2, 1.4),
           wallMat,
         );
-        topWall.position.set(0, openH / 2 + 0.4, 0);
+        topWall.position.set(0, openH / 2 + 0.7, 0);
         const topLamp = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.92, 0.065),
+          new THREE.PlaneGeometry(0.96, 0.065),
           lampMat,
         );
-        topLamp.position.set(0, openH / 2 + 0.08, -0.02);
+        topLamp.position.set(0, openH / 2 + 0.09, -0.02);
+        // 상단 슬라이딩 도어 레일 커버 & 상태 LED
+        const railCover = new THREE.Mesh(
+          new THREE.PlaneGeometry(openW * 1.9, 0.08),
+          darkTrimMat,
+        );
+        railCover.position.set(-openW * 0.35, openH / 2 + 0.16, -0.018);
+        const statusLed = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.08, 0.028),
+          ledGreenMat,
+        );
+        statusLed.position.set(openW / 2 - 0.12, openH / 2 + 0.16, -0.024);
 
         const bottomStep = new THREE.Mesh(
-          new THREE.PlaneGeometry(openW + panelW * 2, 0.6),
+          new THREE.PlaneGeometry(openW + panelW * 2, 1.2),
           wallMat,
         );
-        bottomStep.position.set(0, -(openH / 2 + 0.3), 0);
+        bottomStep.position.set(0, -(openH / 2 + 0.6), 0);
         const yellowEdge = new THREE.Mesh(
           new THREE.PlaneGeometry(openW, 0.055),
           yellowMat,
         );
-        yellowEdge.position.set(0, -(openH / 2 - 0.025), -0.02);
+        yellowEdge.position.set(0, -(openH / 2 - 0.028), -0.02);
 
         // 출입구 금속 테두리 몰딩
         const trimL = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.05, openH + 0.04),
+          new THREE.PlaneGeometry(0.055, openH + 0.06),
           trimMat,
         );
         trimL.position.set(-openW / 2, 0, -0.015);
         const trimR = trimL.clone();
         trimR.position.set(openW / 2, 0, -0.015);
         const trimT = new THREE.Mesh(
-          new THREE.PlaneGeometry(openW + 0.1, 0.05),
+          new THREE.PlaneGeometry(openW + 0.11, 0.055),
           trimMat,
         );
         trimT.position.set(0, openH / 2, -0.015);
 
         // 실제로 옆으로 스르르 열리는 객실 안쪽 슬라이딩 플러그 도어
+        // 중앙에 작고 동그란 창문(실제 관통 홀)을 뚫어 닫혀있거나 열리는 중에도 바깥 정동진 앞바다가 보이게 처리!
         const doorLeaf = new THREE.Group();
-        const leafBody = new THREE.Mesh(
-          new THREE.PlaneGeometry(openW + 0.04, openH + 0.02),
-          doorLeafMat,
-        );
-        const glassW = 0.38;
-        const glassH = 0.86;
+        const leafW = openW + 0.04;
+        const leafH = openH + 0.02;
+        const winCenterY = 0.28;
+        const winRx = 0.16;
+        const winRy = 0.22;
+
+        const doorShape = new THREE.Shape();
+        doorShape.moveTo(-leafW / 2, -leafH / 2);
+        doorShape.lineTo(leafW / 2, -leafH / 2);
+        doorShape.lineTo(leafW / 2, leafH / 2);
+        doorShape.lineTo(-leafW / 2, leafH / 2);
+        doorShape.closePath();
+
+        // 작고 둥근 타원형(KTX 출입문 창문 비율) 실제 관통 구멍
+        const winHole = new THREE.Path();
+        winHole.absellipse(0, winCenterY, winRx, winRy, 0, Math.PI * 2, true, 0);
+        doorShape.holes.push(winHole);
+
+        const leafBodyGeo = new THREE.ExtrudeGeometry(doorShape, {
+          depth: 0.036,
+          bevelEnabled: false,
+          curveSegments: 28,
+        });
+        const leafBody = new THREE.Mesh(leafBodyGeo, doorLeafMat);
+        leafBody.position.set(0, 0, -0.018);
+
+        // 투명 얇은 유리 광택 (구멍을 막지 않도록 낮은 투명도 + depthWrite: false)
+        const glassShape = new THREE.Shape();
+        glassShape.absellipse(0, 0, winRx, winRy, 0, Math.PI * 2, false, 0);
         const leafWin = new THREE.Mesh(
-          new THREE.PlaneGeometry(glassW, glassH),
+          new THREE.ShapeGeometry(glassShape, 28),
           glassMat,
         );
-        leafWin.position.set(0, 0.16, -0.01);
-        const winFrameT = new THREE.Mesh(
-          new THREE.PlaneGeometry(glassW + 0.05, 0.03),
-          trimMat,
+        leafWin.position.set(0, winCenterY, 0.0);
+
+        // 창문 고무 가스켓 & 메탈 베젤 링
+        const bezelOuter = new THREE.TorusGeometry(1, 0.095, 10, 32);
+        const winGasket = new THREE.Mesh(bezelOuter, darkTrimMat);
+        winGasket.scale.set(winRx + 0.012, winRy + 0.012, 0.55);
+        winGasket.position.set(0, winCenterY, -0.018);
+
+        const winRimGeo = new THREE.TorusGeometry(1, 0.038, 8, 32);
+        const winRim = new THREE.Mesh(winRimGeo, trimMat);
+        winRim.scale.set(winRx + 0.018, winRy + 0.018, 0.6);
+        winRim.position.set(0, winCenterY, -0.022);
+
+        // 하단 킥플레이트 & 노란 안전 띠
+        const kickPlate = new THREE.Mesh(
+          new THREE.PlaneGeometry(leafW - 0.02, 0.38),
+          kickPlateMat,
         );
-        winFrameT.position.set(0, 0.16 + glassH / 2, -0.012);
-        const winFrameB = winFrameT.clone();
-        winFrameB.position.set(0, 0.16 - glassH / 2, -0.012);
-        const winFrameL = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.03, glassH + 0.03),
-          trimMat,
-        );
-        winFrameL.position.set(-glassW / 2 - 0.01, 0.16, -0.012);
-        const winFrameR = winFrameL.clone();
-        winFrameR.position.set(glassW / 2 + 0.01, 0.16, -0.012);
+        kickPlate.position.set(0, -leafH / 2 + 0.19, -0.021);
         const leafStripe = new THREE.Mesh(
-          new THREE.PlaneGeometry(openW + 0.04, 0.05),
+          new THREE.PlaneGeometry(leafW, 0.048),
           yellowMat,
         );
-        leafStripe.position.set(0, -0.36, -0.01);
-        // 중앙 세로 손잡이
+        leafStripe.position.set(0, -0.28, -0.022);
+
+        // 측면 고무 패킹 & 브러시드 스틸 세로 손잡이 + 브래킷
+        const sealL = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.035, leafH),
+          darkTrimMat,
+        );
+        sealL.position.set(-leafW / 2 + 0.018, 0, -0.021);
+        const sealR = sealL.clone();
+        sealR.position.set(leafW / 2 - 0.018, 0, -0.021);
+
         const handleBar = new THREE.Mesh(
-          new THREE.PlaneGeometry(0.035, 0.48),
+          new THREE.BoxGeometry(0.026, 0.44, 0.022),
           trimMat,
         );
-        handleBar.position.set(openW * 0.34, -0.05, -0.014);
+        handleBar.position.set(openW * 0.34, -0.02, -0.032);
+        const hBracketT = new THREE.Mesh(
+          new THREE.BoxGeometry(0.038, 0.03, 0.028),
+          darkTrimMat,
+        );
+        hBracketT.position.set(openW * 0.34, 0.18, -0.026);
+        const hBracketB = hBracketT.clone();
+        hBracketB.position.set(openW * 0.34, -0.22, -0.026);
+
+        // 문 상단 코레일/열림 안내 버튼 디테일
+        const openBtnBezel = new THREE.Mesh(
+          new THREE.CircleGeometry(0.038, 20),
+          darkTrimMat,
+        );
+        openBtnBezel.position.set(openW * 0.34, -0.34, -0.022);
+        const openBtn = new THREE.Mesh(
+          new THREE.CircleGeometry(0.024, 20),
+          ledGreenMat,
+        );
+        openBtn.position.set(openW * 0.34, -0.34, -0.024);
 
         doorLeaf.add(
           leafBody,
           leafWin,
-          winFrameT,
-          winFrameB,
-          winFrameL,
-          winFrameR,
+          winGasket,
+          winRim,
+          kickPlate,
           leafStripe,
+          sealL,
+          sealR,
           handleBar,
+          hBracketT,
+          hBracketB,
+          openBtnBezel,
+          openBtn,
         );
         doorLeaf.position.set(0, 0, 0.025);
 
@@ -14587,6 +14663,8 @@
           rightWall,
           topWall,
           topLamp,
+          railCover,
+          statusLed,
           bottomStep,
           yellowEdge,
           trimL,
@@ -14615,20 +14693,20 @@
         t: 0,
         doorOpenSfxPlayed: false,
         doorCloseSfxPlayed: false,
-        // Beat 1: 객실 문 안쪽 → 열린 문 너머 정동진 앞바다 풍경으로 살짝 전진
+        // Beat 1: 객실 문 안쪽 조금 더 뒤에서 디테일한 문과 동그란 창 너머 바다를 보여준 뒤, 문이 열리며 전진
         camInsideStart: new THREE.Vector3(
           DISEMBARK_DOOR_X,
-          PLAT_Y + 1.38,
-          DISEMBARK_DOOR_Z + 0.14,
+          PLAT_Y + 1.44,
+          DISEMBARK_DOOR_Z - 0.56,
         ),
         camInsideEnd: new THREE.Vector3(
           DISEMBARK_DOOR_X,
           PLAT_Y + 1.36,
-          DISEMBARK_DOOR_Z + 0.92,
+          DISEMBARK_DOOR_Z + 0.9,
         ),
         camInsideLook: new THREE.Vector3(
-          DISEMBARK_DOOR_X + 0.15,
-          PLAT_Y + 0.95,
+          DISEMBARK_DOOR_X + 0.1,
+          PLAT_Y + 1.18,
           36.0,
         ),
         // Beat 2: 조명 밝아진 KTX-이음 5량 전체 편성 + 정동진역사 드론뷰
@@ -17786,6 +17864,9 @@
           return sg;
         };
 
+        // 내 좌석 열(rz = +0.88) 우측 복도 건너편 좌석 추가 (오른쪽으로 시선 돌렸을 때 텅 빈 공간 제거)
+        g.add(makeSeat(0.68, 0.88, false));
+        g.add(makeSeat(1.26, 0.88, false));
         for (let row = 0; row < 6; row++) {
           const rz = -1.04 - row * 1.92;
           g.add(makeSeat(-0.8, rz, row === 0));
@@ -17886,9 +17967,27 @@
 
         g.add(endWall, endDoorFrame, endDoorGlass, exitBadge);
 
-        // 9. 주변 좌석 착석 승객 4명 (기존 고도화 createCharacter 아바타 재사용 -> 공용 재질은 dispose 시 보호)
+        // 9. 주변 좌석 착석 승객 6명 (우측 복도 건너편 포함, 기존 고도화 createCharacter 아바타 재사용 -> 공용 재질은 dispose 시 보호)
         const seatedNpcs = [];
         [
+          {
+            x: 0.68,
+            z: 0.88,
+            age: "adult",
+            gender: "male",
+            top: "coat",
+            hat: "none",
+            yaw: Math.PI + 0.14,
+          },
+          {
+            x: 1.26,
+            z: -1.04,
+            age: "adult",
+            gender: "female",
+            top: "padding",
+            hat: "beanie",
+            yaw: Math.PI - 0.12,
+          },
           {
             x: 0.68,
             z: -2.96,
