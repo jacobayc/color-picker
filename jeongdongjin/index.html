@@ -4655,18 +4655,112 @@
       sleeperInst.instanceMatrix.needsUpdate = true;
       scene.add(sleeperInst);
 
-      // --- 4.4-A 북쪽(+X) 복선 해안 산악 터널 + 포털 + 암부 터널 내부 + 해안 능선 ---
+      // 남·북 해안 연무 공용 리스트 & 소프트 방사형 안개 텍스처
+      const southMistRefs = [];
+      const sharedMistTex = (() => {
+        const mc = document.createElement("canvas");
+        mc.width = 256;
+        mc.height = 128;
+        const mCtx = mc.getContext("2d");
+        const grad = mCtx.createRadialGradient(128, 64, 8, 128, 64, 124);
+        grad.addColorStop(0.0, "rgba(255,255,255,0.92)");
+        grad.addColorStop(0.42, "rgba(245,248,255,0.52)");
+        grad.addColorStop(0.75, "rgba(235,240,250,0.16)");
+        grad.addColorStop(1.0, "rgba(235,240,250,0.0)");
+        mCtx.fillStyle = grad;
+        mCtx.fillRect(0, 0, 256, 128);
+        const tex = new THREE.CanvasTexture(mc);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      })();
+
+      // --- 4.4-A 북쪽(+X) 복선 클래식 벽돌 아치 터널 + 포털 디테일 + 원경 출구 깊이감 + 북쪽 산맥 연무 ---
       (() => {
         const tunnelGroup = new THREE.Group();
         const tunnelCenterZ = -1.6;
         const innerHalfW = 8.9; // 상·하행 복선(Z=-10.0 ~ +6.0) 여유 있게 수용
         const wallH = 3.2;
-        const archR = innerHalfW;
+        const archRx = innerHalfW;
+        const archRy = 5.2;
         const portalW = 28.0;
-        const portalH = 14.5;
-        const tunnelDepth = 46.0;
+        const portalH = 14.2;
+        const tunnelDepth = 64.0;
 
-        // 콘크리트 아치 포털 (ExtrudeGeometry 관통 아치 홀)
+        // 웨더링된 적갈색/차콜 철도 터널 벽돌 텍스처 생성
+        const makeTunnelBrickTex = (w, h, dark = false, repX = 3, repY = 2) => {
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          const ctx = c.getContext("2d");
+          ctx.fillStyle = dark ? "#181a1f" : "#6c594c";
+          ctx.fillRect(0, 0, w, h);
+
+          const rows = 24;
+          const cols = 12;
+          const rh = h / rows;
+          const cw = w / cols;
+          for (let r = 0; r < rows; r++) {
+            const off = (r % 2) * (cw * 0.5);
+            for (let col = -1; col <= cols; col++) {
+              const seed = Math.sin(r * 127.1 + col * 311.7) * 43758.5453;
+              const n = seed - Math.floor(seed);
+              if (dark) {
+                const v = Math.floor(26 + n * 24);
+                ctx.fillStyle = `rgb(${v + 4}, ${v + 1}, ${v})`;
+              } else {
+                const rr = Math.floor(112 + n * 48 - (n > 0.72 ? 28 : 0));
+                const gg = Math.floor(74 + n * 34 - (n > 0.72 ? 20 : 0));
+                const bb = Math.floor(58 + n * 26 - (n > 0.72 ? 12 : 0));
+                ctx.fillStyle = `rgb(${rr}, ${gg}, ${bb})`;
+              }
+              const bx = col * cw + off + 1.5;
+              const by = r * rh + 1.5;
+              ctx.fillRect(bx, by, cw - 3, rh - 3);
+            }
+          }
+          // 상단·아치 그을음(Soot) 자연 그라데이션
+          const soot = ctx.createLinearGradient(0, 0, 0, h);
+          soot.addColorStop(0.0, dark ? "rgba(8,10,14,0.68)" : "rgba(28,22,19,0.45)");
+          soot.addColorStop(0.35, "rgba(0,0,0,0.08)");
+          soot.addColorStop(1.0, dark ? "rgba(10,12,16,0.45)" : "rgba(24,20,18,0.22)");
+          ctx.fillStyle = soot;
+          ctx.fillRect(0, 0, w, h);
+
+          const tex = new THREE.CanvasTexture(c);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+          tex.repeat.set(repX, repY);
+          return tex;
+        };
+
+        const brickWallTex = makeTunnelBrickTex(512, 512, false, 3, 2);
+        const brickDarkTex = makeTunnelBrickTex(512, 512, true, 4, 3);
+        const brickFacadeMat = new THREE.MeshStandardMaterial({
+          map: brickWallTex,
+          roughness: 0.92,
+          metalness: 0.03,
+        });
+        const brickTrimMat = new THREE.MeshStandardMaterial({
+          color: 0x5c4237,
+          roughness: 0.9,
+          metalness: 0.04,
+        });
+        const stoneCapMat = new THREE.MeshStandardMaterial({
+          color: 0x8f8a82,
+          roughness: 0.88,
+        });
+        const innerLinerMat = new THREE.MeshStandardMaterial({
+          map: brickDarkTex,
+          color: 0x45403d,
+          roughness: 0.96,
+          side: THREE.DoubleSide,
+        });
+        const darkVoidMat = new THREE.MeshBasicMaterial({
+          color: 0x070a10,
+          side: THREE.DoubleSide,
+        });
+
+        // 1) 클래식 벽돌 아치 포털 파사드 (ExtrudeGeometry 관통 아치 홀)
         const portalShape = new THREE.Shape();
         portalShape.moveTo(-portalW / 2, -0.5);
         portalShape.lineTo(portalW / 2, -0.5);
@@ -4677,74 +4771,183 @@
         const archHole = new THREE.Path();
         archHole.moveTo(-innerHalfW, -0.5);
         archHole.lineTo(-innerHalfW, wallH);
-        archHole.absellipse(
-          0,
-          wallH,
-          archR,
-          4.8,
-          Math.PI,
-          0,
-          true,
-          0,
-        );
+        archHole.absellipse(0, wallH, archRx, archRy, Math.PI, 0, true, 0);
         archHole.lineTo(innerHalfW, -0.5);
         archHole.closePath();
         portalShape.holes.push(archHole);
 
         const portalGeo = new THREE.ExtrudeGeometry(portalShape, {
-          depth: 3.2,
+          depth: 3.0,
           bevelEnabled: true,
-          bevelThickness: 0.25,
-          bevelSize: 0.22,
+          bevelThickness: 0.18,
+          bevelSize: 0.16,
           bevelSegments: 2,
-          curveSegments: 24,
+          curveSegments: 32,
         });
-        // +X 방향을 따라 뻗도록 Y축 회전 (+90°: shape X -> world -Z, extrude Z -> world +X)
+        // Shape XY -> World (-Z, Y), Extrude Z -> World +X
         portalGeo.rotateY(Math.PI / 2);
+        // 텍스처 스케일 정규화 (ExtrudeGeometry 월드 좌표 UV 맞춤)
+        const pUv = portalGeo.attributes.uv;
+        for (let i = 0; i < pUv.count; i++) {
+          pUv.setXY(i, pUv.getX(i) * 0.12, pUv.getY(i) * 0.12);
+        }
+        pUv.needsUpdate = true;
 
-        const portalConcreteMat = new THREE.MeshStandardMaterial({
-          color: 0x6f7378,
-          roughness: 0.9,
-          metalness: 0.05,
-        });
-        const portalTrimMat = new THREE.MeshStandardMaterial({
-          color: 0x52565c,
-          roughness: 0.88,
-        });
-        const portalDarkMat = new THREE.MeshBasicMaterial({
-          color: 0x05070c,
-          side: THREE.DoubleSide,
-        });
-
-        const portalMesh = new THREE.Mesh(portalGeo, portalConcreteMat);
+        const portalMesh = new THREE.Mesh(portalGeo, brickFacadeMat);
         portalMesh.position.set(TRACK_NORTH_X, 0, tunnelCenterZ);
         portalMesh.castShadow = true;
         portalMesh.receiveShadow = true;
         tunnelGroup.add(portalMesh);
 
-        // 포털 상단 코핑(두꺼운 턱) & 좌우 경사 옹벽
-        const coping = new THREE.Mesh(
-          new THREE.BoxGeometry(3.8, 0.85, portalW + 1.2),
-          portalTrimMat,
-        );
-        coping.position.set(TRACK_NORTH_X + 1.5, portalH + 0.2, tunnelCenterZ);
-        tunnelGroup.add(coping);
+        // 2) 돌출 2단 방사형 벽돌 아치 링(부수아르 / Voussoir) + 안쪽 석재 테두리
+        const addArchRing = (rInX, rInY, rOutX, rOutY, xPos, depth, mat) => {
+          const ringShape = new THREE.Shape();
+          ringShape.moveTo(-rOutX, -0.2);
+          ringShape.lineTo(-rOutX, wallH);
+          ringShape.absellipse(0, wallH, rOutX, rOutY, Math.PI, 0, true, 0);
+          ringShape.lineTo(rOutX, -0.2);
+          ringShape.lineTo(rInX, -0.2);
+          ringShape.lineTo(rInX, wallH);
+          ringShape.absellipse(0, wallH, rInX, rInY, 0, Math.PI, false, 0);
+          ringShape.lineTo(-rInX, -0.2);
+          ringShape.closePath();
 
+          const rGeo = new THREE.ExtrudeGeometry(ringShape, {
+            depth,
+            bevelEnabled: false,
+            curveSegments: 32,
+          });
+          rGeo.rotateY(Math.PI / 2);
+          const m = new THREE.Mesh(rGeo, mat);
+          m.position.set(xPos, 0, tunnelCenterZ);
+          m.castShadow = true;
+          tunnelGroup.add(m);
+        };
+        // 안쪽 밝은 석재 라이너 림 + 바깥쪽 붉은 벽돌 2단 아치 테두리
+        addArchRing(archRx - 0.1, archRy - 0.1, archRx + 0.55, archRy + 0.55, TRACK_NORTH_X - 0.22, 0.72, stoneCapMat);
+        addArchRing(archRx + 0.55, archRy + 0.55, archRx + 1.55, archRy + 1.48, TRACK_NORTH_X - 0.42, 0.75, brickTrimMat);
+
+        // 아치 쐐기돌(방사형 키스톤 디테일) 21개 배치
+        const voussoirMat = new THREE.MeshStandardMaterial({
+          color: 0x7d4b3c,
+          roughness: 0.9,
+        });
+        for (let i = 0; i <= 20; i++) {
+          const ang = (i / 20) * Math.PI;
+          const vx = Math.cos(ang) * (archRx + 1.04);
+          const vy = wallH + Math.sin(ang) * (archRy + 1.02);
+          const stone = new THREE.Mesh(
+            new THREE.BoxGeometry(0.46, 0.86, 0.42),
+            i === 10 ? stoneCapMat : voussoirMat,
+          );
+          stone.position.set(TRACK_NORTH_X - 0.48, vy, tunnelCenterZ - vx);
+          stone.rotation.x = -(ang - Math.PI / 2);
+          tunnelGroup.add(stone);
+        }
+
+        // 3) 좌·우 벽돌 필라스터 기둥 & 상단 다단 석재 파라펫(코니스)
+        [-1, 1].forEach((side) => {
+          const pilaster = new THREE.Mesh(
+            new THREE.BoxGeometry(1.15, portalH + 0.6, 2.5),
+            brickFacadeMat,
+          );
+          pilaster.position.set(
+            TRACK_NORTH_X - 0.25,
+            portalH * 0.5,
+            tunnelCenterZ + side * (portalW * 0.41),
+          );
+          tunnelGroup.add(pilaster);
+        });
+        const corniceLower = new THREE.Mesh(
+          new THREE.BoxGeometry(3.8, 0.65, portalW + 1.0),
+          brickTrimMat,
+        );
+        corniceLower.position.set(TRACK_NORTH_X + 1.2, portalH - 1.25, tunnelCenterZ);
+        const corniceUpper = new THREE.Mesh(
+          new THREE.BoxGeometry(4.1, 0.55, portalW + 1.6),
+          stoneCapMat,
+        );
+        corniceUpper.position.set(TRACK_NORTH_X + 1.35, portalH + 0.25, tunnelCenterZ);
+        const parapetBand = new THREE.Mesh(
+          new THREE.BoxGeometry(3.4, 0.9, portalW + 0.4),
+          brickFacadeMat,
+        );
+        parapetBand.position.set(TRACK_NORTH_X + 1.3, portalH - 0.45, tunnelCenterZ);
+        tunnelGroup.add(corniceLower, parapetBand, corniceUpper);
+
+        // 4) 좌·우 경사 벽돌 옹벽(윙월) + 우측 사면 덩굴/관목 식생
         [-1, 1].forEach((side) => {
           const wing = new THREE.Mesh(
-            new THREE.BoxGeometry(10.5, 5.8, 1.3),
-            portalConcreteMat,
+            new THREE.BoxGeometry(11.5, 6.2, 1.35),
+            brickFacadeMat,
           );
           wing.position.set(
-            TRACK_NORTH_X - 4.2,
+            TRACK_NORTH_X - 4.8,
             2.6,
-            tunnelCenterZ + side * (innerHalfW + 3.1),
+            tunnelCenterZ + side * (innerHalfW + 3.0),
           );
-          wing.rotation.y = side * 0.28;
+          wing.rotation.y = side * 0.26;
+          wing.receiveShadow = true;
           tunnelGroup.add(wing);
+
+          const wingCap = new THREE.Mesh(
+            new THREE.BoxGeometry(11.7, 0.36, 1.55),
+            stoneCapMat,
+          );
+          wingCap.position.set(
+            TRACK_NORTH_X - 4.8,
+            5.8,
+            tunnelCenterZ + side * (innerHalfW + 3.0),
+          );
+          wingCap.rotation.y = side * 0.26;
+          tunnelGroup.add(wingCap);
         });
 
-        // 터널 내부 어두운 박스 볼트 + 끝단 암막 (선로가 하늘로 뚫려 보이지 않도록 마감)
+        // 우측/좌측 옹벽 위 덩굴 및 해안 관목 군락
+        const ivyGeo = new THREE.DodecahedronGeometry(1.15, 0);
+        const ivyMatA = new THREE.MeshStandardMaterial({ color: 0x26472c, roughness: 0.92 });
+        const ivyMatB = new THREE.MeshStandardMaterial({ color: 0x365c33, roughness: 0.9 });
+        [
+          [TRACK_NORTH_X - 2.2, 5.4, tunnelCenterZ + 11.4, 1.4],
+          [TRACK_NORTH_X - 4.8, 4.6, tunnelCenterZ + 11.8, 1.6],
+          [TRACK_NORTH_X - 6.6, 3.2, tunnelCenterZ + 12.1, 1.3],
+          [TRACK_NORTH_X - 3.6, 2.2, tunnelCenterZ + 11.0, 1.2],
+          [TRACK_NORTH_X - 1.2, 6.4, tunnelCenterZ + 11.6, 1.25],
+          [TRACK_NORTH_X - 2.6, 5.8, tunnelCenterZ - 11.4, 1.35],
+          [TRACK_NORTH_X - 5.2, 4.2, tunnelCenterZ - 12.0, 1.4],
+        ].forEach(([ix, iy, iz, isc], ii) => {
+          const bush = new THREE.Mesh(ivyGeo, ii % 2 === 0 ? ivyMatA : ivyMatB);
+          bush.position.set(ix, iy, iz);
+          bush.scale.set(isc * 1.15, isc * 0.9, isc);
+          bush.rotation.set(ii * 0.5, ii * 0.8, 0);
+          tunnelGroup.add(bush);
+        });
+
+        // 5) 좌·우 하단 적백 체크 터널 주의 표지판 (첨부 사진 디테일)
+        const warnCanvas = document.createElement("canvas");
+        warnCanvas.width = 64;
+        warnCanvas.height = 64;
+        const wCtx = warnCanvas.getContext("2d");
+        wCtx.fillStyle = "#f8fafc";
+        wCtx.fillRect(0, 0, 64, 64);
+        wCtx.fillStyle = "#d93829";
+        wCtx.fillRect(0, 0, 32, 32);
+        wCtx.fillRect(32, 32, 32, 32);
+        const warnTex = new THREE.CanvasTexture(warnCanvas);
+        warnTex.colorSpace = THREE.SRGBColorSpace;
+        const warnMat = new THREE.MeshBasicMaterial({ map: warnTex });
+        [-1, 1].forEach((side) => {
+          const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 0.92), warnMat);
+          sign.rotation.y = -Math.PI / 2;
+          sign.position.set(
+            TRACK_NORTH_X - 0.55,
+            1.65,
+            tunnelCenterZ + side * (innerHalfW + 0.95),
+          );
+          tunnelGroup.add(sign);
+        });
+
+        // 6) 터널 내부 매칭 타원형 벽돌 아치 볼트 + 깊은 원근감의 반대편 밝은 출구 힌트
         const innerFloor = new THREE.Mesh(
           new THREE.PlaneGeometry(tunnelDepth, innerHalfW * 2 + 1),
           staticMats.ballast,
@@ -4759,23 +4962,35 @@
           innerHalfW,
           innerHalfW,
           tunnelDepth,
-          24,
+          28,
           1,
           true,
           0,
           Math.PI,
         );
         vaultGeo.rotateZ(Math.PI / 2);
-        vaultGeo.scale(1, 0.62, 1);
-        const vault = new THREE.Mesh(vaultGeo, portalDarkMat);
+        vaultGeo.scale(1, archRy / innerHalfW, 1);
+        const vault = new THREE.Mesh(vaultGeo, innerLinerMat);
         vault.position.set(
           TRACK_NORTH_X + tunnelDepth * 0.5,
           wallH,
           tunnelCenterZ,
         );
+        const innerSideGeo = new THREE.PlaneGeometry(tunnelDepth, wallH + 0.5);
+        [-1, 1].forEach((side) => {
+          const iw = new THREE.Mesh(innerSideGeo, innerLinerMat);
+          iw.rotation.y = side > 0 ? Math.PI : 0;
+          iw.position.set(
+            TRACK_NORTH_X + tunnelDepth * 0.5,
+            wallH * 0.5,
+            tunnelCenterZ + side * innerHalfW,
+          );
+          tunnelGroup.add(iw);
+        });
+        // 끝단 암막 + 저 멀리 작게 보이는 터널 반대편 아치 출구 빛 (첨부 사진 원근감)
         const backCap = new THREE.Mesh(
           new THREE.PlaneGeometry(innerHalfW * 2 + 2, 10.5),
-          portalDarkMat,
+          darkVoidMat,
         );
         backCap.rotation.y = -Math.PI / 2;
         backCap.position.set(
@@ -4783,25 +4998,45 @@
           4.2,
           tunnelCenterZ,
         );
-        tunnelGroup.add(innerFloor, vault, backCap);
+        const farExitShape = new THREE.Shape();
+        farExitShape.moveTo(-2.35, -0.2);
+        farExitShape.lineTo(-2.35, 1.0);
+        farExitShape.absellipse(0, 1.0, 2.35, 1.45, Math.PI, 0, true, 0);
+        farExitShape.lineTo(2.35, -0.2);
+        farExitShape.closePath();
+        const farExit = new THREE.Mesh(
+          new THREE.ShapeGeometry(farExitShape, 20),
+          new THREE.MeshBasicMaterial({
+            color: 0xdbe6f2,
+            transparent: true,
+            opacity: 0.55,
+          }),
+        );
+        farExit.rotation.y = -Math.PI / 2;
+        farExit.position.set(
+          TRACK_NORTH_X + tunnelDepth - 0.15,
+          0.35,
+          tunnelCenterZ,
+        );
+        tunnelGroup.add(innerFloor, vault, backCap, farExit);
 
-        // 터널 내부 바닥 연장 레일 (입구 안쪽 28m)
+        // 터널 내부 바닥 연장 레일 (끝단 출구까지 뻗어 원근 강조)
         [RAIL1_Z, RAIL2_Z].forEach((rz) => {
           [-0.9, 0.9].forEach((ro) => {
             const r = new THREE.Mesh(
-              new THREE.BoxGeometry(28, 0.14, 0.11),
+              new THREE.BoxGeometry(tunnelDepth - 2, 0.14, 0.11),
               staticMats.railSteel,
             );
-            r.position.set(TRACK_NORTH_X + 14, 0.07, rz + ro);
+            r.position.set(TRACK_NORTH_X + (tunnelDepth - 2) * 0.5, 0.07, rz + ro);
             tunnelGroup.add(r);
           });
         });
 
-        // 터널 상단 및 북쪽 해안을 감싸는 숲 능선 지형
-        const nhGeo = new THREE.PlaneGeometry(58, 72, 28, 28);
+        // 7) 터널 상단 및 북쪽 해안을 감싸는 숲 능선 지형
+        const nhGeo = new THREE.PlaneGeometry(66, 78, 30, 30);
         nhGeo.rotateX(-Math.PI / 2);
         const nhPos = nhGeo.attributes.position;
-        const nhCenterX = TRACK_NORTH_X + 26;
+        const nhCenterX = TRACK_NORTH_X + 28;
         const nhCenterZ = -14.0;
         const nhColors = new Float32Array(nhPos.count * 3);
         const cForest = new THREE.Color(0x21382a);
@@ -4812,24 +5047,25 @@
           const wx = nhPos.getX(i) + nhCenterX;
           const wz = nhPos.getZ(i) + nhCenterZ;
           const ex =
-            smoothstep(TRACK_NORTH_X - 2, TRACK_NORTH_X + 12, wx) *
-            (1.0 - smoothstep(TRACK_NORTH_X + 44, TRACK_NORTH_X + 55, wx));
+            smoothstep(TRACK_NORTH_X - 3, TRACK_NORTH_X + 12, wx) *
+            (1.0 - smoothstep(TRACK_NORTH_X + 46, TRACK_NORTH_X + 60, wx));
           const ez =
-            smoothstep(-50, -34, wz) * (1.0 - smoothstep(10, 22, wz));
+            smoothstep(-52, -35, wz) * (1.0 - smoothstep(10, 24, wz));
           const bump =
             Math.sin(wx * 0.11 + wz * 0.09) * 2.4 +
             Math.cos(wx * 0.18 - wz * 0.13) * 1.4;
-          let h = Math.max(-0.4, ex * ez * (17.5 + bump));
-          // 포털 입구 전면(wx < TRACK_NORTH_X+4, 터널 폭 안쪽)은 살짝 낮추어 개구부 확보
+          let h = Math.max(-0.4, ex * ez * (18.0 + bump));
           if (
-            wx < TRACK_NORTH_X + 4.5 &&
-            Math.abs(wz - tunnelCenterZ) < innerHalfW + 0.8
+            wx < TRACK_NORTH_X + 4.0 &&
+            Math.abs(wz - tunnelCenterZ) < innerHalfW + 1.0
           ) {
             h = Math.min(h, 0.2);
-          } else if (Math.abs(wz - tunnelCenterZ) < innerHalfW + 1.5 && wx < TRACK_NORTH_X + 14) {
-            // 터널 위는 포털 높이 이상으로 자연스럽게 덮어줌
+          } else if (
+            Math.abs(wz - tunnelCenterZ) < innerHalfW + 1.6 &&
+            wx < TRACK_NORTH_X + 16
+          ) {
             const over = smoothstep(TRACK_NORTH_X + 1.5, TRACK_NORTH_X + 10, wx);
-            h = Math.max(h, lerp(portalH * 0.72, portalH + 3.2, over));
+            h = Math.max(h, lerp(portalH * 0.78, portalH + 3.4, over));
           }
           nhPos.setY(i, h);
           const alt = clamp(h / 18.0, 0, 1);
@@ -4854,9 +5090,9 @@
         });
         [
           [TRACK_NORTH_X + 7, 13.8, tunnelCenterZ - 9],
-          [TRACK_NORTH_X + 11, 16.2, tunnelCenterZ - 2],
+          [TRACK_NORTH_X + 11, 16.5, tunnelCenterZ - 2],
           [TRACK_NORTH_X + 9, 14.5, tunnelCenterZ + 6],
-          [TRACK_NORTH_X + 16, 17.0, tunnelCenterZ - 6],
+          [TRACK_NORTH_X + 16, 17.2, tunnelCenterZ - 6],
           [TRACK_NORTH_X + 18, 16.2, tunnelCenterZ + 4],
           [TRACK_NORTH_X + 22, 15.2, tunnelCenterZ - 14],
           [TRACK_NORTH_X + 14, 14.8, tunnelCenterZ + 12],
@@ -4867,11 +5103,47 @@
           tunnelGroup.add(tree);
         });
 
+        // 8) 북쪽 터널 산맥·해안 끝단 연무 (맵 끝 끊김을 부드럽게 가려주는 대기 원근 안개)
+        // 터널 입구 정면(Z=-1.6, Y<8)은 또렷이 남기고, 능선 상부·양옆·북쪽 해안 끝단을 감싸도록 배치
+        const northMistDefs = [
+          { x: TRACK_NORTH_X + 16, y: 15.5, z: -20, sx: 68, sy: 24, op: 0.56 },
+          { x: TRACK_NORTH_X + 22, y: 17.5, z: -4, sx: 74, sy: 26, op: 0.52 },
+          { x: TRACK_NORTH_X + 24, y: 14.5, z: 14, sx: 68, sy: 24, op: 0.58 },
+          { x: TRACK_NORTH_X + 36, y: 11.0, z: -30, sx: 84, sy: 28, op: 0.72 },
+          { x: TRACK_NORTH_X + 42, y: 10.0, z: -8, sx: 86, sy: 28, op: 0.74 },
+          { x: TRACK_NORTH_X + 38, y: 7.5, z: 22, sx: 80, sy: 24, op: 0.68 },
+          { x: TRACK_NORTH_X + 18, y: 4.5, z: 24, sx: 62, sy: 18, op: 0.48 },
+          { x: TRACK_NORTH_X + 6, y: 3.8, z: 28, sx: 54, sy: 14, op: 0.34 },
+          { x: TRACK_NORTH_X + 10, y: 6.5, z: -28, sx: 64, sy: 20, op: 0.46 },
+        ];
+        northMistDefs.forEach((d, idx) => {
+          const mat = new THREE.SpriteMaterial({
+            map: sharedMistTex,
+            color: 0xd0dce8,
+            transparent: true,
+            opacity: d.op,
+            depthWrite: false,
+            fog: false,
+          });
+          const sp = new THREE.Sprite(mat);
+          sp.position.set(d.x, d.y, d.z);
+          sp.scale.set(d.sx, d.sy, 1);
+          sp.renderOrder = 3;
+          scene.add(sp);
+          southMistRefs.push({
+            sprite: sp,
+            mat,
+            baseX: d.x,
+            baseY: d.y,
+            baseOp: d.op,
+            phase: 5.5 + idx * 0.85,
+          });
+        });
+
         scene.add(tunnelGroup);
       })();
 
       // --- 4.4-B 남쪽(-X) 우측(-Z) 안개 속으로 부드럽게 꺾여 사라지는 곡선 철로 + 해안 연무 ---
-      const southMistRefs = [];
       (() => {
         const curvedTracks = [
           {
@@ -4980,21 +5252,7 @@
         curvedSleeperInst.instanceMatrix.needsUpdate = true;
         scene.add(curvedSleeperInst);
 
-        // 철로 끝 & 선크루즈 산아래 평지 전반에 부드럽게 깔리는 해안 연무(안개) 레이어
-        const mistCanvas = document.createElement("canvas");
-        mistCanvas.width = 256;
-        mistCanvas.height = 128;
-        const mCtx = mistCanvas.getContext("2d");
-        const grad = mCtx.createRadialGradient(128, 64, 8, 128, 64, 124);
-        grad.addColorStop(0.0, "rgba(255,255,255,0.92)");
-        grad.addColorStop(0.42, "rgba(245,248,255,0.52)");
-        grad.addColorStop(0.75, "rgba(235,240,250,0.16)");
-        grad.addColorStop(1.0, "rgba(235,240,250,0.0)");
-        mCtx.fillStyle = grad;
-        mCtx.fillRect(0, 0, 256, 128);
-        const mistTex = new THREE.CanvasTexture(mistCanvas);
-        mistTex.colorSpace = THREE.SRGBColorSpace;
-
+        // 철로 끝 & 선크루즈 산아래 평지 전반에 부드럽게 깔리는 해안 연무(안개) 레이어 (공용 sharedMistTex 재사용)
         const mistDefs = [
           // 남쪽 곡선 철로 소실 구간 (짙고 부드럽게 덮어 자연스럽게 안개 속으로 사라짐)
           { x: -94, y: 2.8, z: -12, sx: 48, sy: 18, op: 0.42 },
@@ -5013,7 +5271,7 @@
         ];
         mistDefs.forEach((d, idx) => {
           const mat = new THREE.SpriteMaterial({
-            map: mistTex,
+            map: sharedMistTex,
             color: 0xd0dce8,
             transparent: true,
             opacity: d.op,
