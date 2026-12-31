@@ -419,7 +419,7 @@
         top: 76px;
         left: 50%;
         transform: translateX(-50%);
-        z-index: 15;
+        z-index: 90;
         pointer-events: none;
         display: flex;
         flex-direction: column;
@@ -1441,6 +1441,130 @@
         color: #1e293b;
         font-weight: 900;
       }
+
+      /* === 가로/세로 화면 모드 추천 팝업 & 상단 전환 버튼 === */
+      .ticket-orient-btn {
+        pointer-events: auto;
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        right: max(14px, env(safe-area-inset-right));
+        z-index: 64;
+        height: 36px;
+        padding: 0 11px;
+        border-radius: 999px;
+        border: 1.5px solid rgba(255, 255, 255, 0.28);
+        background: rgba(15, 23, 42, 0.68);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        color: #fffaf0;
+        font-family: inherit;
+        font-size: 11.5px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+      }
+      .ticket-orient-btn svg {
+        width: 15px;
+        height: 15px;
+      }
+      .ticket-orient-btn:active {
+        transform: scale(0.96);
+      }
+      .orient-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        padding: 4px 2px 14px;
+      }
+      .orient-badge-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: rgba(255, 208, 118, 0.16);
+        border: 1px solid rgba(255, 208, 118, 0.45);
+        color: #ffd67c;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-bottom: 12px;
+      }
+      .orient-badge-icon svg {
+        width: 28px;
+        height: 28px;
+      }
+      .orient-title {
+        font-size: 16px;
+        font-weight: 900;
+        color: #fffaf0;
+        margin-bottom: 6px;
+      }
+      .orient-desc {
+        font-size: 12.5px;
+        line-height: 1.48;
+        color: #cbd5e1;
+        word-break: keep-all;
+      }
+      .orient-sound-tip {
+        margin-top: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 999px;
+        background: rgba(56, 189, 248, 0.14);
+        border: 1px solid rgba(125, 211, 252, 0.34);
+        color: #bae6fd;
+        font-size: 11.5px;
+        font-weight: 700;
+        line-height: 1.3;
+        word-break: keep-all;
+      }
+      .orient-sound-tip svg {
+        width: 14px;
+        height: 14px;
+        flex: 0 0 auto;
+      }
+      .orient-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .orient-btn-primary {
+        width: 100%;
+        min-height: 44px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 214, 124, 0.8);
+        background: linear-gradient(180deg, #ffda75 0%, #f59e0b 100%);
+        color: #1e293b;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 900;
+        cursor: pointer;
+      }
+      .orient-btn-secondary {
+        width: 100%;
+        min-height: 40px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        background: rgba(255, 255, 255, 0.08);
+        color: #e2e8f0;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .orient-note {
+        margin-top: 10px;
+        text-align: center;
+        font-size: 10.5px;
+        color: #94a3b8;
+        line-height: 1.4;
+      }
     </style>
     <script type="importmap">
       {
@@ -1639,6 +1763,27 @@
                 <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
             </button>
+            <button
+              type="button"
+              class="ctrl-btn glass icon-btn"
+              id="orientBtn"
+              title="가로/세로 모드 전환"
+              aria-label="가로/세로 모드 전환"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.1"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="8" width="14" height="10" rx="2" />
+                <path d="M17 5h2a2 2 0 0 1 2 2v3" />
+                <polyline points="19 8 21 10 23 8" />
+              </svg>
+            </button>
           </div>
         </div>
       </div>
@@ -1702,6 +1847,28 @@
       role="dialog"
       aria-label="서울역 대합실 · 서울발 정동진행 KTX-이음 801 승차권"
     >
+      <button
+        type="button"
+        class="ticket-orient-btn"
+        id="ticketOrientBtn"
+        title="가로/세로 모드 전환"
+        aria-label="가로/세로 모드 전환"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.1"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="3" y="8" width="14" height="10" rx="2" />
+          <path d="M17 5h2a2 2 0 0 1 2 2v3" />
+          <polyline points="19 8 21 10 23 8" />
+        </svg>
+        <span id="ticketOrientLabel">가로</span>
+      </button>
       <div class="ticket-kicker">
         새해 첫 열차 · 서울역 대합실 · 5번 타는 곳
       </div>
@@ -1739,6 +1906,27 @@
           </div>
         </div>
         <div class="intro-top-actions">
+          <button
+            type="button"
+            class="ctrl-btn glass icon-btn"
+            id="introOrientBtn"
+            title="가로/세로 모드 전환"
+            aria-label="가로/세로 모드 전환"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.1"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="8" width="14" height="10" rx="2" />
+              <path d="M17 5h2a2 2 0 0 1 2 2v3" />
+              <polyline points="19 8 21 10 23 8" />
+            </svg>
+          </button>
           <button
             type="button"
             class="ctrl-btn glass icon-btn"
@@ -1820,6 +2008,73 @@
             </div>
             <span class="settings-opt-check" aria-hidden="true">✓</span>
           </button>
+        </div>
+      </div>
+    </div>
+
+    <div
+      class="settings-backdrop"
+      id="orientBackdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="orientTitle"
+      aria-hidden="true"
+    >
+      <div class="settings-panel">
+        <div class="orient-hero">
+          <div class="orient-badge-icon" aria-hidden="true">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <rect x="2" y="7" width="15" height="10" rx="2" />
+              <path d="M17 4h3a2 2 0 0 1 2 2v3" />
+              <polyline points="20 7 22 9 24 7" transform="translate(-2 0)" />
+            </svg>
+          </div>
+          <div class="orient-title" id="orientTitle">가로 모드와 소리를 추천해요</div>
+          <div class="orient-desc">
+            가로 화면에서 서울역 대합실, KTX 창밖 풍경, 동해 새해 일출을 훨씬 넓고 시원하게 감상할 수 있습니다.
+          </div>
+          <div class="orient-sound-tip">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" />
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+            </svg>
+            <span>기차 안내방송과 파도 소리를 함께 들으시면 더욱 생생해요 (볼륨 확인)</span>
+          </div>
+        </div>
+        <div class="orient-actions">
+          <button
+            type="button"
+            class="orient-btn-primary"
+            id="orientLandscapeBtn"
+          >
+            가로 모드로 보기 (추천)
+          </button>
+          <button
+            type="button"
+            class="orient-btn-secondary"
+            id="orientPortraitBtn"
+          >
+            세로 모드로 계속 보기
+          </button>
+        </div>
+        <div class="orient-note">
+          상단 전환 버튼으로 언제든 가로·세로 모드를 바꿀 수 있습니다.
         </div>
       </div>
     </div>
@@ -13251,6 +13506,165 @@
       });
       updateControlModeUi();
 
+      // === 가로 / 세로 화면 모드 추천 팝업 & 상단 빠른 전환 버튼 ===
+      const ORIENT_PROMPT_KEY = "jeongdongjin_orient_prompt_v1";
+      const orientBackdrop = document.getElementById("orientBackdrop");
+      const orientLandscapeBtn = document.getElementById("orientLandscapeBtn");
+      const orientPortraitBtn = document.getElementById("orientPortraitBtn");
+      const orientBtn = document.getElementById("orientBtn");
+      const introOrientBtn = document.getElementById("introOrientBtn");
+      const ticketOrientBtn = document.getElementById("ticketOrientBtn");
+      const ticketOrientLabel = document.getElementById("ticketOrientLabel");
+
+      function isLandscapeNow() {
+        return window.innerWidth > window.innerHeight;
+      }
+
+      function markOrientPromptDone() {
+        try {
+          sessionStorage.setItem(ORIENT_PROMPT_KEY, "1");
+        } catch (e) {}
+      }
+      function isOrientPromptDone() {
+        try {
+          return sessionStorage.getItem(ORIENT_PROMPT_KEY) === "1";
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function openOrientPrompt() {
+        if (!orientBackdrop) return;
+        orientBackdrop.classList.add("is-open");
+        orientBackdrop.setAttribute("aria-hidden", "false");
+      }
+      function closeOrientPrompt() {
+        if (!orientBackdrop) return;
+        orientBackdrop.classList.remove("is-open");
+        orientBackdrop.setAttribute("aria-hidden", "true");
+      }
+
+      function syncOrientUi() {
+        const land = isLandscapeNow();
+        const nextLabel = land ? "세로" : "가로";
+        const tip = land ? "세로 모드로 전환" : "가로 모드로 전환";
+        if (ticketOrientLabel) ticketOrientLabel.textContent = nextLabel;
+        [orientBtn, introOrientBtn, ticketOrientBtn].forEach((b) => {
+          if (!b) return;
+          b.title = tip;
+          b.setAttribute("aria-label", tip);
+        });
+        if (
+          land &&
+          orientBackdrop &&
+          orientBackdrop.classList.contains("is-open")
+        ) {
+          markOrientPromptDone();
+          closeOrientPrompt();
+        }
+      }
+
+      async function setScreenOrientationMode(target) {
+        ensureAudioUnlocked();
+        markOrientPromptDone();
+        closeOrientPrompt();
+        const docEl = document.documentElement;
+        const canFs =
+          typeof docEl.requestFullscreen === "function" ||
+          typeof docEl.webkitRequestFullscreen === "function";
+        const canLock =
+          typeof screen !== "undefined" &&
+          screen.orientation &&
+          typeof screen.orientation.lock === "function";
+
+        if (target === "landscape") {
+          try {
+            if (canFs && !document.fullscreenElement) {
+              if (docEl.requestFullscreen) {
+                await docEl.requestFullscreen({ navigationUI: "hide" });
+              } else if (docEl.webkitRequestFullscreen) {
+                docEl.webkitRequestFullscreen();
+              }
+            }
+          } catch (e) {}
+          if (canLock) {
+            try {
+              await screen.orientation.lock("landscape");
+              syncOrientUi();
+              showToast("가로 모드로 전환되었습니다.", "info", 1800);
+              return;
+            } catch (e) {}
+          }
+          if (!isLandscapeNow()) {
+            showToast(
+              "기기의 자동 회전을 켜고 화면을 가로로 돌려 주세요.",
+              "info",
+              2800,
+            );
+          }
+          return;
+        }
+
+        // 세로 모드 전환 / 잠금 해제
+        if (canLock) {
+          try {
+            await screen.orientation.lock("portrait");
+          } catch (e) {
+            try {
+              if (typeof screen.orientation.unlock === "function") {
+                screen.orientation.unlock();
+              }
+            } catch (e2) {}
+          }
+        }
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (e) {}
+        syncOrientUi();
+        if (isLandscapeNow()) {
+          showToast(
+            "기기의 자동 회전을 켜고 화면을 세로로 돌려 주세요.",
+            "info",
+            2800,
+          );
+        } else {
+          showToast("세로 모드로 전환되었습니다.", "info", 1800);
+        }
+      }
+
+      function toggleScreenOrientation(e) {
+        if (e && typeof e.stopPropagation === "function") e.stopPropagation();
+        setScreenOrientationMode(isLandscapeNow() ? "portrait" : "landscape");
+      }
+
+      [orientBtn, introOrientBtn, ticketOrientBtn].forEach((b) => {
+        if (b) b.addEventListener("click", toggleScreenOrientation);
+      });
+      if (orientLandscapeBtn) {
+        orientLandscapeBtn.addEventListener("click", () =>
+          setScreenOrientationMode("landscape"),
+        );
+      }
+      if (orientPortraitBtn) {
+        orientPortraitBtn.addEventListener("click", () => {
+          ensureAudioUnlocked();
+          markOrientPromptDone();
+          closeOrientPrompt();
+        });
+      }
+      if (orientBackdrop) {
+        orientBackdrop.addEventListener("click", (e) => {
+          if (e.target === orientBackdrop) {
+            ensureAudioUnlocked();
+            markOrientPromptDone();
+            closeOrientPrompt();
+          }
+        });
+      }
+      syncOrientUi();
+
       // 화면 터치 이동 목적지 링 마커 & 스마트 경로 계산
       const tapRaycaster = new THREE.Raycaster();
       const tapNdc = new THREE.Vector2();
@@ -21448,6 +21862,13 @@
 
       // 초기 진입(Stage 0 서울역 대합실) 즉시 렌더링 — 정동진 IBL/그림자와 KTX 인트로 씬은 진입 시점에 페이드 커튼 뒤에서 생성
       createConcourseScene();
+      if (IS_MOBILE && !isLandscapeNow() && !isOrientPromptDone()) {
+        setTimeout(() => {
+          if (APP_MODE === "ticket" && !isLandscapeNow() && !isOrientPromptDone()) {
+            openOrientPrompt();
+          }
+        }, 320);
+      }
       // 초기 사운드 버튼 아이콘 동기화
       introSoundBtn.innerHTML = soundBtn.innerHTML;
       introSoundBtn.title = soundBtn.title;
@@ -21467,6 +21888,7 @@
         }
         renderer.setPixelRatio(currentDpr);
         renderer.setSize(window.innerWidth, window.innerHeight);
+        syncOrientUi();
       });
     </script>
   </body>
