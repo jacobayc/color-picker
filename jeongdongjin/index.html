@@ -8740,38 +8740,67 @@
           furR.position.set(0.132, 0.19, 0.01);
           g.add(crown, furFront, flapL, furL, flapR, furR);
         } else if (type === "beanie") {
+          const withPom = arguments[2] ? arguments[2].withPom !== false : true;
           const knitMat = new THREE.MeshStandardMaterial({
             color,
             roughness: 0.92,
             bumpMap: knitBump,
-            bumpScale: 0.018,
+            bumpScale: 0.02,
+          });
+          const cuffMat = new THREE.MeshStandardMaterial({
+            color: new THREE.Color(color).multiplyScalar(0.94).getHex(),
+            roughness: 0.95,
+            bumpMap: knitBump,
+            bumpScale: 0.026,
           });
           const crown = new THREE.Mesh(
             new THREE.SphereGeometry(
-              0.158,
+              0.156,
+              18,
               14,
-              10,
               0,
               Math.PI * 2,
               0,
-              Math.PI * 0.56,
+              Math.PI * 0.6,
             ),
             knitMat,
           );
-          crown.position.y = 0.245;
-          crown.scale.set(0.98, 1.05, 1.0);
+          crown.position.set(0, 0.242, -0.008);
+          crown.scale.set(0.97, 1.07, 1.02);
+          crown.rotation.x = -0.06;
+          // 뒤통수 아래쪽까지 깔끔하게 감싸는 이중 접힘 립(커프) 밴드
           const cuff = new THREE.Mesh(
-            new THREE.TorusGeometry(0.146, 0.026, 8, 18),
-            knitMat,
+            new THREE.TorusGeometry(0.145, 0.028, 10, 22),
+            cuffMat,
           );
-          cuff.rotation.x = Math.PI / 2;
-          cuff.position.y = 0.268;
-          const pom = new THREE.Mesh(
-            new THREE.SphereGeometry(0.038, 8, 6),
-            charCommonMats.fur,
+          cuff.rotation.x = Math.PI / 2 - 0.06;
+          cuff.position.set(0, 0.258, -0.006);
+          cuff.scale.set(0.99, 1.03, 1.05);
+          const cuffRim = new THREE.Mesh(
+            new THREE.TorusGeometry(0.142, 0.012, 8, 22),
+            cuffMat,
           );
-          pom.position.set(0, 0.415, -0.02);
-          g.add(crown, cuff, pom);
+          cuffRim.rotation.x = Math.PI / 2 - 0.06;
+          cuffRim.position.set(0, 0.232, -0.008);
+          cuffRim.scale.set(0.98, 1.02, 1.0);
+          g.add(crown, cuff, cuffRim);
+          if (withPom) {
+            const pom = new THREE.Mesh(
+              new THREE.SphereGeometry(0.038, 8, 6),
+              charCommonMats.fur,
+            );
+            pom.position.set(0, 0.415, -0.02);
+            g.add(pom);
+          } else {
+            // 깔끔한 와치캡 상단 스티치 크라운 포인트
+            const seam = new THREE.Mesh(
+              new THREE.TorusGeometry(0.045, 0.006, 6, 12),
+              cuffMat,
+            );
+            seam.rotation.x = Math.PI / 2 - 0.06;
+            seam.position.set(0, 0.398, -0.018);
+            g.add(seam);
+          }
         } else if (type === "bucket") {
           const crown = new THREE.Mesh(
             new THREE.CylinderGeometry(0.135, 0.156, 0.12, 16),
@@ -8829,15 +8858,176 @@
           pocket.position.set(0, 0.3, -0.27);
           g.add(body, topCap, pocket);
         } else if (type === "smallPack") {
-          const s = isNeutral ? 0.9 : isFemale ? 0.85 : 0.95;
-          const body = new THREE.Mesh(
-            new THREE.CapsuleGeometry(0.105, 0.15, 4, 8),
-            mat,
-          );
-          body.scale.set(1.12 * s, s, 0.6 * s);
-          body.position.set(0, 0.36, -0.148);
+          const s = isNeutral ? 0.96 : isFemale ? 0.88 : 0.98;
+          const packGroup = new THREE.Group();
+          packGroup.scale.setScalar(s);
+          packGroup.position.set(0, 0.355, -0.145);
+
+          const baseCol = new THREE.Color(bagColor ?? (isNeutral ? 0x4b5563 : isFemale ? 0x7c5d54 : 0x374151));
+          const trimMat = new THREE.MeshStandardMaterial({
+            color: baseCol.clone().multiplyScalar(0.68).getHex(),
+            roughness: 0.72,
+            metalness: 0.08,
+          });
+          const leatherMat = new THREE.MeshStandardMaterial({
+            color: 0xa67c52,
+            roughness: 0.62,
+            metalness: 0.06,
+          });
+          const zipMat = new THREE.MeshStandardMaterial({
+            color: 0xd1d5db,
+            roughness: 0.35,
+            metalness: 0.68,
+          });
+
+          // 메인 바디: 위쪽이 살짝 좁아지는 라운드 사다리꼴(ExtrudeGeometry + 베벨)
+          const bodyShape = new THREE.Shape();
+          const bw = 0.125;
+          const bh = 0.165;
+          const tw = 0.104;
+          bodyShape.moveTo(-bw + 0.025, -bh);
+          bodyShape.lineTo(bw - 0.025, -bh);
+          bodyShape.quadraticCurveTo(bw, -bh, bw, -bh + 0.028);
+          bodyShape.lineTo(tw + 0.008, bh - 0.055);
+          bodyShape.quadraticCurveTo(tw, bh, 0, bh);
+          bodyShape.quadraticCurveTo(-tw, bh, -tw - 0.008, bh - 0.055);
+          bodyShape.lineTo(-bw, -bh + 0.028);
+          bodyShape.quadraticCurveTo(-bw, -bh, -bw + 0.025, -bh);
+
+          const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
+            depth: 0.088,
+            bevelEnabled: true,
+            bevelThickness: 0.022,
+            bevelSize: 0.014,
+            bevelSegments: 3,
+          });
+          bodyGeo.center();
+          const body = new THREE.Mesh(bodyGeo, mat);
           body.castShadow = castShadow;
-          g.add(body);
+          packGroup.add(body);
+
+          // 하단 보강 베이스 패드 (투톤 대비)
+          const baseGeo = new THREE.BoxGeometry(0.268, 0.056, 0.118);
+          const basePad = new THREE.Mesh(baseGeo, trimMat);
+          basePad.position.set(0, -0.145, -0.002);
+          basePad.castShadow = castShadow;
+          packGroup.add(basePad);
+
+          // 상단 메인 지퍼 라인 아치
+          const topZip = new THREE.Mesh(
+            new THREE.TorusGeometry(0.098, 0.005, 6, 16, Math.PI),
+            zipMat,
+          );
+          topZip.position.set(0, 0.072, -0.056);
+          packGroup.add(topZip);
+
+          // 뒷면(외부) 하단 전면 포켓 + 베벨
+          const pocketShape = new THREE.Shape();
+          pocketShape.moveTo(-0.088, -0.058);
+          pocketShape.lineTo(0.088, -0.058);
+          pocketShape.quadraticCurveTo(0.104, -0.058, 0.104, -0.04);
+          pocketShape.lineTo(0.096, 0.042);
+          pocketShape.quadraticCurveTo(0.094, 0.058, 0.076, 0.058);
+          pocketShape.lineTo(-0.076, 0.058);
+          pocketShape.quadraticCurveTo(-0.094, 0.058, -0.096, 0.042);
+          pocketShape.lineTo(-0.104, -0.04);
+          pocketShape.quadraticCurveTo(-0.104, -0.058, -0.088, -0.058);
+          const pocketGeo = new THREE.ExtrudeGeometry(pocketShape, {
+            depth: 0.022,
+            bevelEnabled: true,
+            bevelThickness: 0.008,
+            bevelSize: 0.006,
+            bevelSegments: 2,
+          });
+          pocketGeo.center();
+          const frontPocket = new THREE.Mesh(pocketGeo, mat);
+          frontPocket.position.set(0, -0.056, -0.068);
+          frontPocket.castShadow = castShadow;
+          packGroup.add(frontPocket);
+
+          // 포켓 상단 덮개 립 + 금속 지퍼 + 가죽 지퍼 풀탭
+          const zipCover = new THREE.Mesh(
+            new THREE.BoxGeometry(0.184, 0.012, 0.012),
+            trimMat,
+          );
+          zipCover.position.set(0, -0.003, -0.086);
+          const zipLine = new THREE.Mesh(
+            new THREE.BoxGeometry(0.172, 0.006, 0.008),
+            zipMat,
+          );
+          zipLine.position.set(0, -0.01, -0.088);
+          const zipPull = new THREE.Mesh(
+            new THREE.BoxGeometry(0.012, 0.032, 0.008),
+            leatherMat,
+          );
+          zipPull.position.set(0.062, -0.024, -0.09);
+          packGroup.add(zipCover, zipLine, zipPull);
+
+          // 상단 가죽 브랜드 패치(피그스노우트 디테일)
+          const patch = new THREE.Mesh(
+            new THREE.BoxGeometry(0.046, 0.032, 0.009),
+            leatherMat,
+          );
+          patch.position.set(0, 0.082, -0.068);
+          const patchStitchL = new THREE.Mesh(
+            new THREE.BoxGeometry(0.005, 0.022, 0.011),
+            trimMat,
+          );
+          patchStitchL.position.set(-0.011, 0.082, -0.069);
+          const patchStitchR = patchStitchL.clone();
+          patchStitchR.position.x = 0.011;
+          packGroup.add(patch, patchStitchL, patchStitchR);
+
+          // 상단 손잡이 고리 (Grab handle)
+          const handle = new THREE.Mesh(
+            new THREE.TorusGeometry(0.042, 0.009, 6, 14, Math.PI),
+            trimMat,
+          );
+          handle.position.set(0, 0.168, 0.006);
+          packGroup.add(handle);
+
+          // 좌/우 사이드 포켓 + 우측 보온 텀블러
+          [-1, 1].forEach((side) => {
+            const sidePkt = new THREE.Mesh(
+              new THREE.BoxGeometry(0.024, 0.12, 0.086),
+              trimMat,
+            );
+            sidePkt.position.set(side * 0.132, -0.075, -0.002);
+            packGroup.add(sidePkt);
+          });
+          const bottleBody = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.022, 0.022, 0.08, 12),
+            new THREE.MeshStandardMaterial({
+              color: 0xd6d3ce,
+              roughness: 0.3,
+              metalness: 0.45,
+            }),
+          );
+          bottleBody.position.set(0.136, 0.015, 0.002);
+          const bottleCap = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.02, 0.022, 0.022, 12),
+            trimMat,
+          );
+          bottleCap.position.set(0.136, 0.064, 0.002);
+          packGroup.add(bottleBody, bottleCap);
+
+          // 어깨 위로 자연스럽게 넘어가는 양쪽 멜빵 스트랩
+          [-1, 1].forEach((side) => {
+            const strapTop = new THREE.Mesh(
+              new THREE.BoxGeometry(0.044, 0.022, 0.105),
+              trimMat,
+            );
+            strapTop.position.set(side * 0.098, 0.165, 0.078);
+            strapTop.rotation.x = 0.28;
+            const strapBack = new THREE.Mesh(
+              new THREE.BoxGeometry(0.042, 0.12, 0.018),
+              trimMat,
+            );
+            strapBack.position.set(side * 0.098, 0.105, 0.038);
+            packGroup.add(strapTop, strapBack);
+          });
+
+          g.add(packGroup);
         } else if (type === "carrier") {
           const cMat = new THREE.MeshStandardMaterial({
             color:
@@ -9435,28 +9625,12 @@
             hairGroup.add(tie, pig);
           });
         } else if (isNeutral) {
-          // 중성적인 세미 숏단발/울프컷 (긴 포니테일·리본 없이, 너무 짧지도 않은 부드러운 레이어드 뒷머리)
-          const sideL = new THREE.Mesh(charCommonGeo.sideBob, mats.hair);
-          sideL.position.set(-0.122, -0.005, 0.012);
-          sideL.rotation.z = 0.1;
-          sideL.scale.set(0.88, 0.72, 0.92);
-          const sideR = new THREE.Mesh(charCommonGeo.sideBob, mats.hair);
-          sideR.position.set(0.122, -0.005, 0.012);
-          sideR.rotation.z = -0.1;
-          sideR.scale.set(0.88, 0.72, 0.92);
+          // 비니 착용 시에도 뒷목선이 깔끔하게 떨어지는 내추럴 숏컷 베이스 (양볼 돌출 블롭 제거)
           const nape = new THREE.Mesh(charCommonGeo.nape, mats.hair);
-          nape.rotation.x = Math.PI + 0.18;
-          nape.scale.set(1.06, 1.12, 0.68);
-          nape.position.set(0, -0.052, -0.088);
-          const backL = new THREE.Mesh(charCommonGeo.sideBob, mats.hair);
-          backL.position.set(-0.068, -0.056, -0.095);
-          backL.rotation.set(0.18, 0, 0.12);
-          backL.scale.set(1.05, 0.68, 0.88);
-          const backR = new THREE.Mesh(charCommonGeo.sideBob, mats.hair);
-          backR.position.set(0.068, -0.056, -0.095);
-          backR.rotation.set(0.18, 0, -0.12);
-          backR.scale.set(1.05, 0.68, 0.88);
-          hairGroup.add(sideL, sideR, nape, backL, backR);
+          nape.rotation.x = Math.PI + 0.14;
+          nape.scale.set(1.06, 1.04, 0.72);
+          nape.position.set(0, -0.044, -0.082);
+          hairGroup.add(nape);
         } else if (isFemale) {
           const bobL = new THREE.Mesh(charCommonGeo.sideBob, mats.hair);
           bobL.position.set(-0.125, -0.015, 0.015);
@@ -9503,7 +9677,11 @@
           headGroup.add(capGroup);
         } else if (hat !== "none") {
           headGroup.add(
-            buildCharHat(hat, colors.hat ?? (isFemale ? 0x6b4f4f : 0x24303f)),
+            buildCharHat(
+              hat,
+              colors.hat ?? (isNeutral ? 0xf1ece3 : isFemale ? 0x6b4f4f : 0x24303f),
+              isNeutral ? { withPom: false } : undefined,
+            ),
           );
         }
         avatar.add(headGroup);
@@ -9737,13 +9915,14 @@
         return rigObj;
       }
 
-      // 3인칭 / 드론뷰 플레이어 아바타 (중성적인 성인 여행자 기본)
+      // 3인칭 / 드론뷰 플레이어 아바타 (중성적인 성인 여행자 기본 + 밝은 아이보리 비니)
       const playerRig = createCharacter({
         age: "adult",
         gender: "neutral",
         top: "coat",
         bag: "smallPack",
-        hat: "none",
+        hat: "beanie",
+        colors: { hat: 0xf1ece3, bag: 0x4b5563 },
         isNpc: false,
       });
       const avatar = playerRig.group;
@@ -19686,24 +19865,31 @@
         introState.inRealScene = true;
 
         // 1) introScene에서 객실·카메라를 분리
-        introScene.remove(introCabin.group);
-
-        // 2) 남은 introScene 리소스 완전 해제 (공유 NPC 재질 제외, 통과역 9개 역명판 map/emissiveMap 포함)
-        if (introRefs && introRefs.routeStations) {
-          introRefs.routeStations.forEach((s) => {
-            if (s.map) {
-              s.map.dispose();
-              s.map = null;
-            }
-            if (s.emissiveMap) {
-              s.emissiveMap.dispose();
-              s.emissiveMap = null;
-            }
-          });
-        }
-        disposeObjectTree(introScene, true);
+        const oldIntroScene = introScene;
+        const oldRouteStations =
+          introRefs && introRefs.routeStations ? introRefs.routeStations : null;
+        oldIntroScene.remove(introCabin.group);
         introScene = null;
         introRefs = null;
+
+        // 2) 남은 introScene 리소스 해제는 다음 프레임 이후로 지연해 터널 진입 순간 끊김 방지
+        setTimeout(() => {
+          if (oldRouteStations) {
+            oldRouteStations.forEach((s) => {
+              if (s.map) {
+                s.map.dispose();
+                s.map = null;
+              }
+              if (s.emissiveMap) {
+                s.emissiveMap.dispose();
+                s.emissiveMap = null;
+              }
+            });
+          }
+          if (oldIntroScene) {
+            disposeObjectTree(oldIntroScene, true);
+          }
+        }, 900);
 
         // 3) 실제 정동진 씬의 바닷가쪽 하행선(RAIL2_Z=+4.05, +X -> -X 남하)에 객실 부착!
         //    X=105에서 시작해 터널 출구(t=45.2s, X≈52m) 순간 이미 해변(-90..+90) 한가운데서 바다가 쫙 펼쳐지도록 설정
@@ -19759,13 +19945,15 @@
         realTunnelShroud.add(shL, shR, shTop, shFront, shTubeGroup);
         introCabin.group.add(realTunnelShroud);
 
-        // 야간 상태 확정 (해가 뜨기 전 별빛 밤바다!)
+        // 야간 상태 확정 (이미 승차 시 워밍업된 경우 IBL 재생성 생략으로 프레임 드롭 제거)
         nightBlend = 1.0;
         nightFadeActive = false;
         sunProgress = 0.0;
         sunAutoPlay = false;
         applySunriseLighting(0.0);
-        updateEnvironmentIBL(-0.2, true);
+        if (!envRT || Math.abs(lastEnvSunP - -0.2) > 0.05) {
+          updateEnvironmentIBL(-0.2, true);
+        }
       }
 
       function disposeAllIntroResources() {
@@ -20080,6 +20268,14 @@
         setTimeout(() => {
           disposeConcourseScene();
           if (!introCabin) createIntroScene();
+          // 마지막 터널 진입(t=40.4s) 끊김 방지를 위해 검은 페이드 중 정동진 야간 IBL 및 셰이더 사전 컴파일
+          try {
+            applySunriseLighting(0.0);
+            updateEnvironmentIBL(-0.2, true);
+            if (typeof renderer.compile === "function") {
+              renderer.compile(scene, camera);
+            }
+          } catch (e) {}
           ticketOverlay.classList.add("is-hidden");
           introHud.classList.remove("is-hidden");
           disembarkBtn.classList.add("is-hidden");
