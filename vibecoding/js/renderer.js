@@ -25,6 +25,8 @@
     if (l.analogy) jumps.push(["analogy", "직관 비유"]);
     if (l.sections && l.sections.length) jumps.push(["core", "핵심 원리"]);
     if (l.simId) jumps.push(["sim", "⚡ 실험실"]);
+    if (l.walkthrough) jumps.push(["walk", "실패→수정"]);
+    if (l.vsPairs && l.vsPairs.length) jumps.push(["vs", "A vs B"]);
     if (l.roleExamples && l.roleExamples.length) jumps.push(["roles", "직군 예시"]);
     if (l.compare) jumps.push(["compare", "실수 vs 정답"]);
     if (l.example) jumps.push(["example", "복붙 템플릿"]);
@@ -42,11 +44,15 @@
     }
     html += "</div>";
 
-    // 30-Sec Preview (Key Question + Goal)
-    if (l.keyQuestion || l.goal) {
+    // 30-Sec Preview (Key Question + Goal + Optional Prerequisite Link)
+    if (l.keyQuestion || l.goal || l.prereq) {
       html += '<div class="tb-block preview-box">' +
-        (l.keyQuestion ? '<div class="preview-q">🤔 오늘의 궁금증: ' + escapeHtml(l.keyQuestion) + "</div>" : "") +
-        (l.goal ? '<div class="preview-goal"><strong>오늘 마치면 할 수 있는 일:</strong> ' + escapeHtml(l.goal) + "</div>" : "") +
+        (l.keyQuestion ? '<div class="preview-q">🤔 오늘의 궁금증: ' + fmt(l.keyQuestion) + "</div>" : "") +
+        (l.goal ? '<div class="preview-goal"><strong>오늘 마치면 할 수 있는 일:</strong> ' + fmt(l.goal) + "</div>" : "") +
+        (l.prereq
+          ? '<div class="prereq-row"><span class="prereq-hint">헷갈린다면 먼저 보고 오세요 →</span>' +
+            '<button type="button" class="prereq-link" data-open-single="' + escapeHtml(l.prereq.key) + '">' + escapeHtml(l.prereq.label) + "</button></div>"
+          : "") +
         "</div>";
     }
 
@@ -61,7 +67,7 @@
       html += "</ul></div>";
     }
 
-    // Block 1: Terms Preview
+    // Block 1: Terms Preview (+ optional "pain" / 안 쓰면 생기는 일)
     if (l.terms && l.terms.length) {
       html += '<div class="tb-block summary-hide" id="' + prefix + l._key + '-terms">' +
         '<div class="tb-kicker">1 · 먼저 알아둘 쉬운 용어 (본문 점선 단어 클릭 시 팝업!)</div>' +
@@ -70,6 +76,7 @@
         html += '<div class="term-card">' +
           '<div class="term-card-head">' + escapeHtml(t.term) + "</div>" +
           '<div class="term-card-desc">' + escapeHtml(t.easy) + "</div>" +
+          (t.pain ? '<div class="term-card-pain"><strong>모르면?</strong> ' + escapeHtml(t.pain) + "</div>" : "") +
           (t.example ? '<div class="term-card-ex">예: ' + escapeHtml(t.example) + "</div>" : "") +
           "</div>";
       });
@@ -84,15 +91,20 @@
         '<span class="story-persona">' + escapeHtml(l.story.persona) + "</span>" +
         '<p class="story-text">' + fmt(l.story.situation) + "</p>" +
         '<p class="story-text"><strong>전환점:</strong> ' + fmt(l.story.turningPoint) + "</p>" +
-        '<div class="story-insight">💡 ' + escapeHtml(l.story.insight) + "</div>" +
+        '<div class="story-insight">💡 ' + fmt(l.story.insight) + "</div>" +
         "</div></div>";
     }
 
-    // Block 3: Analogy
+    // Block 3: Analogy (+ optional ELI5 collapsible helper)
     if (l.analogy) {
       html += '<div class="tb-block" id="' + prefix + l._key + '-analogy">' +
         '<div class="tb-kicker">3 · 10초 직관 비유로 먼저 잡기</div>' +
-        '<div class="analogy-box">' + fmt(l.analogy) + "</div></div>";
+        '<div class="analogy-box">' + fmt(l.analogy) + "</div>" +
+        (l.eli5
+          ? '<details class="eli5-box"><summary><span>초보자용 한 줄 더 쉽게 풀어보기</span><span class="eli5-badge">더 쉽게</span></summary>' +
+            '<div class="eli5-body">' + fmt(l.eli5) + "</div></details>"
+          : "") +
+        "</div>";
     }
 
     // Block 4: Core Concept Sections + Mini Examples
@@ -119,6 +131,27 @@
       html += "</div></div>";
     }
 
+    // Worked Failure → Fix Walkthrough
+    if (l.walkthrough && l.walkthrough.steps && l.walkthrough.steps.length) {
+      html += '<div class="tb-block" id="' + prefix + l._key + '-walk">' +
+        '<div class="tb-kicker">🔎 실제 사례로 따라가는 실패 → 수정</div>' +
+        '<div class="walkthrough-box">' +
+        '<div class="walkthrough-head">' + escapeHtml(l.walkthrough.title) + "</div>" +
+        (l.walkthrough.intro ? '<p class="walkthrough-intro">' + fmt(l.walkthrough.intro) + "</p>" : "") +
+        '<div class="walkthrough-steps">';
+      l.walkthrough.steps.forEach(function (st) {
+        const cls = st.isBad ? " is-bad" : (st.isGood ? " is-good" : "");
+        html += '<div class="walkthrough-step' + cls + '">' +
+          '<div class="walkthrough-step-meta">' +
+          '<span class="walkthrough-badge">' + escapeHtml(st.badge) + "</span>" +
+          '<span class="walkthrough-label">' + escapeHtml(st.label) + "</span></div>" +
+          '<div class="walkthrough-text">' + escapeHtml(st.text) + "</div>" +
+          (st.outcome ? '<div class="walkthrough-outcome">→ ' + fmt(st.outcome) + "</div>" : "") +
+          "</div>";
+      });
+      html += "</div></div></div>";
+    }
+
     // Diagram
     if (l.diagram) {
       html += '<div class="tb-block summary-hide">' +
@@ -132,6 +165,23 @@
         TB.simulators.buildShell(l.simId) + "</div>";
     }
 
+    // Confusing Pairs: A vs B 3-Sec Contrast
+    if (l.vsPairs && l.vsPairs.length) {
+      html += '<div class="tb-block" id="' + prefix + l._key + '-vs">' +
+        '<div class="tb-kicker">⚖️ 자주 헷갈리는 짝 3초 구분</div>' +
+        '<div class="vs-list">';
+      l.vsPairs.forEach(function (vp) {
+        html += '<div class="vs-pair">' +
+          '<div class="vs-grid">' +
+          '<div class="vs-card"><div class="vs-card-title">' + escapeHtml(vp.leftTitle) + '</div><div class="vs-card-desc">' + fmt(vp.leftDesc) + "</div></div>" +
+          '<div class="vs-card is-right"><div class="vs-card-title">' + escapeHtml(vp.rightTitle) + '</div><div class="vs-card-desc">' + fmt(vp.rightDesc) + "</div></div>" +
+          "</div>" +
+          (vp.tip ? '<div class="vs-tip"><strong>한 줄 구분:</strong> ' + fmt(vp.tip) + "</div>" : "") +
+          "</div>";
+      });
+      html += "</div></div>";
+    }
+
     // Comparison Table
     if (l.table) {
       html += '<div class="tb-block summary-hide">' +
@@ -140,7 +190,7 @@
       html += "</tr></thead><tbody>";
       l.table.rows.forEach(function (row) {
         html += "<tr>";
-        row.forEach(function (cell) { html += "<td>" + escapeHtml(cell) + "</td>"; });
+        row.forEach(function (cell) { html += "<td>" + fmt(cell) + "</td>"; });
         html += "</tr>";
       });
       html += "</tbody></table></div></div>";
@@ -166,8 +216,8 @@
       html += '<div class="tb-block" id="' + prefix + l._key + '-compare">' +
         '<div class="tb-kicker">6 · 흔한 실수 vs 고수의 한 수</div>' +
         '<div class="compare-grid">' +
-        '<div class="compare-card is-bad"><div class="compare-head">✕ 흔한 실수 (BAD)</div><div class="compare-code">' + escapeHtml(l.compare.bad) + '</div><div class="compare-why">' + escapeHtml(l.compare.badWhy) + "</div></div>" +
-        '<div class="compare-card is-good"><div class="compare-head">✓ 고수의 한 수 (GOOD)</div><div class="compare-code">' + escapeHtml(l.compare.good) + '</div><div class="compare-why">' + escapeHtml(l.compare.goodWhy) + "</div></div>" +
+        '<div class="compare-card is-bad"><div class="compare-head">✕ 흔한 실수 (BAD)</div><div class="compare-code">' + escapeHtml(l.compare.bad) + '</div><div class="compare-why">' + fmt(l.compare.badWhy) + "</div></div>" +
+        '<div class="compare-card is-good"><div class="compare-head">✓ 고수의 한 수 (GOOD)</div><div class="compare-code">' + escapeHtml(l.compare.good) + '</div><div class="compare-why">' + fmt(l.compare.goodWhy) + "</div></div>" +
         "</div></div>";
     }
 
@@ -250,11 +300,11 @@
     if (l.discussion) {
       html += '<div class="tb-block guide-box">' +
         '<div class="guide-title">💬 생각해 보기 &amp; 셀프 미션</div>' +
-        '<p class="study-sec-body" style="font-weight:700;color:var(--ink-primary);margin-bottom:8px;">' + escapeHtml(l.discussion.topic) + "</p>" +
+        '<p class="study-sec-body" style="font-weight:700;color:var(--ink-primary);margin-bottom:8px;">' + fmt(l.discussion.topic) + "</p>" +
         '<ul class="study-sec-list">';
-      l.discussion.points.forEach(function (p) { html += "<li>" + escapeHtml(p) + "</li>"; });
+      l.discussion.points.forEach(function (p) { html += "<li>" + fmt(p) + "</li>"; });
       html += '</ul><button type="button" class="btn-mini model-answer-btn" style="margin-top:10px;">모범 정리 보기</button>' +
-        '<div class="model-answer-body">' + escapeHtml(l.discussion.modelAnswer).replace(/\n/g, "<br />") + "</div></div>";
+        '<div class="model-answer-body">' + fmt(l.discussion.modelAnswer).replace(/\n/g, "<br />") + "</div></div>";
     }
 
     // Assignment Checklist (persistent!)
@@ -276,10 +326,10 @@
     if (l.takeaway || (l.cheatSheet && l.cheatSheet.length)) {
       html += '<div class="tb-block takeaway-box">' +
         '<div class="takeaway-label">★ 1분 핵심 요약 (이것만 기억해도 성공!)</div>' +
-        (l.takeaway ? '<div class="takeaway-main">' + escapeHtml(l.takeaway) + "</div>" : "");
+        (l.takeaway ? '<div class="takeaway-main">' + fmt(l.takeaway) + "</div>" : "");
       if (l.cheatSheet && l.cheatSheet.length) {
         html += '<ul class="cheat-list">';
-        l.cheatSheet.forEach(function (c) { html += "<li>" + escapeHtml(c) + "</li>"; });
+        l.cheatSheet.forEach(function (c) { html += "<li>" + fmt(c) + "</li>"; });
         html += "</ul>";
       }
       html += "</div>";

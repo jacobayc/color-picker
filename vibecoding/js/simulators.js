@@ -15,6 +15,7 @@
       return (
         '<div class="sim-box" data-sim="w02-temp">' +
         '<div class="sim-head"><span class="sim-title">⚡ 체험 실험실 · Temperature &amp; Top-P 다음 단어 룰렛</span><span class="badge">2주차</span></div>' +
+        '<div class="sim-mission"><strong>1분 미션</strong> ① Temperature를 <code>0.10</code>으로 내리고 3번 뽑아보세요 → ② <code>1.20</code>으로 올려 의외의 답이 섞이는지 비교해 보세요.</div>' +
         '<div class="sim-tabs">' +
         '<button type="button" class="sim-tab-btn is-active" data-preset="daily">일상: 점심 메뉴 추천</button>' +
         '<button type="button" class="sim-tab-btn" data-preset="code">코딩: JS 버튼 연결</button>' +
@@ -37,6 +38,7 @@
       return (
         '<div class="sim-box" data-sim="w05-prompt">' +
         '<div class="sim-head"><span class="sim-title">⚡ 체험 실험실 · RCTCF 프롬프트 조립기</span><span class="badge">5주차 신규</span></div>' +
+        '<div class="sim-mission"><strong>1분 미션</strong> ① 처음 3칸만 켠 상태의 답변을 읽고 → ② <strong>C 제약</strong>과 <strong>F 출력 형식</strong>을 하나씩 켜서 답변이 어떻게 날카로워지는지 확인하세요.</div>' +
         '<div class="sim-tabs">' +
         '<button type="button" class="sim-tab-btn is-active" data-job="mkt">마케팅 기획안</button>' +
         '<button type="button" class="sim-tab-btn" data-job="cs">고객 CS 사과문</button>' +
@@ -70,6 +72,7 @@
         '<button type="button" class="btn-mini" data-act="presetBad">나쁜 예시 적용</button>' +
         '<button type="button" class="btn-mini is-primary" data-act="presetGood">권장값 적용</button>' +
         "</div></div>" +
+        '<div class="sim-mission"><strong>1분 미션</strong> ① <strong>나쁜 예시 적용</strong>을 눌러 눈이 왜 피곤한지 느껴보고 → ② <strong>권장값 적용</strong>과 비교해 행간·여백·글씨색 3가지를 기억하세요.</div>' +
         '<div class="sim-controls">' +
         '<div class="sim-ctrl"><label><span>line-height (행간)</span><strong class="mono" data-out="lhVal">1.70</strong></label><input type="range" data-in="lh" min="1.15" max="2.0" step="0.05" value="1.70" /></div>' +
         '<div class="sim-ctrl"><label><span>padding (안쪽 여백)</span><strong class="mono" data-out="padVal">20px</strong></label><input type="range" data-in="pad" min="6" max="32" step="2" value="20" /></div>' +
@@ -93,6 +96,7 @@
       return (
         '<div class="sim-box" data-sim="w12-layout">' +
         '<div class="sim-head"><span class="sim-title">⚡ 체험 실험실 · 화면 배치 &amp; 모바일 깨짐(min-width: 0)</span><span class="badge">12주차</span></div>' +
+        '<div class="sim-mission"><strong>1분 미션</strong> ① 안전핀을 <strong>OFF</strong>로 바꿔 긴 주소가 박스를 뚫고 나가는 걸 확인하고 → ② 다시 <strong>ON</strong>으로 돌려 해결 원리를 눈으로 익히세요.</div>' +
         '<div class="sim-controls">' +
         '<div class="sim-ctrl"><label><span>배치 모드</span></label><select data-in="mode"><option value="flex">Flexbox (한 줄 정렬)</option><option value="grid">CSS Grid (2열 격자)</option></select></div>' +
         '<div class="sim-ctrl"><label><span>gap (사이 간격)</span><strong class="mono" data-out="gapVal">12px</strong></label><input type="range" data-in="gap" min="0" max="28" step="4" value="12" /></div>' +
@@ -114,6 +118,7 @@
       return (
         '<div class="sim-box" data-sim="w13-api">' +
         '<div class="sim-head"><span class="sim-title">⚡ 체험 실험실 · 레스토랑으로 배우는 API &amp; 상태 코드</span><span class="badge">13주차 신규</span></div>' +
+        '<div class="sim-mission"><strong>1분 미션</strong> ① 성공(<code>200·201</code>)과 실패(<code>400·401·404</code>) 탭을 번갈아 눌러 → ② <strong>어느 단계(홀·주방·창고)</strong>에서 멈추는지 비교해 보세요.</div>' +
         '<div class="sim-tabs" data-out="apiTabs">' +
         '<button type="button" class="sim-tab-btn is-active" data-sc="list">목록 조회 (GET 200)</button>' +
         '<button type="button" class="sim-tab-btn" data-sc="create">새 메모 저장 (POST 201)</button>' +
@@ -139,14 +144,15 @@
     if (simId === "w14-rag") {
       return (
         '<div class="sim-box" data-sim="w14-rag">' +
-        '<div class="sim-head"><span class="sim-title">⚡ 체험 실험실 · RAG 청킹 &amp; 오버랩 시각화기</span><span class="badge">14주차</span></div>' +
+        '<div class="sim-head"><span class="sim-title">⚡ 체험 실험실 · 문서 자르기(청킹) &amp; 겹치기(오버랩) 시각화기</span><span class="badge">14주차</span></div>' +
+        '<div class="sim-mission"><strong>1분 미션</strong> ① <strong>겹침 크기</strong>를 <code>0자</code>로 내리고 <strong>쪽지(청크)</strong> 경계에서 어떤 문장이 반으로 잘리는지 찾아보세요 → ② <code>20~25자</code>로 올려 노란 밑줄로 문맥이 이어지는 걸 확인하세요.</div>' +
         '<div class="sim-tabs">' +
         '<button type="button" class="sim-tab-btn is-active" data-doc="hr">사내 복지·연차 규정 (비개발 추천)</button>' +
         '<button type="button" class="sim-tab-btn" data-doc="tech">RAG 기술 설명</button>' +
         "</div>" +
         '<div class="sim-controls">' +
-        '<div class="sim-ctrl"><label><span>청크 크기 (Chunk Size)</span><strong class="mono" data-out="csVal">90자</strong></label><input type="range" data-in="cs" min="45" max="155" step="5" value="90" /></div>' +
-        '<div class="sim-ctrl"><label><span>겹침 크기 (Overlap)</span><strong class="mono" data-out="ovVal">20자</strong></label><input type="range" data-in="ov" min="0" max="40" step="5" value="20" /></div>' +
+        '<div class="sim-ctrl"><label><span>청크 크기 (쪽지 길이)</span><strong class="mono" data-out="csVal">90자</strong></label><input type="range" data-in="cs" min="45" max="155" step="5" value="90" /></div>' +
+        '<div class="sim-ctrl"><label><span>겹침 크기 (앞뒤 안전 겹침)</span><strong class="mono" data-out="ovVal">20자</strong></label><input type="range" data-in="ov" min="0" max="40" step="5" value="20" /></div>' +
         "</div>" +
         '<div class="sim-stage">' +
         '<div style="font-size:12px;color:var(--ink-muted);margin-bottom:8px;" data-out="chunkSummary"></div>' +

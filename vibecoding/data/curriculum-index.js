@@ -44,7 +44,19 @@
       ];
 
       (l.terms || []).forEach(function (t) {
-        parts.push(t.term, t.easy, t.example);
+        parts.push(t.term, t.easy, t.pain, t.example);
+      });
+      if (l.eli5) {
+        parts.push(l.eli5);
+      }
+      if (l.walkthrough) {
+        parts.push(l.walkthrough.title, l.walkthrough.intro);
+        (l.walkthrough.steps || []).forEach(function (st) {
+          parts.push(st.badge, st.label, st.text, st.outcome);
+        });
+      }
+      (l.vsPairs || []).forEach(function (vp) {
+        parts.push(vp.leftTitle, vp.leftDesc, vp.rightTitle, vp.rightDesc, vp.tip);
       });
       if (l.story) {
         parts.push(l.story.persona, l.story.situation, l.story.turningPoint, l.story.insight);

@@ -16,9 +16,9 @@
     const candidates = [g.term].concat(Array.isArray(g.aliases) ? g.aliases : []);
     candidates.forEach(function (c) {
       const clean = String(c || "").trim();
-      // Skip overly short/ambiguous tokens so normal prose stays clean
+      // Skip overly short/ambiguous tokens so normal prose and page/char counts stay clean
       if (clean.length < 2) return;
-      if (/^(AI|ID|JS|UI|UX|API|URL|DB|FR|AC|OS|PR|IP|OK|200|400|401|404|500)$/i.test(clean)) return;
+      if (/^(AI|ID|OS|PR|IP|OK|200|400|401|404|500)$/i.test(clean)) return;
       matchTokens.push({ text: clean, id: g.id });
     });
   });
@@ -39,6 +39,15 @@
     return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
+  function buildTokenRegex(rawToken) {
+    const escapedTok = escapeRegex(escapeHtml(rawToken));
+    const startsAscii = /^[A-Za-z0-9]/.test(rawToken);
+    const endsAscii = /[A-Za-z0-9]$/.test(rawToken);
+    const prefix = startsAscii ? "(?<![A-Za-z0-9])" : "";
+    const suffix = endsAscii ? "(?![A-Za-z0-9])" : "";
+    return new RegExp(prefix + escapedTok + suffix);
+  }
+
   // Safely escape plain text FIRST, then wrap matched terms via unique placeholders
   // so no HTML tag or attribute is ever corrupted.
   function formatWithTerms(plainText, usedIds) {
@@ -52,8 +61,7 @@
     for (let i = 0; i < uniqueTokens.length; i++) {
       const tok = uniqueTokens[i];
       if (tracked.has(tok.id)) continue;
-      const escapedTok = escapeHtml(tok.text);
-      const re = new RegExp(escapeRegex(escapedTok));
+      const re = buildTokenRegex(tok.text);
       const m = re.exec(out);
       if (m) {
         tracked.add(tok.id);
