@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko" data-font-size="normal" data-reading-mode="full">
+<html lang="ko" data-font-size="normal" data-reading-mode="full" data-view-mode="single">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -44,6 +44,7 @@
             <button type="button" class="phase-btn" data-phase="p4">13–16W</button>
           </div>
 
+          <button type="button" class="ctrl-btn is-active" id="btnViewToggle" title="한 차시씩 / 전체 목록 전환">한 차시씩</button>
           <button type="button" class="ctrl-btn" id="btnModeToggle" title="전체 교재 / 핵심 요약만 보기 전환">전체 교재</button>
           <button type="button" class="ctrl-btn" id="btnFontToggle" title="본문 글자 크기 전환">가 보통</button>
           <button type="button" class="ctrl-btn" data-open-glossary="1">용어 사전</button>
@@ -91,11 +92,14 @@
             <div class="hero-guide-grid" id="roadmapGrid" aria-label="4단계 학습 로드맵"></div>
 
             <div class="reading-tips">
-              <div class="reading-tips-row">
-                <span><strong>점선 단어 클릭:</strong> 본문의 <button type="button" class="term-inline" data-term-id="vibe-coding">바이브 코딩</button> 같은 단어를 누르면 쉬운 뜻이 바로 열립니다.</span>
-                <span><strong>핵심 요약:</strong> 상단 <code>핵심 요약</code>으로 비유·원리·실수 비교·퀴즈만 모아 복습합니다.</span>
-                <span><strong>집중 모달:</strong> 각 차시 우측 <code>크게</code> 버튼으로 전체 화면에서 좌우 화살표로 연속 학습하세요.</span>
-              </div>
+              <details class="hero-tools-details" id="heroTipsDetails">
+                <summary class="hero-tools-summary">학습 팁 · 기록 백업 도구 보기</summary>
+                <div class="reading-tips-row">
+                  <span><strong>점선 단어 클릭:</strong> 본문의 <button type="button" class="term-inline" data-term-id="vibe-coding">바이브 코딩</button> 같은 단어를 누르면 쉬운 뜻이 바로 열립니다.</span>
+                  <span><strong>핵심 요약:</strong> 상단 <code>핵심 요약</code>으로 비유·원리·실수 비교·퀴즈만 모아 복습합니다.</span>
+                  <span><strong>탭/이전·다음 이동:</strong> 기본 <code>한 차시씩</code> 보기에서 주차·차시 탭이나 하단 버튼으로 한 페이지씩 넘겨보세요.</span>
+                </div>
+              </details>
               <div class="progress-strip">
                 <div class="progress-track-wrap">
                   <span id="heroProgressLabel">진도율 0 / 58 (0%)</span>
@@ -119,6 +123,34 @@
             <button type="button" class="btn-mini" id="btnResetFilter">필터 해제</button>
           </div>
 
+          <!-- Single-Lesson Reader View (Default: prevents long vertical scroll) -->
+          <section id="singleReader" class="single-reader" aria-label="한 차시 집중 학습">
+            <div class="single-nav-sticky">
+              <div class="week-tab-bar">
+                <button type="button" class="week-arrow-btn" id="btnPrevWeek" aria-label="이전 주차">←</button>
+                <div class="week-tabs-scroll" id="singleWeekTabs" role="tablist" aria-label="주차 선택"></div>
+                <button type="button" class="week-arrow-btn" id="btnNextWeek" aria-label="다음 주차">→</button>
+              </div>
+              <div class="single-week-bar">
+                <div class="single-week-info">
+                  <span class="week-badge" id="singleWeekTag">PHASE 1</span>
+                  <h2 class="single-week-title" id="singleWeekTitle">1주차: 인공지능의 개요</h2>
+                </div>
+                <span class="week-stat" id="singleWeekStat">0/4 완료</span>
+              </div>
+              <div class="lesson-tabs-scroll" id="singleLessonTabs" role="tablist" aria-label="차시 선택"></div>
+            </div>
+
+            <article class="single-lesson-stage" id="singleLessonStage"></article>
+
+            <div class="single-bottom-nav" id="singleBottomNav">
+              <button type="button" class="ctrl-btn single-nav-prev" id="singlePrevBtn">← 이전 차시</button>
+              <button type="button" class="btn-complete single-nav-done" id="singleDoneBtn">○ 완료</button>
+              <button type="button" class="btn-next single-nav-next" id="singleNextBtn">다음 차시 보러 가기 →</button>
+            </div>
+          </section>
+
+          <!-- Full List / Filtered Search View -->
           <div id="weeksContainer"></div>
         </div>
       </main>

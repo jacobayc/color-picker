@@ -1,6 +1,6 @@
 /* ==========================================================================
    Vibe Coding Textbook — Main Application Controller
-   Accordion, Focus Modal, Sidebar Tree, Filters, Reading Mode & Backups
+   Single-Lesson Reader (Default), Full List/Search, Focus Modal & Sync
    ========================================================================== */
 
 (function () {
@@ -22,6 +22,7 @@
   const searchInput = document.getElementById("searchInput");
   const searchClear = document.getElementById("searchClear");
   const phaseBtns = document.querySelectorAll(".phase-btn[data-phase]");
+  const btnViewToggle = document.getElementById("btnViewToggle");
   const btnModeToggle = document.getElementById("btnModeToggle");
   const btnFontToggle = document.getElementById("btnFontToggle");
   const btnWrongFilter = document.getElementById("btnWrongFilter");
@@ -48,6 +49,21 @@
   const drawerBackdrop = document.getElementById("drawerBackdrop");
   const btnCloseDrawer = document.getElementById("btnCloseDrawer");
 
+  // Single-Lesson Reader References
+  const singleReader = document.getElementById("singleReader");
+  const btnPrevWeek = document.getElementById("btnPrevWeek");
+  const btnNextWeek = document.getElementById("btnNextWeek");
+  const singleWeekTabs = document.getElementById("singleWeekTabs");
+  const singleWeekTag = document.getElementById("singleWeekTag");
+  const singleWeekTitle = document.getElementById("singleWeekTitle");
+  const singleWeekStat = document.getElementById("singleWeekStat");
+  const singleLessonTabs = document.getElementById("singleLessonTabs");
+  const singleLessonStage = document.getElementById("singleLessonStage");
+  const singlePrevBtn = document.getElementById("singlePrevBtn");
+  const singleDoneBtn = document.getElementById("singleDoneBtn");
+  const singleNextBtn = document.getElementById("singleNextBtn");
+
+  // Focus Modal References
   const focusModal = document.getElementById("focusModal");
   const focusModalCode = document.getElementById("focusModalCode");
   const focusModalTitle = document.getElementById("focusModalTitle");
@@ -65,14 +81,35 @@
   let filterMode = "none"; // "none" | "wrong" | "bookmark"
   let allExpanded = false;
   let activeModalKey = null;
+  let activeKey = (store.prefs.activeKey && LESSON_BY_KEY[store.prefs.activeKey])
+    ? store.prefs.activeKey
+    : ALL_LESSONS[0]._key;
 
-  // === Preferences (Font size & Full/Summary mode) ===
+  const WEEK_BY_ID = {};
+  SYLLABUS.forEach(function (w) { WEEK_BY_ID[w.id] = w; });
+
+  function isFiltering() {
+    return currentQuery.length > 0 || filterMode !== "none";
+  }
+
+  function isSingleVisible() {
+    return store.prefs.viewMode !== "list" && !isFiltering();
+  }
+
+  // === Preferences (Font size, Summary/Full, Single/List View) ===
   function applyPrefs() {
     const isLarge = store.prefs.fontSize === "large";
     const isSummary = store.prefs.readingMode === "summary";
+    const isSingle = store.prefs.viewMode !== "list";
     document.documentElement.setAttribute("data-font-size", isLarge ? "large" : "normal");
     document.documentElement.setAttribute("data-reading-mode", isSummary ? "summary" : "full");
+    document.documentElement.setAttribute("data-view-mode", isSingle ? "single" : "list");
+    document.documentElement.setAttribute("data-filtering", isFiltering() ? "1" : "0");
 
+    if (btnViewToggle) {
+      btnViewToggle.textContent = isSingle ? "한 차시씩" : "전체 목록";
+      btnViewToggle.classList.toggle("is-active", isSingle);
+    }
     if (btnFontToggle) {
       btnFontToggle.textContent = isLarge ? "가+ 크게" : "가 보통";
       btnFontToggle.classList.toggle("is-active", isLarge);
@@ -82,11 +119,35 @@
       btnModeToggle.classList.toggle("is-active", isSummary);
     }
     if (statusMode) {
-      statusMode.textContent = (isSummary ? "핵심 요약 모드" : "전체 교재 모드") + " · " + (isLarge ? "큰 글씨" : "기본 글씨");
+      statusMode.textContent =
+        (isSingle ? "한 차시 보기" : "전체 목록") + " · " +
+        (isSummary ? "핵심 요약" : "전체 교재") + " · " +
+        (isLarge ? "큰 글씨" : "기본 글씨");
     }
   }
   applyPrefs();
 
+  if (btnViewToggle) {
+    btnViewToggle.addEventListener("click", function () {
+      const nextMode = store.prefs.viewMode === "list" ? "single" : "list";
+      store.prefs.viewMode = nextMode;
+      store.savePrefs();
+      if (nextMode === "single" && isFiltering()) {
+        applyFilters(currentPhase, "", "none");
+      } else {
+        applyPrefs();
+      }
+      if (nextMode === "single") {
+        renderSingleReader(activeKey, { scroll: true });
+      } else {
+        const card = document.getElementById("card-" + activeKey);
+        if (card) {
+          setCardOpen(card, true);
+          card.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+    });
+  }
   if (btnFontToggle) {
     btnFontToggle.addEventListener("click", function () {
       store.prefs.fontSize = store.prefs.fontSize === "large" ? "normal" : "large";
@@ -116,8 +177,12 @@
       if (!card) return;
       const pId = card.getAttribute("data-jump-phase");
       applyFilters(pId, "", "none");
-      const firstWeek = weeksContainer.querySelector('.week-block[data-phase="' + pId + '"]');
-      if (firstWeek) firstWeek.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (isSingleVisible() && singleReader) {
+        singleReader.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        const firstWeek = weeksContainer.querySelector('.week-block[data-phase="' + pId + '"]');
+        if (firstWeek) firstWeek.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     });
   }
 
@@ -149,7 +214,7 @@
   buildTocInto(desktopToc);
   buildTocInto(mobileToc);
 
-  // === Build Lightweight Skeleton Cards ===
+  // === Build Lightweight Skeleton Cards (for List / Search Mode) ===
   const frag = document.createDocumentFragment();
   SYLLABUS.forEach(function (w) {
     const sec = document.createElement("section");
@@ -208,7 +273,7 @@
   });
   weeksContainer.appendChild(frag);
 
-  // Lazy Render Helper
+  // Lazy Render Helper for List Mode
   function ensurePanelRendered(card) {
     if (!card) return;
     const panel = card.querySelector(".lesson-panel");
@@ -216,7 +281,7 @@
     const key = card.getAttribute("data-lesson-key");
     const l = LESSON_BY_KEY[key];
     if (!l) return;
-    panel.innerHTML = TB.renderer.buildPanelHtml(l, { inModal: false });
+    panel.innerHTML = TB.renderer.buildPanelHtml(l, { inModal: false, inSingle: false });
     panel.setAttribute("data-rendered", "1");
     TB.simulators.hydrate(panel);
   }
@@ -234,11 +299,207 @@
     }
   }
 
-  // Open 1-1 by default
-  const firstCard = document.getElementById("card-w01-0");
-  if (firstCard) setCardOpen(firstCard, true);
+  // === Sync Sidebar Highlight ===
+  function syncTocActive(weekId, lessonKey) {
+    const w = WEEK_BY_ID[weekId];
+    document.querySelectorAll("[data-toc-item]").forEach(function (li) {
+      li.classList.toggle("is-active", li.getAttribute("data-toc-item") === weekId);
+    });
+    document.querySelectorAll(".toc-week-btn").forEach(function (btn) {
+      const active = btn.getAttribute("data-target-week") === weekId;
+      btn.classList.toggle("is-active", active);
+    });
+    document.querySelectorAll(".toc-sub-btn").forEach(function (btn) {
+      btn.classList.toggle("is-current", !!lessonKey && btn.getAttribute("data-target-lesson") === lessonKey);
+    });
+    if (statusWeek && w) {
+      const shortName = w.title.replace(/^\d+주차:\s*/, "");
+      const l = lessonKey ? LESSON_BY_KEY[lessonKey] : null;
+      statusWeek.textContent = l
+        ? "W" + w.num + " · [" + l.code + "] " + l.title
+        : "W" + w.num + " · " + shortName;
+    }
+  }
 
-  // === Sync UI State ===
+  // === Single-Lesson Reader ===
+  function getVisibleWeeks() {
+    if (currentPhase === "all") return SYLLABUS;
+    return SYLLABUS.filter(function (w) { return w.phase === currentPhase; });
+  }
+
+  function scrollChipIntoView(container, selector) {
+    if (!container) return;
+    const active = container.querySelector(selector);
+    if (!active || !active.scrollIntoView) return;
+    try {
+      active.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    } catch (e) {
+      // ignore older browsers
+    }
+  }
+
+  function renderSingleWeekAndLessonTabs(l) {
+    const w = WEEK_BY_ID[l._weekId];
+    const visWeeks = getVisibleWeeks();
+    const wIdx = visWeeks.findIndex(function (x) { return x.id === w.id; });
+
+    if (singleWeekTabs) {
+      singleWeekTabs.innerHTML = visWeeks.map(function (wk) {
+        let wDone = 0;
+        wk.lessons.forEach(function (item) { if (store.doneSet.has(item._key)) wDone++; });
+        const allDone = wDone === wk.lessons.length;
+        const isAct = wk.id === w.id;
+        return '<button type="button" role="tab" aria-selected="' + (isAct ? "true" : "false") +
+          '" class="week-tab-btn' + (isAct ? " is-active" : "") + (allDone ? " is-all-done" : "") +
+          '" data-single-week="' + wk.id + '">W' + wk.num + (allDone ? " ✓" : "") + "</button>";
+      }).join("");
+      scrollChipIntoView(singleWeekTabs, ".week-tab-btn.is-active");
+    }
+
+    if (btnPrevWeek) btnPrevWeek.disabled = wIdx <= 0;
+    if (btnNextWeek) btnNextWeek.disabled = wIdx === -1 || wIdx >= visWeeks.length - 1;
+
+    if (singleWeekTag) {
+      singleWeekTag.textContent = w.tag;
+      singleWeekTag.classList.toggle("is-exam", !!w.isExam);
+    }
+    if (singleWeekTitle) singleWeekTitle.textContent = w.title;
+
+    let wDone = 0;
+    w.lessons.forEach(function (item) { if (store.doneSet.has(item._key)) wDone++; });
+    if (singleWeekStat) {
+      singleWeekStat.textContent = wDone + "/" + w.lessons.length + " 완료";
+      singleWeekStat.classList.toggle("is-done", wDone === w.lessons.length);
+    }
+
+    if (singleLessonTabs) {
+      singleLessonTabs.innerHTML = w.lessons.map(function (item) {
+        const isAct = item._key === l._key;
+        const isDone = store.doneSet.has(item._key);
+        const isBm = store.bookmarkSet.has(item._key);
+        const shortTitle = item.title.length > 14 ? item.title.slice(0, 13) + "…" : item.title;
+        return '<button type="button" role="tab" aria-selected="' + (isAct ? "true" : "false") +
+          '" class="lesson-tab-btn' + (isAct ? " is-active" : "") + (isDone ? " is-done" : "") +
+          '" data-single-lesson="' + item._key + '" title="' + escapeHtml(item.title) + '">' +
+          '<span class="lesson-tab-code">' + escapeHtml(item.code) + "</span>" +
+          '<span class="lesson-tab-label">' + escapeHtml(shortTitle) + "</span>" +
+          (item.simId ? '<span class="lesson-tab-flag">⚡</span>' : "") +
+          (isBm ? '<span class="lesson-tab-flag">★</span>' : "") +
+          (isDone ? '<span class="lesson-tab-check">✓</span>' : "") +
+          "</button>";
+      }).join("");
+      scrollChipIntoView(singleLessonTabs, ".lesson-tab-btn.is-active");
+    }
+  }
+
+  function renderSingleBottomNav(l) {
+    const prevLesson = ALL_LESSONS[l._globalIdx - 1];
+    const nextLesson = ALL_LESSONS[l._globalIdx + 1];
+    const isDone = store.doneSet.has(l._key);
+
+    if (singlePrevBtn) {
+      singlePrevBtn.disabled = !prevLesson;
+      singlePrevBtn.textContent = prevLesson ? "← [" + prevLesson.code + "] 이전" : "← 첫 차시";
+    }
+    if (singleDoneBtn) {
+      singleDoneBtn.classList.toggle("is-done", isDone);
+      singleDoneBtn.textContent = isDone ? "✓ 완료됨" : "○ 완료 표시";
+    }
+    if (singleNextBtn) {
+      if (nextLesson) {
+        singleNextBtn.disabled = false;
+        singleNextBtn.textContent = "다음 차시 [" + nextLesson.code + "] →";
+        singleNextBtn.setAttribute("data-goto-key", nextLesson._key);
+      } else {
+        singleNextBtn.disabled = true;
+        singleNextBtn.textContent = "★ 16주 완주!";
+        singleNextBtn.removeAttribute("data-goto-key");
+      }
+    }
+  }
+
+  function renderSingleReader(key, opts) {
+    const l = LESSON_BY_KEY[key] || ALL_LESSONS[0];
+    if (!l) return;
+
+    activeKey = l._key;
+    store.prefs.activeKey = activeKey;
+    store.savePrefs();
+
+    renderSingleWeekAndLessonTabs(l);
+
+    if (singleLessonStage) {
+      const isDone = store.doneSet.has(l._key);
+      const isBm = store.bookmarkSet.has(l._key);
+      const hasMemo = !!(store.notesMap[l._key] && store.notesMap[l._key].trim());
+
+      const headHtml =
+        '<header class="single-stage-head">' +
+        '<div class="single-stage-meta">' +
+        '<span class="single-stage-code">' + escapeHtml(l.code) + "</span>" +
+        (l.level ? '<span class="badge badge-level-' + escapeHtml(l.level) + '">' + escapeHtml(l.level) + "</span>" : "") +
+        '<span class="badge">' + escapeHtml(l.type) + "</span>" +
+        (l.readTime ? '<span class="badge badge-time">⏱ ' + escapeHtml(l.readTime) + "</span>" : "") +
+        (l.simId ? '<span class="badge badge-sim">⚡ 실험실</span>' : "") +
+        '<span class="single-stage-pos mono">' + (l._globalIdx + 1) + " / " + ALL_LESSONS.length + "</span>" +
+        "</div>" +
+        '<div class="single-stage-title-row">' +
+        '<h3 class="single-stage-title">' + escapeHtml(l.title) + "</h3>" +
+        '<div class="single-stage-ctrls">' +
+        '<button type="button" class="icon-ctrl' + (isBm ? " is-bm-on" : "") + '" data-bm-key="' + l._key + '" aria-label="북마크">' + (isBm ? "★ 북마크" : "☆ 북마크") + "</button>" +
+        '<button type="button" class="icon-ctrl" data-open-modal="' + l._key + '" title="전체 화면 집중 모달로 크게 보기">⤢ 크게</button>' +
+        "</div></div>" +
+        (l.subtitle ? '<p class="single-stage-sub">' + escapeHtml(l.subtitle) + "</p>" : "") +
+        '<div class="single-stage-flags">' +
+        (isDone ? '<span class="badge badge-done" style="display:inline-block;">✓ 학습 완료</span>' : "") +
+        (hasMemo ? '<span class="badge badge-memo" style="display:inline-block;">✎ 메모 있음</span>' : "") +
+        "</div></header>";
+
+      singleLessonStage.innerHTML =
+        headHtml +
+        '<div class="single-stage-body">' +
+        TB.renderer.buildPanelHtml(l, { inModal: false, inSingle: true }) +
+        "</div>";
+      TB.simulators.hydrate(singleLessonStage);
+    }
+
+    renderSingleBottomNav(l);
+    syncTocActive(l._weekId, l._key);
+
+    if (opts && opts.scroll && singleReader) {
+      singleReader.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  function selectLesson(key, opts) {
+    const l = LESSON_BY_KEY[key];
+    if (!l) return;
+    if (opts && opts.forceSingle) {
+      store.prefs.viewMode = "single";
+      store.savePrefs();
+    }
+    if (currentPhase !== "all" && l._phase !== currentPhase) {
+      currentPhase = "all";
+      phaseBtns.forEach(function (b) {
+        b.classList.toggle("is-active", b.getAttribute("data-phase") === currentPhase);
+      });
+    }
+    if (isFiltering()) {
+      currentQuery = "";
+      filterMode = "none";
+      if (searchInput) searchInput.value = "";
+      if (searchClear) searchClear.classList.remove("is-visible");
+      if (filterBanner) filterBanner.classList.remove("is-visible");
+      applyFiltersStateToCards();
+    }
+    applyPrefs();
+    renderSingleReader(key, { scroll: !!(opts && opts.scroll) });
+  }
+
+  // Initial render of default view (Single-Lesson Reader)
+  renderSingleReader(activeKey, { scroll: false });
+
+  // === Sync UI State Across All Views ===
   function syncLessonStatusUI(key) {
     const isDone = store.doneSet.has(key);
     const isBm = store.bookmarkSet.has(key);
@@ -260,6 +521,25 @@
     document.querySelectorAll('[data-target-lesson="' + key + '"]').forEach(function (el) {
       el.classList.toggle("is-done", isDone);
     });
+    if (activeKey === key && singleLessonStage) {
+      const sBm = singleLessonStage.querySelector('[data-bm-key="' + key + '"]');
+      if (sBm) {
+        sBm.classList.toggle("is-bm-on", isBm);
+        sBm.textContent = isBm ? "★ 북마크" : "☆ 북마크";
+      }
+      const flagsEl = singleLessonStage.querySelector(".single-stage-flags");
+      if (flagsEl) {
+        const hasMemo = !!(store.notesMap[key] && store.notesMap[key].trim());
+        flagsEl.innerHTML =
+          (isDone ? '<span class="badge badge-done" style="display:inline-block;">✓ 학습 완료</span>' : "") +
+          (hasMemo ? '<span class="badge badge-memo" style="display:inline-block;">✎ 메모 있음</span>' : "");
+      }
+      const l = LESSON_BY_KEY[key];
+      if (l) {
+        renderSingleWeekAndLessonTabs(l);
+        renderSingleBottomNav(l);
+      }
+    }
     if (activeModalKey === key) {
       focusModalComplete.classList.toggle("is-done", isDone);
       focusModalComplete.textContent = isDone ? "✓ 완료됨" : "○ 완료";
@@ -300,8 +580,85 @@
         el.classList.toggle("is-done", allDone);
       });
     });
+
+    const curLesson = LESSON_BY_KEY[activeKey];
+    if (curLesson && singleWeekStat) {
+      const w = WEEK_BY_ID[curLesson._weekId];
+      let wDone = 0;
+      w.lessons.forEach(function (l) { if (store.doneSet.has(l._key)) wDone++; });
+      singleWeekStat.textContent = wDone + "/" + w.lessons.length + " 완료";
+      singleWeekStat.classList.toggle("is-done", wDone === w.lessons.length);
+    }
   }
   updateProgressUI();
+
+  // === Single Reader Navigation Event Bindings ===
+  if (singleWeekTabs) {
+    singleWeekTabs.addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-single-week]");
+      if (!btn) return;
+      const w = WEEK_BY_ID[btn.getAttribute("data-single-week")];
+      if (!w || !w.lessons.length) return;
+      renderSingleReader(w.lessons[0]._key, { scroll: true });
+    });
+  }
+  if (btnPrevWeek) {
+    btnPrevWeek.addEventListener("click", function () {
+      const cur = LESSON_BY_KEY[activeKey];
+      const visWeeks = getVisibleWeeks();
+      const idx = visWeeks.findIndex(function (x) { return x.id === cur._weekId; });
+      if (idx > 0) renderSingleReader(visWeeks[idx - 1].lessons[0]._key, { scroll: true });
+    });
+  }
+  if (btnNextWeek) {
+    btnNextWeek.addEventListener("click", function () {
+      const cur = LESSON_BY_KEY[activeKey];
+      const visWeeks = getVisibleWeeks();
+      const idx = visWeeks.findIndex(function (x) { return x.id === cur._weekId; });
+      if (idx >= 0 && idx < visWeeks.length - 1) renderSingleReader(visWeeks[idx + 1].lessons[0]._key, { scroll: true });
+    });
+  }
+  if (singleLessonTabs) {
+    singleLessonTabs.addEventListener("click", function (e) {
+      const btn = e.target.closest("[data-single-lesson]");
+      if (!btn) return;
+      renderSingleReader(btn.getAttribute("data-single-lesson"), { scroll: true });
+    });
+  }
+  if (singlePrevBtn) {
+    singlePrevBtn.addEventListener("click", function () {
+      const idx = LESSON_BY_KEY[activeKey]._globalIdx;
+      if (idx > 0) {
+        const prev = ALL_LESSONS[idx - 1];
+        if (currentPhase !== "all" && prev._phase !== currentPhase) {
+          currentPhase = "all";
+          phaseBtns.forEach(function (b) { b.classList.toggle("is-active", b.getAttribute("data-phase") === "all"); });
+        }
+        renderSingleReader(prev._key, { scroll: true });
+      }
+    });
+  }
+  if (singleDoneBtn) {
+    singleDoneBtn.addEventListener("click", function () {
+      if (store.doneSet.has(activeKey)) store.doneSet.delete(activeKey);
+      else store.doneSet.add(activeKey);
+      store.saveDone();
+      syncLessonStatusUI(activeKey);
+      updateProgressUI();
+    });
+  }
+  if (singleNextBtn) {
+    singleNextBtn.addEventListener("click", function () {
+      const gotoKey = singleNextBtn.getAttribute("data-goto-key");
+      if (!gotoKey) return;
+      const next = LESSON_BY_KEY[gotoKey];
+      if (next && currentPhase !== "all" && next._phase !== currentPhase) {
+        currentPhase = "all";
+        phaseBtns.forEach(function (b) { b.classList.toggle("is-active", b.getAttribute("data-phase") === "all"); });
+      }
+      renderSingleReader(gotoKey, { scroll: true });
+    });
+  }
 
   // === Focus Modal ===
   function openFocusModal(key) {
@@ -310,7 +667,7 @@
     activeModalKey = key;
     focusModalCode.textContent = l.code;
     focusModalTitle.textContent = l.title;
-    focusModalInner.innerHTML = TB.renderer.buildPanelHtml(l, { inModal: true });
+    focusModalInner.innerHTML = TB.renderer.buildPanelHtml(l, { inModal: true, inSingle: false });
     TB.simulators.hydrate(focusModalInner);
 
     syncLessonStatusUI(key);
@@ -332,9 +689,6 @@
       document.body.classList.remove("modal-open");
     }
     activeModalKey = null;
-    if (TB.glossaryUI && TB.glossaryUI.hidePopover) {
-      // popover closes cleanly via its own handler
-    }
   }
 
   focusModalClose.addEventListener("click", closeFocusModal);
@@ -377,7 +731,7 @@
     if (e.key === "ArrowRight" && idx < ALL_LESSONS.length - 1) openFocusModal(ALL_LESSONS[idx + 1]._key);
   });
 
-  // === Shared Panel Interactions (Inline & Modal) ===
+  // === Shared Panel Interactions (Single, List & Modal) ===
   function handlePanelClick(e) {
     const jumpChip = e.target.closest("[data-jump-sec]");
     if (jumpChip) {
@@ -450,7 +804,6 @@
     store.saveChecks();
     const label = chk.closest(".lab-step");
     if (label) label.classList.toggle("is-checked", chk.checked);
-    // Sync duplicate checkbox if same lesson is open both inline and in modal
     document.querySelectorAll('input[data-check-key="' + key + '"]').forEach(function (other) {
       other.checked = chk.checked;
       const ol = other.closest(".lab-step");
@@ -471,29 +824,51 @@
     document.querySelectorAll('[data-memo-status="' + key + '"]').forEach(function (st) {
       st.textContent = val.trim() ? "✓ 자동 저장됨" : "메모 비어 있음";
     });
+    if (activeKey === key) syncLessonStatusUI(key);
   }
 
+  function handleBookmarkToggle(key) {
+    if (store.bookmarkSet.has(key)) store.bookmarkSet.delete(key);
+    else store.bookmarkSet.add(key);
+    store.saveBookmarks();
+    syncLessonStatusUI(key);
+    updateProgressUI();
+    if (filterMode === "bookmark") applyFilters(currentPhase, searchInput.value, filterMode);
+  }
+
+  // Bind Focus Modal
   focusModalInner.addEventListener("click", handlePanelClick);
   focusModalInner.addEventListener("change", handleCheckChange);
   focusModalInner.addEventListener("input", handleMemoInput);
 
+  // Bind Single-Lesson Reader
+  if (singleLessonStage) {
+    singleLessonStage.addEventListener("change", handleCheckChange);
+    singleLessonStage.addEventListener("input", handleMemoInput);
+    singleLessonStage.addEventListener("click", function (e) {
+      const modalBtn = e.target.closest("[data-open-modal]");
+      if (modalBtn) { openFocusModal(modalBtn.getAttribute("data-open-modal")); return; }
+      const bmBtn = e.target.closest("[data-bm-key]");
+      if (bmBtn) { handleBookmarkToggle(bmBtn.getAttribute("data-bm-key")); return; }
+      handlePanelClick(e);
+    });
+  }
+
+  // Bind List View Container
   weeksContainer.addEventListener("change", handleCheckChange);
   weeksContainer.addEventListener("input", handleMemoInput);
   weeksContainer.addEventListener("click", function (e) {
+    const openSingleBtn = e.target.closest("[data-open-single]");
+    if (openSingleBtn) {
+      selectLesson(openSingleBtn.getAttribute("data-open-single"), { forceSingle: true, scroll: true });
+      return;
+    }
+
     const modalBtn = e.target.closest("[data-open-modal]");
     if (modalBtn) { openFocusModal(modalBtn.getAttribute("data-open-modal")); return; }
 
     const bmBtn = e.target.closest("[data-bm-key]");
-    if (bmBtn) {
-      const k = bmBtn.getAttribute("data-bm-key");
-      if (store.bookmarkSet.has(k)) store.bookmarkSet.delete(k);
-      else store.bookmarkSet.add(k);
-      store.saveBookmarks();
-      syncLessonStatusUI(k);
-      updateProgressUI();
-      if (filterMode === "bookmark") applyFilters(currentPhase, searchInput.value, filterMode);
-      return;
-    }
+    if (bmBtn) { handleBookmarkToggle(bmBtn.getAttribute("data-bm-key")); return; }
 
     const trigger = e.target.closest(".lesson-trigger");
     if (trigger) {
@@ -531,6 +906,18 @@
       return;
     }
 
+    const prevBtn = e.target.closest("[data-prev-key]");
+    if (prevBtn) {
+      const pk = prevBtn.getAttribute("data-prev-key");
+      const pc = document.getElementById("card-" + pk);
+      if (pc) {
+        if (pc.classList.contains("is-hidden")) applyFilters("all", "", "none");
+        setCardOpen(pc, true);
+        pc.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+      return;
+    }
+
     const nextBtn = e.target.closest("[data-next-key]");
     if (nextBtn) {
       const nk = nextBtn.getAttribute("data-next-key");
@@ -555,20 +942,7 @@
     return false;
   }
 
-  function applyFilters(phase, query, mode) {
-    currentPhase = phase;
-    currentQuery = (query || "").trim().toLowerCase();
-    filterMode = mode || "none";
-
-    if (searchInput && searchInput.value.trim().toLowerCase() !== currentQuery) searchInput.value = query || "";
-    if (searchClear) searchClear.classList.toggle("is-visible", currentQuery.length > 0);
-
-    phaseBtns.forEach(function (b) {
-      b.classList.toggle("is-active", b.getAttribute("data-phase") === currentPhase);
-    });
-    if (btnWrongFilter) btnWrongFilter.classList.toggle("is-danger-active", filterMode === "wrong");
-    if (btnBookmarkFilter) btnBookmarkFilter.classList.toggle("is-bookmark-active", filterMode === "bookmark");
-
+  function applyFiltersStateToCards() {
     let matched = 0;
     SYLLABUS.forEach(function (w) {
       const blk = document.getElementById(w.id);
@@ -588,14 +962,33 @@
         if (visible) {
           weekMatch++;
           matched++;
-          if (currentQuery || filterMode !== "none") setCardOpen(card, true);
+          if (isFiltering()) setCardOpen(card, true);
         }
       });
       blk.classList.toggle("is-hidden", weekMatch === 0);
     });
+    return matched;
+  }
+
+  function applyFilters(phase, query, mode) {
+    currentPhase = phase;
+    currentQuery = (query || "").trim().toLowerCase();
+    filterMode = mode || "none";
+
+    if (searchInput && searchInput.value.trim().toLowerCase() !== currentQuery) searchInput.value = query || "";
+    if (searchClear) searchClear.classList.toggle("is-visible", currentQuery.length > 0);
+
+    phaseBtns.forEach(function (b) {
+      b.classList.toggle("is-active", b.getAttribute("data-phase") === currentPhase);
+    });
+    if (btnWrongFilter) btnWrongFilter.classList.toggle("is-danger-active", filterMode === "wrong");
+    if (btnBookmarkFilter) btnBookmarkFilter.classList.toggle("is-bookmark-active", filterMode === "bookmark");
+
+    applyPrefs();
+    const matched = applyFiltersStateToCards();
 
     if (filterBanner && filterBannerText) {
-      if (currentQuery || filterMode !== "none") {
+      if (isFiltering()) {
         filterBanner.classList.add("is-visible");
         if (filterMode === "wrong") {
           filterBannerText.textContent = "오답 복습 모드: 틀린 문제가 있는 " + matched + "개 차시 표시 중" + (matched === 0 ? " (현재 오답 없음!)" : "");
@@ -608,11 +1001,25 @@
         filterBanner.classList.remove("is-visible");
       }
     }
+
+    // Keep single-lesson reader aligned with phase selection when visible
+    if (isSingleVisible()) {
+      const visWeeks = getVisibleWeeks();
+      const cur = LESSON_BY_KEY[activeKey];
+      if (cur && visWeeks.some(function (w) { return w.id === cur._weekId; })) {
+        renderSingleReader(cur._key, { scroll: false });
+      } else if (visWeeks.length && visWeeks[0].lessons.length) {
+        renderSingleReader(visWeeks[0].lessons[0]._key, { scroll: false });
+      }
+    }
   }
 
   phaseBtns.forEach(function (btn) {
     btn.addEventListener("click", function () {
       applyFilters(btn.getAttribute("data-phase"), searchInput.value, filterMode);
+      if (isSingleVisible() && singleReader) {
+        singleReader.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
     });
   });
   if (searchInput) {
@@ -658,6 +1065,10 @@
         if (card.classList.contains("is-open")) ensurePanelRendered(card);
       }
     });
+    if (LESSON_BY_KEY[store.prefs.activeKey]) {
+      activeKey = store.prefs.activeKey;
+    }
+    renderSingleReader(activeKey, { scroll: false });
     updateProgressUI();
   }
 
@@ -718,6 +1129,13 @@
   if (drawerBackdrop) drawerBackdrop.addEventListener("click", closeDrawer);
 
   function jumpToWeek(weekId) {
+    const w = WEEK_BY_ID[weekId];
+    if (!w) return;
+    if (store.prefs.viewMode !== "list") {
+      selectLesson(w.lessons[0]._key, { forceSingle: true, scroll: true });
+      closeDrawer();
+      return;
+    }
     const el = document.getElementById(weekId);
     if (!el) return;
     if (el.classList.contains("is-hidden")) applyFilters("all", "", "none");
@@ -731,11 +1149,15 @@
     const lessonBtn = e.target.closest("[data-target-lesson]");
     if (lessonBtn) {
       const k = lessonBtn.getAttribute("data-target-lesson");
-      const card = document.getElementById("card-" + k);
-      if (card) {
-        if (card.classList.contains("is-hidden")) applyFilters("all", "", "none");
-        setCardOpen(card, true);
-        card.scrollIntoView({ behavior: "smooth", block: "start" });
+      if (store.prefs.viewMode !== "list") {
+        selectLesson(k, { forceSingle: true, scroll: true });
+      } else {
+        const card = document.getElementById("card-" + k);
+        if (card) {
+          if (card.classList.contains("is-hidden")) applyFilters("all", "", "none");
+          setCardOpen(card, true);
+          card.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
       }
       closeDrawer();
       return;
@@ -751,21 +1173,14 @@
   // Initialize Glossary Modal & Inline Term Popover
   TB.glossaryUI.init({ onJumpWeek: jumpToWeek });
 
-  // Active Week Sync on Scroll
+  // Active Week Sync on Scroll (only in list / filtered mode)
   if ("IntersectionObserver" in window) {
     const weekBlocks = document.querySelectorAll(".week-block");
     const obs = new IntersectionObserver(function (entries) {
+      if (isSingleVisible()) return;
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
-        const id = entry.target.id;
-        document.querySelectorAll("[data-toc-item]").forEach(function (li) {
-          li.classList.toggle("is-active", li.getAttribute("data-toc-item") === id);
-        });
-        document.querySelectorAll(".toc-week-btn").forEach(function (btn) {
-          const active = btn.getAttribute("data-target-week") === id;
-          btn.classList.toggle("is-active", active);
-          if (active && statusWeek) statusWeek.textContent = btn.getAttribute("data-label") || id;
-        });
+        syncTocActive(entry.target.id, null);
       });
     }, { rootMargin: "-15% 0px -68% 0px" });
     weekBlocks.forEach(function (blk) { obs.observe(blk); });

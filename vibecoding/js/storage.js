@@ -88,7 +88,7 @@
     bookmarkSet: new Set(Array.isArray(rawBookmarks) ? rawBookmarks : []),
     notesMap: rawNotes && typeof rawNotes === "object" ? Object.assign({}, rawNotes) : {},
     prefs: Object.assign(
-      { fontSize: "normal", readingMode: "full" },
+      { fontSize: "normal", readingMode: "full", viewMode: "single", activeKey: "w01-0" },
       rawPrefs && typeof rawPrefs === "object" ? rawPrefs : {}
     ),
 
@@ -131,6 +131,10 @@
       if (data.prefs && typeof data.prefs === "object") {
         store.prefs.fontSize = data.prefs.fontSize === "large" ? "large" : "normal";
         store.prefs.readingMode = data.prefs.readingMode === "summary" ? "summary" : "full";
+        store.prefs.viewMode = data.prefs.viewMode === "list" ? "list" : "single";
+        if (typeof data.prefs.activeKey === "string" && data.prefs.activeKey) {
+          store.prefs.activeKey = data.prefs.activeKey;
+        }
       }
 
       store.saveDone();

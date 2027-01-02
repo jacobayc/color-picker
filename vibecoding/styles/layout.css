@@ -372,6 +372,12 @@
 .toc-sub-btn.is-done {
   color: var(--ok-ink);
 }
+.toc-sub-btn.is-current {
+  color: var(--text-primary);
+  font-weight: 700;
+  background: var(--accent-neon);
+  padding-left: 8px;
+}
 .toc-sub-code {
   font-family: var(--font-mono);
   font-size: 10.5px;

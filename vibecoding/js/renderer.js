@@ -11,7 +11,8 @@
 
   function buildPanelHtml(l, opts) {
     const inModal = !!(opts && opts.inModal);
-    const prefix = inModal ? "m-" : "p-";
+    const inSingle = !!(opts && opts.inSingle);
+    const prefix = inModal ? "m-" : (inSingle ? "s-" : "p-");
     const usedIds = new Set(); // highlight each term at most once per lesson panel
     function fmt(text) { return formatWithTerms(text, usedIds); }
 
@@ -36,7 +37,7 @@
       html += '<button type="button" class="jump-chip" data-jump-sec="' + prefix + l._key + "-" + j[0] + '">' + escapeHtml(j[1]) + "</button>";
     });
     html += "</div>";
-    if (!inModal) {
+    if (!inModal && !inSingle) {
       html += '<button type="button" class="btn-mini is-primary" data-open-modal="' + l._key + '">⤢ 집중 학습 모달</button>';
     }
     html += "</div>";
@@ -293,17 +294,23 @@
       '<div class="memo-status" data-memo-status="' + l._key + '">' + (savedNote ? "✓ 브라우저에 저장됨" : "") + "</div>" +
       "</div></details>";
 
-    // Inline panel footer
-    if (!inModal) {
+    // Inline panel footer (list view only; single view uses sticky bottom nav)
+    if (!inModal && !inSingle) {
       const isDone = store.doneSet.has(l._key);
+      const prevLesson = TB.ALL_LESSONS[l._globalIdx - 1];
       const nextLesson = TB.ALL_LESSONS[l._globalIdx + 1];
       html += '<div class="panel-footer">' +
         '<button type="button" class="btn-complete' + (isDone ? " is-done" : "") + '" data-complete-key="' + l._key + '">' +
         (isDone ? "✓ 학습 완료됨" : "○ 학습 완료 표시") + "</button>" +
+        '<div class="btn-row">' +
+        '<button type="button" class="btn-mini" data-open-single="' + l._key + '">이 차시만 보기</button>' +
+        (prevLesson
+          ? '<button type="button" class="ctrl-btn" data-prev-key="' + prevLesson._key + '">← [' + escapeHtml(prevLesson.code) + "]</button>"
+          : "") +
         (nextLesson
-          ? '<button type="button" class="btn-next" data-next-key="' + nextLesson._key + '">다음 차시 [' + escapeHtml(nextLesson.code) + "] →</button>"
+          ? '<button type="button" class="btn-next" data-next-key="' + nextLesson._key + '">다음 차시 보러 가기 [' + escapeHtml(nextLesson.code) + "] →</button>"
           : '<span class="mono" style="font-size:12.5px;color:var(--ok-ink);font-weight:700;">★ 16주 전 과정 완주!</span>') +
-        "</div>";
+        "</div></div>";
     }
 
     return html;
