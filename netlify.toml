@@ -37,6 +37,18 @@
   force = true
 
 [[redirects]]
+  from = "/Vibecoding"
+  to = "/vibecoding/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/Vibecoding/*"
+  to = "/vibecoding/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/.agents"
   to = "/404"
   status = 404
