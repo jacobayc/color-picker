@@ -82,8 +82,8 @@
         '<option value="#1c1917|17.8:1 (AAA 최고)">#1c1917 (진한 먹색 · 최고)</option>' +
         "</select></div></div>" +
         '<div class="sim-stage">' +
-        '<div data-out="previewCard" style="border:1px solid #d6d3d1;background:#ffffff;transition:all 140ms ease;">' +
-        '<div style="font-weight:800;font-size:16px;color:#1c1917;margin-bottom:6px;">읽기 편한 안내 카드 미리보기</div>' +
+        '<div data-out="previewCard" style="border:1px solid var(--border-hairline);background:var(--bg-paper);transition:all 140ms ease;">' +
+        '<div style="font-weight:800;font-size:16px;color:var(--text-primary);margin-bottom:6px;">읽기 편한 안내 카드 미리보기</div>' +
         '<p data-out="previewBody" style="font-size:14.5px;max-width:62ch;">같은 글자 내용이라도 행간이 좁거나 글씨색이 너무 흐리면 순식간에 읽기 피곤해집니다. 위 버튼으로 나쁜 예시와 권장값을 번갈아 눌러 차이를 직접 확인해 보세요.</p>' +
         "</div></div></div>"
       );
@@ -99,11 +99,11 @@
         '<div class="sim-ctrl"><label><span>min-width: 0 안전핀</span><strong class="mono" data-out="mwVal">ON (안전)</strong></label><select data-in="mw"><option value="on" selected>ON — 긴 주소 상자 안 스크롤</option><option value="off">OFF — 화면 밖 넘침 재현!</option></select></div>' +
         "</div>" +
         '<div class="sim-stage" style="overflow:hidden;">' +
-        '<div data-out="layoutWrap" style="display:flex;gap:12px;border:1.5px dashed var(--accent);padding:10px;background:var(--bg-warm);border-radius:6px;">' +
-        '<div style="flex:0 0 88px;background:var(--ink-primary);color:#fff;padding:8px;border-radius:4px;font-family:var(--font-mono);font-size:11px;">왼쪽 메뉴</div>' +
-        '<div data-out="layoutMain" style="flex:1;min-width:0;background:#fff;border:1px solid var(--border-default);padding:8px;border-radius:4px;">' +
-        '<div style="font-size:11.5px;color:var(--ink-muted);margin-bottom:4px;">아주 긴 URL / 코드 예시:</div>' +
-        '<div style="overflow-x:auto;background:#18181b;color:#f4f4f5;padding:7px 9px;border-radius:4px;font-family:var(--font-mono);font-size:11px;white-space:nowrap;">https://example.com/vibecoding/weeks/12/responsive-layout-min-width-zero-overflow-demo-999999</div>' +
+        '<div data-out="layoutWrap" style="display:flex;gap:12px;border:1px dashed var(--border-strong);padding:10px;background:var(--bg-canvas);">' +
+        '<div style="flex:0 0 88px;background:var(--text-primary);color:var(--bg-canvas);padding:8px;font-family:var(--font-mono);font-size:11px;">왼쪽 메뉴</div>' +
+        '<div data-out="layoutMain" style="flex:1;min-width:0;background:var(--bg-paper);border:1px solid var(--border-hairline);padding:8px;">' +
+        '<div style="font-size:11.5px;color:var(--text-muted);margin-bottom:4px;">아주 긴 URL / 코드 예시:</div>' +
+        '<div style="overflow-x:auto;background:var(--bg-code);color:var(--ink-code);padding:7px 9px;font-family:var(--font-mono);font-size:11px;white-space:nowrap;">https://example.com/vibecoding/weeks/12/responsive-layout-min-width-zero-overflow-demo-999999</div>' +
         "</div></div>" +
         '<div data-out="layoutHint" style="margin-top:9px;font-size:12.5px;font-weight:600;color:var(--ok-ink);"></div>' +
         "</div></div>"

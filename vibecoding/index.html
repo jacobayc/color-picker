@@ -6,45 +6,51 @@
   <title>비개발자를 위한 AI &amp; 바이브 코딩 16주 실전 교재</title>
   <meta name="description" content="비개발·비IT 직군도 일상 비유, 직군별 예시, 쉬운 용어 사전, 6종 체험 실험실로 혼자 따라 하는 16주 AI &amp; 바이브 코딩 실전 교재" />
 
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600;700&family=Syne:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+
   <link rel="stylesheet" href="./styles/tokens.css" />
   <link rel="stylesheet" href="./styles/layout.css" />
   <link rel="stylesheet" href="./styles/components.css" />
 </head>
 <body>
   <div class="app-shell">
-    <!-- Top Navigation Bar -->
+    <!-- Sticky Flat Header -->
     <header class="topbar">
-      <div class="topbar-left">
-        <a href="./index.html" class="brand-link">
-          <span class="brand-mark" aria-hidden="true">V</span>
-          <span>바이브 코딩 16주 교재</span>
-          <span class="brand-sub">비개발자 맞춤판</span>
-        </a>
-        <button type="button" class="ctrl-btn mobile-toc-btn" id="btnMobileToc" aria-expanded="false" aria-controls="mobileDrawer">
-          목차
-        </button>
-      </div>
-
-      <div class="topbar-controls">
-        <div class="search-box">
-          <input type="search" id="searchInput" class="search-input" placeholder="쉬운 개념·예시·용어 검색" aria-label="교재 내용 검색" />
-          <button type="button" id="searchClear" class="search-clear" aria-label="검색어 지우기">×</button>
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <a href="./index.html" class="brand-link">
+            <span class="brand-wordmark">VIBE CODING INDEX</span>
+            <span class="brand-sub">16W TEXTBOOK</span>
+          </a>
+          <button type="button" class="ctrl-btn mobile-toc-btn" id="btnMobileToc" aria-expanded="false" aria-controls="mobileDrawer">
+            INDEX
+          </button>
         </div>
 
-        <div class="phase-group" role="group" aria-label="단계 필터">
-          <button type="button" class="phase-btn is-active" data-phase="all">전체</button>
-          <button type="button" class="phase-btn" data-phase="p1">1-4주</button>
-          <button type="button" class="phase-btn" data-phase="p2">5-8주</button>
-          <button type="button" class="phase-btn" data-phase="p3">9-12주</button>
-          <button type="button" class="phase-btn" data-phase="p4">13-16주</button>
-        </div>
+        <div class="topbar-controls">
+          <div class="search-box">
+            <input type="search" id="searchInput" class="search-input" placeholder="개념·예시·용어 검색" aria-label="교재 내용 검색" />
+            <button type="button" id="searchClear" class="search-clear" aria-label="검색어 지우기">×</button>
+          </div>
 
-        <button type="button" class="ctrl-btn" id="btnModeToggle" title="전체 교재 / 핵심 요약만 보기 전환">전체 교재</button>
-        <button type="button" class="ctrl-btn" id="btnFontToggle" title="본문 글자 크기 전환">가 보통</button>
-        <button type="button" class="ctrl-btn" data-open-glossary="1">📖 용어 사전</button>
-        <button type="button" class="ctrl-btn" id="btnBookmarkFilter">★ (0)</button>
-        <button type="button" class="ctrl-btn" id="btnWrongFilter">오답 (0)</button>
-        <button type="button" class="ctrl-btn" id="btnToggleAll">모두 펼치기</button>
+          <div class="phase-group" role="group" aria-label="단계 필터">
+            <button type="button" class="phase-btn is-active" data-phase="all">ALL</button>
+            <button type="button" class="phase-btn" data-phase="p1">1–4W</button>
+            <button type="button" class="phase-btn" data-phase="p2">5–8W</button>
+            <button type="button" class="phase-btn" data-phase="p3">9–12W</button>
+            <button type="button" class="phase-btn" data-phase="p4">13–16W</button>
+          </div>
+
+          <button type="button" class="ctrl-btn" id="btnModeToggle" title="전체 교재 / 핵심 요약만 보기 전환">전체 교재</button>
+          <button type="button" class="ctrl-btn" id="btnFontToggle" title="본문 글자 크기 전환">가 보통</button>
+          <button type="button" class="ctrl-btn" data-open-glossary="1">용어 사전</button>
+          <button type="button" class="ctrl-btn" id="btnBookmarkFilter">★ (0)</button>
+          <button type="button" class="ctrl-btn" id="btnWrongFilter">오답 (0)</button>
+          <button type="button" class="ctrl-btn" id="btnToggleAll">모두 펼치기</button>
+        </div>
       </div>
     </header>
 
@@ -52,41 +58,43 @@
     <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <aside class="mobile-drawer" id="mobileDrawer" aria-label="모바일 16주 목차">
       <div class="mobile-drawer-head">
-        <span>16주 전체 목차 (58차시)</span>
+        <span>16-WEEK INDEX · 58 LESSONS</span>
         <button type="button" class="btn-mini" id="btnCloseDrawer">닫기</button>
       </div>
       <div class="mobile-drawer-body" id="mobileToc"></div>
     </aside>
 
-    <!-- Main Workspace -->
+    <!-- Main Workspace (Asymmetric 2-Column) -->
     <div class="workspace">
       <aside class="sidebar" aria-label="주차 및 차시 탐색기">
         <div class="sidebar-head">
-          <span>16주 학습 목차</span>
-          <span class="mono">58차시</span>
+          <span>CURRICULUM INDEX</span>
+          <span class="mono">58</span>
         </div>
         <div id="desktopToc"></div>
       </aside>
 
       <main class="canvas">
         <div class="canvas-inner">
-          <!-- Hero Intro & 4-Phase Roadmap -->
+          <!-- Hero Intro & 4-Phase Hairline Roadmap -->
           <section class="hero" aria-labelledby="hero-title">
-            <div class="hero-kicker">비개발 · 비IT 직군 독학 교재 · 8-Block 구조 · 6종 체험 실험실</div>
-            <h1 id="hero-title" class="hero-title">AI &amp; 바이브 코딩<br />누구나 이해하는 16주 실전 교재</h1>
-            <p class="hero-desc">
-              개발 용어를 몰라도 괜찮습니다. 마케팅·기획·HR·운영·영업·학생 눈높이의
-              <strong>공감 스토리, 10초 일상 비유, 직군별 활용 예시, 복붙 템플릿과 줄별 해설</strong>로
-              1주차 기초부터 16주차 내 웹사이트 배포까지 차근차근 따라올 수 있게 구성했습니다.
-            </p>
+            <div class="hero-main">
+              <div class="hero-kicker">비개발 · 비IT 직군 독학 교재 · 8-Block · 6종 실험실</div>
+              <h1 id="hero-title" class="hero-title">AI &amp; 바이브 코딩<br />누구나 이해하는 16주 실전 교재</h1>
+              <p class="hero-desc">
+                개발 용어를 몰라도 괜찮습니다. 마케팅·기획·HR·운영·영업·학생 눈높이의
+                <strong>공감 스토리, 10초 일상 비유, 직군별 활용 예시, 복붙 템플릿과 줄별 해설</strong>로
+                1주차 기초부터 16주차 내 웹사이트 배포까지 차근차근 따라올 수 있게 구성했습니다.
+              </p>
+            </div>
 
             <div class="hero-guide-grid" id="roadmapGrid" aria-label="4단계 학습 로드맵"></div>
 
             <div class="reading-tips">
               <div class="reading-tips-row">
-                <span><strong>💡 점선 단어 클릭:</strong> 본문의 <button type="button" class="term-inline" data-term-id="vibe-coding">바이브 코딩</button> 같은 단어를 누르면 쉬운 뜻이 바로 떠요.</span>
-                <span><strong>📖 빠른 복습:</strong> 상단 <code>핵심 요약</code> 버튼을 누르면 비유·핵심·실수 비교·퀴즈만 쏙 모아 봅니다.</span>
-                <span><strong>⤢ 집중 학습:</strong> 각 차시 우측 <code>크게</code> 버튼으로 전체 화면 책 모달에서 좌우 화살표로 연속 학습하세요.</span>
+                <span><strong>점선 단어 클릭:</strong> 본문의 <button type="button" class="term-inline" data-term-id="vibe-coding">바이브 코딩</button> 같은 단어를 누르면 쉬운 뜻이 바로 열립니다.</span>
+                <span><strong>핵심 요약:</strong> 상단 <code>핵심 요약</code>으로 비유·원리·실수 비교·퀴즈만 모아 복습합니다.</span>
+                <span><strong>집중 모달:</strong> 각 차시 우측 <code>크게</code> 버튼으로 전체 화면에서 좌우 화살표로 연속 학습하세요.</span>
               </div>
               <div class="progress-strip">
                 <div class="progress-track-wrap">
@@ -96,7 +104,7 @@
                   </div>
                 </div>
                 <div class="btn-row">
-                  <button type="button" class="btn-mini" data-open-glossary="1">쉬운 용어 72개 보기</button>
+                  <button type="button" class="btn-mini" data-open-glossary="1">용어 72개 보기 ↗</button>
                   <button type="button" class="btn-mini" id="btnExport">기록 백업</button>
                   <button type="button" class="btn-mini" id="btnImport">기록 복원</button>
                   <input type="file" id="importFileInput" accept="application/json,.json" hidden />
@@ -116,15 +124,17 @@
       </main>
     </div>
 
-    <!-- Bottom Status Bar -->
+    <!-- Flat Editorial Footer -->
     <footer class="statusbar">
-      <div class="status-group">
-        <span class="status-pill">● 오프라인 · 무설치 정적 교재</span>
-        <span id="statusWeek">W01 · 인공지능의 개요</span>
-      </div>
-      <div class="status-group">
-        <span id="statusProgress">0/58 완료 (0%)</span>
-        <span class="status-hide-sm" id="statusMode">전체 교재 모드 · 기본 글씨</span>
+      <div class="statusbar-inner">
+        <div class="status-group">
+          <span class="status-pill">VIBE CODING INDEX · 16W EDITION</span>
+          <span id="statusWeek">W01 · 인공지능의 개요</span>
+        </div>
+        <div class="status-group">
+          <span id="statusProgress">0/58 완료 (0%)</span>
+          <span class="status-hide-sm" id="statusMode">전체 교재 모드 · 기본 글씨</span>
+        </div>
       </div>
     </footer>
   </div>
