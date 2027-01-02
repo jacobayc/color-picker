@@ -28,14 +28,14 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 6px clamp(16px, 2.8vw, 40px);
+  gap: 12px;
+  padding: 6px clamp(16px, 2.4vw, 36px);
 }
 
 .topbar-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
   flex-shrink: 0;
 }
@@ -51,7 +51,7 @@
 
 .brand-wordmark {
   font-family: var(--font-heading);
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -60,7 +60,7 @@
 
 .brand-sub {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -72,7 +72,7 @@
 .topbar-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
   min-width: 0;
@@ -85,18 +85,18 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  margin-right: 4px;
+  margin-right: 2px;
 }
 
 .search-input {
-  width: 190px;
-  height: 30px;
-  padding: 0 24px 0 8px;
+  width: clamp(134px, 12vw, 178px);
+  height: 29px;
+  padding: 0 22px 0 8px;
   border: 0;
   border-bottom: 1px solid var(--border-strong);
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-primary);
   transition: background-color var(--dur-fast) var(--ease-crisp);
 }
@@ -129,7 +129,7 @@
 .phase-group {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
+  gap: 1px;
   flex-shrink: 0;
   padding: 0 4px;
   border-right: 1px solid var(--border-hairline);
@@ -141,10 +141,10 @@
   border: 0;
   background: transparent;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--text-secondary);
-  padding: 4px 10px;
+  padding: 4px 8px;
   border-radius: var(--radius-pill);
   cursor: pointer;
   white-space: nowrap;
@@ -158,7 +158,7 @@
   background: var(--accent-neon);
   color: var(--text-primary);
   font-weight: 700;
-  padding: 4px 12px;
+  padding: 4px 10px;
 }
 
 /* Ghost Editorial Buttons */
@@ -169,10 +169,10 @@
   border: 1px solid transparent;
   border-radius: var(--radius-pill);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
   height: 28px;
-  padding: 0 10px;
+  padding: 0 8px;
   cursor: pointer;
   flex-shrink: 0;
   white-space: nowrap;
@@ -190,7 +190,7 @@
   border-color: var(--text-primary);
   color: var(--text-primary);
   font-weight: 700;
-  padding: 0 12px;
+  padding: 0 10px;
 }
 .ctrl-btn.is-danger-active {
   background: var(--err-ink);
@@ -211,14 +211,14 @@
   color: var(--text-primary);
 }
 
-/* === Main Workspace: Asymmetric 2-Column Split (~28% / ~72%) === */
+/* === Main Workspace: Balanced PC Sidebar + Wide Reading Canvas === */
 .workspace {
   flex: 1;
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(250px, 28%) minmax(0, 1fr);
+  grid-template-columns: clamp(244px, 19vw, 276px) minmax(0, 1fr);
   min-height: 0;
   border-left: 1px solid var(--border-hairline);
   border-right: 1px solid var(--border-hairline);
@@ -232,7 +232,7 @@
   top: var(--topbar-height);
   height: calc(100dvh - var(--topbar-height));
   overflow-y: auto;
-  padding: 20px 18px 40px;
+  padding: 18px 14px 40px;
 }
 
 .sidebar-head {
@@ -517,7 +517,7 @@
 }
 
 .modal-inner {
-  max-width: 860px;
+  max-width: 1080px;
   margin: 0 auto;
   min-width: 0;
 }
@@ -542,8 +542,8 @@
 }
 
 .dialog-card {
-  width: min(880px, 100%);
-  max-height: min(88dvh, 800px);
+  width: min(1040px, 100%);
+  max-height: min(88dvh, 820px);
   background: var(--bg-canvas);
   border: 1px solid var(--border-strong);
   display: flex;
@@ -562,7 +562,7 @@
   max-width: var(--container-max);
   margin: 0 auto;
   min-height: var(--statusbar-height);
-  padding: 12px clamp(16px, 2.8vw, 40px);
+  padding: 12px clamp(16px, 2.4vw, 36px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -593,6 +593,10 @@
     border-left: 0;
     border-right: 0;
   }
+}
+
+@media (max-width: 1380px) {
+  .brand-sub { display: none; }
 }
 
 @media (max-width: 1023px) {

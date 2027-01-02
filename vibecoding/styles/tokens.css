@@ -55,13 +55,13 @@
   --text-sm: 14px;
   --text-xs: 11.5px;
   --leading-body: 1.72;
-  --measure: 65ch;
+  --measure: 100%;
 
   /* Layout Metrics */
   --container-max: 1440px;
   --topbar-height: 54px;
   --statusbar-height: 36px;
-  --sidebar-width: 320px;
+  --sidebar-width: 272px;
 
   /* Radii: Strict 0px except Pill highlights */
   --radius-none: 0px;

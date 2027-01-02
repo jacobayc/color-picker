@@ -84,7 +84,7 @@
         '<div class="sim-stage">' +
         '<div data-out="previewCard" style="border:1px solid var(--border-hairline);background:var(--bg-paper);transition:all 140ms ease;">' +
         '<div style="font-weight:800;font-size:16px;color:var(--text-primary);margin-bottom:6px;">읽기 편한 안내 카드 미리보기</div>' +
-        '<p data-out="previewBody" style="font-size:14.5px;max-width:62ch;">같은 글자 내용이라도 행간이 좁거나 글씨색이 너무 흐리면 순식간에 읽기 피곤해집니다. 위 버튼으로 나쁜 예시와 권장값을 번갈아 눌러 차이를 직접 확인해 보세요.</p>' +
+        '<p data-out="previewBody" style="font-size:14.5px;width:100%;">같은 글자 내용이라도 행간이 좁거나 글씨색이 너무 흐리면 순식간에 읽기 피곤해집니다. 위 버튼으로 나쁜 예시와 권장값을 번갈아 눌러 차이를 직접 확인해 보세요.</p>' +
         "</div></div></div>"
       );
     }

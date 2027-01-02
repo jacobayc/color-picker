@@ -43,7 +43,7 @@
   font-size: var(--text-base);
   line-height: 1.72;
   color: var(--text-secondary);
-  max-width: var(--measure);
+  max-width: 920px;
 }
 
 /* 4-Phase Roadmap Strip (1px hairline grid, no card shadows/gaps) */
@@ -256,7 +256,6 @@
   font-size: 14px;
   color: var(--text-muted);
   margin-top: 6px;
-  max-width: var(--measure);
 }
 
 .week-actions {
@@ -436,7 +435,6 @@
   font-size: 0.9rem;
   color: var(--text-muted);
   line-height: 1.5;
-  max-width: var(--measure);
 }
 
 .lesson-row-ctrls {
@@ -536,20 +534,23 @@ html[data-reading-mode="summary"] .summary-hide {
 
 /* Generic Textbook Block */
 .tb-block {
-  margin-bottom: 24px;
+  margin-bottom: 26px;
   min-width: 0;
+  scroll-margin-top: calc(var(--topbar-height) + 18px);
 }
 
 .tb-kicker {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.05em;
   color: var(--text-muted);
   text-transform: uppercase;
-  margin-bottom: 10px;
-  padding-bottom: 4px;
+  margin-bottom: 11px;
+  padding-bottom: 5px;
   border-bottom: 1px solid var(--border-strong);
 }
 
@@ -571,21 +572,22 @@ html[data-reading-mode="summary"] .summary-hide {
   font-size: var(--text-sm);
   color: var(--text-secondary);
   line-height: 1.65;
-  max-width: var(--measure);
 }
 
 /* Block 1: Terms Preview */
 .terms-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
   border-top: 1px solid var(--border-hairline);
   border-left: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
 }
 .term-card {
   background: var(--bg-canvas);
   border-right: 1px solid var(--border-hairline);
   border-bottom: 1px solid var(--border-hairline);
-  padding: 13px 14px;
+  padding: 14px 16px;
+  min-width: 0;
 }
 .term-card-head {
   font-family: var(--font-mono);
@@ -629,7 +631,6 @@ html[data-reading-mode="summary"] .summary-hide {
   color: var(--text-secondary);
   line-height: 1.72;
   margin-bottom: 6px;
-  max-width: var(--measure);
 }
 .story-insight {
   margin-top: 10px;
@@ -659,7 +660,7 @@ html[data-reading-mode="summary"] .summary-hide {
   border-top: 1px solid var(--border-hairline);
 }
 .study-sec {
-  padding: 18px 0;
+  padding: 20px 0;
   border-bottom: 1px solid var(--border-hairline);
 }
 .study-sec-title {
@@ -683,7 +684,6 @@ html[data-reading-mode="summary"] .summary-hide {
   font-size: var(--text-sm);
   color: var(--text-secondary);
   line-height: 1.76;
-  max-width: var(--measure);
 }
 .study-sec-list {
   list-style: none;
@@ -698,7 +698,6 @@ html[data-reading-mode="summary"] .summary-hide {
   font-size: var(--text-sm);
   color: var(--text-secondary);
   line-height: 1.65;
-  max-width: var(--measure);
 }
 .study-sec-list li::before {
   content: "→";
@@ -708,14 +707,14 @@ html[data-reading-mode="summary"] .summary-hide {
   color: var(--text-primary);
 }
 .mini-example-box {
+  width: 100%;
   margin-top: 12px;
-  padding: 11px 14px;
+  padding: 12px 16px;
   background: var(--bg-canvas);
   border-left: 2px solid var(--text-primary);
   font-size: 13px;
   color: var(--text-secondary);
-  line-height: 1.62;
-  max-width: var(--measure);
+  line-height: 1.65;
 }
 .mini-example-box strong {
   color: var(--text-primary);
@@ -725,9 +724,10 @@ html[data-reading-mode="summary"] .summary-hide {
 /* Block 5: Non-IT Role Examples */
 .role-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
   border-top: 1px solid var(--border-hairline);
   border-left: 1px solid var(--border-hairline);
+  background: var(--bg-canvas);
 }
 .role-card {
   background: var(--bg-canvas);
@@ -1046,7 +1046,7 @@ html[data-reading-mode="summary"] .summary-hide {
   background: var(--bg-canvas);
 }
 .faq-item summary {
-  padding: 12px 14px;
+  padding: 13px 16px;
   cursor: pointer;
   font-size: 13.5px;
   font-weight: 700;
@@ -1056,6 +1056,10 @@ html[data-reading-mode="summary"] .summary-hide {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  transition: background-color var(--dur-fast) var(--ease-crisp);
+}
+.faq-item summary:hover {
+  background: var(--bg-surface);
 }
 .faq-item summary::-webkit-details-marker { display: none; }
 .faq-item summary::after {
@@ -1067,13 +1071,13 @@ html[data-reading-mode="summary"] .summary-hide {
 }
 .faq-item[open] summary::after { content: "−"; }
 .faq-body {
-  padding: 12px 14px 14px;
+  width: 100%;
+  padding: 14px 16px 16px;
   background: var(--bg-paper);
   border-top: 1px solid var(--border-hairline);
   font-size: 13.5px;
   color: var(--text-secondary);
-  line-height: 1.7;
-  max-width: var(--measure);
+  line-height: 1.72;
 }
 
 /* 1-Min Recap / Takeaway + Cheat Sheet */
@@ -1733,9 +1737,10 @@ html[data-reading-mode="summary"] .summary-hide {
 }
 .glossary-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(285px, 1fr));
   border-top: 1px solid var(--border-hairline);
   border-left: 1px solid var(--border-hairline);
+  background: var(--bg-paper);
 }
 .glossary-card {
   background: var(--bg-paper);
@@ -2011,11 +2016,13 @@ html[data-filtering="1"] #singleReader {
 
 .lesson-tab-btn {
   appearance: none;
-  flex: 1 0 auto;
+  flex: 1 1 0;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 11px 14px;
+  padding: 11px 12px;
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
@@ -2024,7 +2031,14 @@ html[data-filtering="1"] #singleReader {
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
+  overflow: hidden;
   transition: background-color var(--dur-fast) var(--ease-crisp), color var(--dur-fast) var(--ease-crisp);
+}
+.lesson-tab-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
 }
 .lesson-tab-btn:hover {
   color: var(--text-primary);
@@ -2043,6 +2057,7 @@ html[data-filtering="1"] #singleReader {
   padding: 1px 6px;
   border: 1px solid var(--border-hairline);
   color: var(--text-muted);
+  flex-shrink: 0;
 }
 .lesson-tab-btn.is-active .lesson-tab-code {
   background: var(--accent-neon);
@@ -2057,12 +2072,14 @@ html[data-filtering="1"] #singleReader {
 }
 .lesson-tab-flag {
   font-size: 11px;
+  flex-shrink: 0;
 }
 .lesson-tab-check {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   color: var(--ok-ink);
+  flex-shrink: 0;
 }
 
 /* Active Lesson Stage */
@@ -2132,7 +2149,6 @@ html[data-filtering="1"] #singleReader {
   font-size: 0.96rem;
   color: var(--text-muted);
   line-height: 1.58;
-  max-width: var(--measure);
 }
 
 .single-stage-flags {
@@ -2144,7 +2160,7 @@ html[data-filtering="1"] #singleReader {
 .single-stage-flags:empty { display: none; }
 
 .single-stage-body {
-  padding: 20px clamp(16px, 3vw, 40px) 28px;
+  padding: 22px clamp(16px, 3vw, 40px) 32px;
 }
 
 /* Sticky Bottom Prev / Done / Next Navigation Bar */
@@ -2154,11 +2170,19 @@ html[data-filtering="1"] #singleReader {
   z-index: 90;
   background: var(--bg-canvas);
   border-top: 1px solid var(--border-strong);
-  padding: 10px clamp(12px, 3vw, 40px);
+  padding: 12px clamp(12px, 3vw, 40px);
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
+}
+
+.single-nav-prev {
+  justify-self: start;
+}
+
+.single-nav-done {
+  justify-self: center;
 }
 
 .single-nav-prev:disabled,
@@ -2233,10 +2257,12 @@ html[data-filtering="1"] #singleReader {
   }
   .single-nav-prev {
     width: 100%;
+    justify-self: stretch;
     justify-content: center;
   }
   .single-nav-done {
     width: 100%;
+    justify-self: stretch;
     text-align: center;
     padding: 7px 10px;
   }
